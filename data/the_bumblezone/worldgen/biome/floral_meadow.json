@@ -3,7 +3,24 @@
     "minecraft:gameplay/creature_world_gen_spawn_probability": 0.13,
     "minecraft:gameplay/natural_mob_spawns": {
       "argument": {
-        "spawn_costs": {},
+        "spawn_costs": {
+          "minecraft:enderman": {
+            "charge": 3.0,
+            "energy_budget": 0.02
+          },
+          "minecraft:phantom": {
+            "charge": 2.0,
+            "energy_budget": 0.01
+          },
+          "minecraft:slime": {
+            "charge": 1.0,
+            "energy_budget": 0.1
+          },
+          "the_bumblezone:rootmin": {
+            "charge": 1.0,
+            "energy_budget": 0.1
+          }
+        },
         "spawns_by_category": {
           "ambient": [],
           "axolotls": [],

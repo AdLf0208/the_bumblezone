@@ -1,12 +1,28 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.2"
+version = "0.1.8"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
-The nine worldgen/biome definitions and the seven BzBiomeSource layer families are carried as
-0.1.1; this slice adds those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
-values, with a /the_bumblezone spawners <biome:id> readout proved in game. The dimension ids and
-dimension_type values are as in 0.1.0. The Java terrain and configured features stay recorded as
-gaps; every art asset is regenerated (upstream art is All Rights Reserved)."""
+The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
+0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
+values. 0.1.3 re-cuts at pin 7ec3f5b and adds the biome feature-step contract: the carvers and
+the placed/configured feature ids each biome references, compiled from jar values and proved by
+a /the_bumblezone features <biome:id> readout in game. 0.1.4 adds the nine biomes' climate and
+effect colours and the spawn-cost overlay, proved by a /the_bumblezone biome <biome:id> readout.
+0.1.5 adds /the_bumblezone biome-decoded <biome:id>, which reads the game's own decoded biome
+table through LevelRef::biome_properties and LevelRef::biome_effects: the 26.3 decoder's view
+of the authored JSON, not the port's compiled mirror of the jar. 0.1.6 adds
+/the_bumblezone spawners-decoded <biome:id>, the same decoded table's spawner view through
+LevelRef::biome_spawners (category weights and every entry's weight and count range). 0.1.7
+carries the jar's eight biome tags as our own tag files and adds
+/the_bumblezone biome-tag <biome:id> <tag>, which asks the level's live tag tables through
+LevelRef::biome_in_tag (a member true, a non-member false, an unknown biome refused).
+0.1.8 registers the jar's structure type, carries the hive_temple structure declaration and
+its has_structure biome tag, and builds the port's own regenerated temple in pure Rust (the
+jar's .nbt template is ARR art and is not carried), proved in game by placing the structure
+and reading its blocks back.
+The Java terrain and every referenced
+feature type stay recorded as gaps (each needs unported mod content or a Java-specific
+algorithm); every art asset is regenerated (upstream art is All Rights Reserved)."""
 authors = ["TelepathicGrunt (upstream, LGPL-3.0 code)", "AdLf0208 (port)"]
 api = "0.2"
 side = "both"
@@ -14,5 +30,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

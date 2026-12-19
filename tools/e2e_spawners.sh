@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # In-game proof for the_bumblezone 0.1.2: the nine biome files' mob spawner lists.
 #
-# GAME/CTL come from `eval "$(ports/tools/launcher-game.sh env the_bumblezone)"`.
+# GAME/CTL come from `eval "$(ports/tools/hosted workflow env (gh-slice.sh) the_bumblezone)"`.
 #
 #   tools/e2e_spawners.sh                      # modded: category weights -> PASS EXIT:0
 #   GAME=$CONTROL_GAME tools/e2e_spawners.sh   # control: command unknown -> FAIL EXIT:1
@@ -12,7 +12,7 @@
 set -uo pipefail
 export LC_ALL=C
 
-CAMPAIGN=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
+CAMPAIGN=${CAMPAIGN:-$PWD}
 CTL=${CTL:-}
 GAME=${GAME:-}
 RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
@@ -23,7 +23,7 @@ PROBE="/the_bumblezone spawners the_bumblezone:hive_pillar"
 WANT_CREATURE=80
 WANT_MONSTER=26
 
-[ -n "$CTL" ] && [ -n "$GAME" ] || { echo "missing CTL/GAME: eval \"\$(ports/tools/launcher-game.sh env the_bumblezone)\"" >&2; exit 1; }
+[ -n "$CTL" ] && [ -n "$GAME" ] || { echo "missing CTL/GAME: eval \"\$(ports/tools/hosted workflow env (gh-slice.sh) the_bumblezone)\"" >&2; exit 1; }
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -x "$GAME" ] || { echo "missing horizon-client: $GAME" >&2; exit 1; }
 [ -d "$RES/assets" ] || { echo "missing prepared resources: $RES" >&2; exit 1; }

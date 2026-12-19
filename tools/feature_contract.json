@@ -1,0 +1,430 @@
+{
+  "biomes": {
+    "bumbling_beepartments": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:glistering_honey_crystal_ceiling_bands"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:floaters_rare",
+          "the_bumblezone:floaters_crashed_rare",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall",
+          "the_bumblezone:web_ceiling_middle"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [],
+        [
+          "the_bumblezone:cave_sugar_waterfall"
+        ],
+        []
+      ]
+    },
+    "crystal_canyon": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:gear_column_cannon",
+          "the_bumblezone:floaters_crashed_rare",
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall",
+          "the_bumblezone:web_bridge_lower",
+          "the_bumblezone:web_bridge_upper"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals",
+          "the_bumblezone:honey_crystals_super_common",
+          "the_bumblezone:honey_crystals_common",
+          "the_bumblezone:sticky_honey_residue_feature",
+          "the_bumblezone:sticky_honey_residue_common"
+        ],
+        [
+          "the_bumblezone:honey_tipped_small_spikes_ceiling_rare",
+          "the_bumblezone:honey_tipped_spikes_ceiling_rare"
+        ],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "floral_meadow": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes",
+          "the_bumblezone:carvable_wax_roads"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:gear_column_flower_headwear",
+          "the_bumblezone:floaters_rare",
+          "the_bumblezone:floaters_crashed_rare",
+          "the_bumblezone:hive_voyager",
+          "the_bumblezone:ore_balloon",
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling",
+          "the_bumblezone:rocks",
+          "the_bumblezone:trees_cherry"
+        ],
+        [
+          "the_bumblezone:web_wall"
+        ],
+        [
+          "the_bumblezone:floral_surface"
+        ],
+        [
+          "the_bumblezone:honey_tipped_small_spikes_ceiling_rare",
+          "the_bumblezone:honey_tipped_spikes_ceiling_rare"
+        ],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "hive_pillar": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon",
+          "the_bumblezone:tree_dungeon"
+        ],
+        [
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall",
+          "the_bumblezone:web_bridge_lower",
+          "the_bumblezone:web_bridge_upper"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_uncommon",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_high",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "hive_wall": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon",
+          "the_bumblezone:tree_dungeon"
+        ],
+        [
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall",
+          "the_bumblezone:web_bridge_lower",
+          "the_bumblezone:web_bridge_upper"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_common",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_high",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "howling_constructs": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes",
+          "the_bumblezone:wax_and_stone_surface_bands"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:floaters",
+          "the_bumblezone:floaters_crashed",
+          "the_bumblezone:hive_voyager",
+          "the_bumblezone:ore_balloon",
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall"
+        ],
+        [
+          "the_bumblezone:honey_tipped_spikes_ceiling",
+          "the_bumblezone:honey_tipped_spikes_floor",
+          "the_bumblezone:wax_tipped_spikes_floor",
+          "the_bumblezone:stone_tipped_spikes_floor",
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_rare",
+          "the_bumblezone:sticky_honey_residue_feature",
+          "the_bumblezone:sticky_honey_residue_common_ceiling",
+          "the_bumblezone:sticky_honey_residue_common_floor"
+        ],
+        [
+          "the_bumblezone:honey_tipped_small_spikes_ceiling_rare",
+          "the_bumblezone:honey_tipped_spikes_ceiling_rare"
+        ],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "pollinated_fields": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:pollinated_caves"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:floaters_rare",
+          "the_bumblezone:floaters_crashed_rare",
+          "the_bumblezone:pollinated_surface_thin",
+          "the_bumblezone:hive_voyager",
+          "the_bumblezone:ore_balloon",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_rare",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [
+          "the_bumblezone:honey_tipped_small_spikes_ceiling_rare",
+          "the_bumblezone:honey_tipped_spikes_ceiling_rare"
+        ],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "pollinated_pillar": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:pollinated_caves"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon",
+          "the_bumblezone:tree_dungeon"
+        ],
+        [
+          "the_bumblezone:pollinated_surface_thick",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_rare",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    },
+    "sugar_water_floor": {
+      "carvers": [],
+      "steps": [
+        [
+          "the_bumblezone:beehive_beeswax_boundaries",
+          "the_bumblezone:honeycomb_caves",
+          "the_bumblezone:honeycomb_holes"
+        ],
+        [],
+        [],
+        [
+          "the_bumblezone:bee_dungeon",
+          "the_bumblezone:spider_infested_bee_dungeon"
+        ],
+        [
+          "the_bumblezone:floaters_rare",
+          "the_bumblezone:floaters_crashed_rare",
+          "the_bumblezone:hive_voyager",
+          "the_bumblezone:ore_balloon",
+          "the_bumblezone:fungus_spore_rare_flooring",
+          "the_bumblezone:fungus_spore_rare_ceiling"
+        ],
+        [
+          "the_bumblezone:web_wall",
+          "the_bumblezone:web_bridge_lower",
+          "the_bumblezone:web_bridge_upper"
+        ],
+        [
+          "the_bumblezone:giant_honey_crystals_cave",
+          "the_bumblezone:honey_crystals_rare",
+          "the_bumblezone:sticky_honey_residue_feature"
+        ],
+        [
+          "the_bumblezone:honey_tipped_small_spikes_ceiling_rare",
+          "the_bumblezone:honey_tipped_spikes_ceiling_rare"
+        ],
+        [
+          "the_bumblezone:cave_sugar_waterfall",
+          "the_bumblezone:sugar_waterfall_full_range",
+          "the_bumblezone:sugar_waterfall_low"
+        ],
+        []
+      ]
+    }
+  },
+  "jar_sha256": "859d87b44d3d17c63f38317ac34d124e30b6de8c3043fa61ee987ff8b1f236d6",
+  "types": {
+    "the_bumblezone:bee_dungeon": "the_bumblezone:bee_dungeon",
+    "the_bumblezone:beehive_beeswax_boundaries": "the_bumblezone:beehive_beeswax_boundaries",
+    "the_bumblezone:carvable_wax_roads": "the_bumblezone:carvable_wax_roads",
+    "the_bumblezone:cave_sugar_waterfall": "the_bumblezone:cave_sugar_waterfall",
+    "the_bumblezone:floaters": "the_bumblezone:nbt_feature",
+    "the_bumblezone:floaters_crashed": "the_bumblezone:nbt_feature",
+    "the_bumblezone:floaters_crashed_rare": "the_bumblezone:nbt_feature",
+    "the_bumblezone:floaters_rare": "the_bumblezone:nbt_feature",
+    "the_bumblezone:floral_surface": "the_bumblezone:floral_fill_with_rootmin",
+    "the_bumblezone:fungus_spore_rare_ceiling": "the_bumblezone:nbt_feature",
+    "the_bumblezone:fungus_spore_rare_flooring": "the_bumblezone:nbt_feature",
+    "the_bumblezone:gear_column_cannon": "the_bumblezone:nbt_feature",
+    "the_bumblezone:gear_column_flower_headwear": "the_bumblezone:nbt_feature",
+    "the_bumblezone:giant_honey_crystals": "the_bumblezone:giant_honey_crystal_feature",
+    "the_bumblezone:giant_honey_crystals_cave": "the_bumblezone:giant_honey_crystal_feature",
+    "the_bumblezone:glistering_honey_crystal_ceiling_bands": "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+    "the_bumblezone:grass_fern_patch": "minecraft:vanilla",
+    "the_bumblezone:hanging_garden_mob": "the_bumblezone:hanging_garden_mob",
+    "the_bumblezone:hive_voyager": "the_bumblezone:nbt_feature",
+    "the_bumblezone:honey_crystals_common": "the_bumblezone:honey_crystals_feature",
+    "the_bumblezone:honey_crystals_rare": "the_bumblezone:honey_crystals_feature",
+    "the_bumblezone:honey_crystals_super_common": "the_bumblezone:honey_crystals_feature",
+    "the_bumblezone:honey_crystals_uncommon": "the_bumblezone:honey_crystals_feature",
+    "the_bumblezone:honey_tipped_small_spikes_ceiling": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:honey_tipped_small_spikes_ceiling_rare": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:honey_tipped_spikes_ceiling": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:honey_tipped_spikes_ceiling_rare": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:honey_tipped_spikes_floor": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:honeycomb_caves": "the_bumblezone:honeycomb_caves",
+    "the_bumblezone:honeycomb_holes": "the_bumblezone:honeycomb_holes",
+    "the_bumblezone:ore_balloon": "the_bumblezone:nbt_feature",
+    "the_bumblezone:pollinated_caves": "the_bumblezone:pollinated_caves",
+    "the_bumblezone:pollinated_surface_thick": "the_bumblezone:layered_block_surface",
+    "the_bumblezone:pollinated_surface_thin": "the_bumblezone:layered_block_surface",
+    "the_bumblezone:rocks": "the_bumblezone:nbt_feature",
+    "the_bumblezone:spider_infested_bee_dungeon": "the_bumblezone:spider_infested_bee_dungeon",
+    "the_bumblezone:sticky_honey_residue_common": "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:sticky_honey_residue_common_ceiling": "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:sticky_honey_residue_common_floor": "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:sticky_honey_residue_feature": "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:stone_tipped_spikes_floor": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:structure_spawned/dance_floor_random_music_disc": "the_bumblezone:item_frame_with_random_item",
+    "the_bumblezone:structure_spawned/gazebuzz_cluster_random_music_disc": "the_bumblezone:item_frame_with_random_item",
+    "the_bumblezone:structure_spawned/giant_honey_crystal": "the_bumblezone:giant_honey_crystal_feature",
+    "the_bumblezone:structure_spawned/item_frame_with_random_music_disc": "the_bumblezone:item_frame_with_random_item",
+    "the_bumblezone:structure_spawned/sticky_honey_residue": "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:sugar_waterfall_full_range": "minecraft:spring_feature",
+    "the_bumblezone:sugar_waterfall_high": "minecraft:spring_feature",
+    "the_bumblezone:sugar_waterfall_low": "minecraft:spring_feature",
+    "the_bumblezone:tree_dungeon": "the_bumblezone:tree_dungeon",
+    "the_bumblezone:trees_cherry": "minecraft:tree",
+    "the_bumblezone:wax_and_stone_surface_bands": "the_bumblezone:wax_and_stone_surface_bands",
+    "the_bumblezone:wax_tipped_spikes_floor": "the_bumblezone:two_tone_spike_feature",
+    "the_bumblezone:web_bridge_lower": "the_bumblezone:web_bridge",
+    "the_bumblezone:web_bridge_upper": "the_bumblezone:web_bridge",
+    "the_bumblezone:web_ceiling_middle": "the_bumblezone:web_ceiling",
+    "the_bumblezone:web_wall": "the_bumblezone:web_wall"
+  }
+}
