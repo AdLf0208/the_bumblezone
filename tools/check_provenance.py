@@ -39,6 +39,9 @@ GEN_ICON = "generated (`tools/gen_icon.py`: own honeycomb palette and B monogram
 AUTHORED = "authored (this port, no upstream byte)"
 CONTRACT = "authored (`tools/carry.py`: values read from the jar, our own bytes)"
 BIOME = "authored (`tools/biome_contract.py` values -> `tools/gen_biomes.py` 26.3 codec shape)"
+TAG = "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py` 26.3 tag shape)"
+STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own declaration)"
+HAS_STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own tag)"
 LGPL = "authored (canonical LGPL-3.0 text from the system SPDX collection)"
 
 
@@ -58,8 +61,13 @@ def candidates() -> list[tuple[str, bytes, str]]:
         "Cargo.toml": AUTHORED,
         "src/lib.rs": AUTHORED,
         "src/runtime.rs": AUTHORED,
+        "src/attribute_data.rs": "authored (`tools/attribute_contract.json` values -> `tools/gen_attribute_data.py`)",
         "src/spawner_data.rs": "authored (`tools/spawner_contract.json` values -> `tools/gen_spawner_data.py`)",
+        "src/tag_data.rs": "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py`)",
+        "src/structure_data.rs": "authored (`tools/structure_contract.json` values -> `tools/gen_structure_data.py`)",
         "tools/dimension_contract.json": CONTRACT,
+        "tools/attribute_contract.json": "authored (`tools/attribute_contract.py`: values read from the jar, our own bytes)",
+        "tools/structure_contract.json": "authored (`tools/structure_contract.py`: values read from the jar, our own bytes)",
     }
     for name, origin in explicit.items():
         path = ROOT / name
@@ -69,7 +77,16 @@ def candidates() -> list[tuple[str, bytes, str]]:
         for path in sorted((ROOT / folder).rglob("*")) if (ROOT / folder).is_dir() else []:
             if path.is_file():
                 rel = path.relative_to(ROOT).as_posix()
-                origin = BIOME if rel.startswith("data/the_bumblezone/worldgen/biome/") else GEN_ICON
+                if rel.startswith("data/the_bumblezone/worldgen/biome/"):
+                    origin = BIOME
+                elif rel.startswith("data/the_bumblezone/worldgen/structure/"):
+                    origin = STRUCTURE
+                elif rel.startswith("data/the_bumblezone/tags/worldgen/biome/has_structure/"):
+                    origin = HAS_STRUCTURE
+                elif rel.startswith("data/the_bumblezone/tags/worldgen/biome/"):
+                    origin = TAG
+                else:
+                    origin = GEN_ICON
                 out.append((rel, path.read_bytes(), origin))
     return out
 

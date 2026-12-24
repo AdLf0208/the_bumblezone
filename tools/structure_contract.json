@@ -1,0 +1,2200 @@
+{
+  "jar_sha256": "859d87b44d3d17c63f38317ac34d124e30b6de8c3043fa61ee987ff8b1f236d6",
+  "note": "Authored from the cached jar by tools/structure_contract.py. VALUES ONLY: each carried structure's declaration, its start pool's template list, the primary template's measured census and its biome tag values, plus hive_temple's pillar-processor rows. The .nbt templates are ARR art and are NOT carried; the port regenerates its own layouts in src/runtime.rs. tools/gen_structure_data.py emits src/structure_data.rs and the authored data files.",
+  "pillar_processors": [
+    {
+      "direction": "down",
+      "max": 20,
+      "min": 16,
+      "trigger": "minecraft:red_stained_glass"
+    },
+    {
+      "direction": "down",
+      "max": 8,
+      "min": 4,
+      "trigger": "minecraft:orange_stained_glass"
+    },
+    {
+      "direction": "down",
+      "max": 2,
+      "min": 1,
+      "trigger": "minecraft:yellow_stained_glass"
+    }
+  ],
+  "structures": [
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/ancient_hoops",
+        "values": [
+          "#the_bumblezone:the_bumblezone"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/ancient_hoops",
+        "max_distance_from_center": 120,
+        "min_y_limit": 37,
+        "size": 6,
+        "start_pool": "the_bumblezone:ancient_hoops/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:ancient_hoops",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 38
+      },
+      "start_pool": "the_bumblezone:ancient_hoops/start_pool",
+      "template": {
+        "air": 0,
+        "block_entities": 45,
+        "blocks": 144,
+        "entities": 0,
+        "id": "the_bumblezone:ancient_hoops/hoops",
+        "palette": {
+          "minecraft:brown_candle": 8,
+          "minecraft:jigsaw": 43,
+          "minecraft:red_stained_glass": 5,
+          "the_bumblezone:ancient_wax_bricks": 1,
+          "the_bumblezone:ancient_wax_bricks_stairs": 18,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 1,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 6,
+          "the_bumblezone:ancient_wax_diamond_slab": 5,
+          "the_bumblezone:ancient_wax_diamond_stairs": 2,
+          "the_bumblezone:honey_cocoon": 2,
+          "the_bumblezone:luminescent_wax_channel": 15,
+          "the_bumblezone:super_candle_base_brown": 3,
+          "the_bumblezone:super_candle_wick": 3,
+          "the_bumblezone:windy_air": 32
+        },
+        "size": [
+          9,
+          20,
+          5
+        ]
+      },
+      "templates": [
+        "the_bumblezone:ancient_hoops/hoops.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/ancient_shrine",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/ancient_shrine",
+        "max_distance_from_center": 120,
+        "size": 3,
+        "start_pool": "the_bumblezone:ancient_shrine",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:ancient_shrine",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 38
+      },
+      "start_pool": "the_bumblezone:ancient_shrine",
+      "template": {
+        "air": 7329,
+        "block_entities": 0,
+        "blocks": 11702,
+        "entities": 0,
+        "id": "the_bumblezone:ancient_shrine",
+        "palette": {
+          "minecraft:air": 7329,
+          "minecraft:amethyst_block": 39,
+          "minecraft:emerald_block": 1,
+          "minecraft:ochre_froglight": 1,
+          "minecraft:red_stained_glass": 325,
+          "the_bumblezone:ancient_wax_bricks": 988,
+          "the_bumblezone:ancient_wax_bricks_slab": 172,
+          "the_bumblezone:ancient_wax_bricks_stairs": 80,
+          "the_bumblezone:ancient_wax_compound_eyes": 165,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 8,
+          "the_bumblezone:ancient_wax_diamond": 446,
+          "the_bumblezone:ancient_wax_diamond_slab": 8,
+          "the_bumblezone:ancient_wax_diamond_stairs": 24,
+          "the_bumblezone:glistering_honey_crystal": 40,
+          "the_bumblezone:luminescent_wax_channel": 188,
+          "the_bumblezone:luminescent_wax_corner": 12,
+          "the_bumblezone:luminescent_wax_node": 8,
+          "the_bumblezone:pile_of_pollen": 960,
+          "the_bumblezone:string_curtain_brown": 788,
+          "the_bumblezone:super_candle_base_brown": 48,
+          "the_bumblezone:super_candle_base_purple": 15,
+          "the_bumblezone:super_candle_wick": 57
+        },
+        "size": [
+          31,
+          30,
+          31
+        ]
+      },
+      "templates": [
+        "the_bumblezone:ancient_shrine.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/battle_cubes",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:pollinated",
+          "#the_bumblezone:regular",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/battle_cubes",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:battle_cubes/tiny_cube",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:battle_cubes",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:battle_cubes/tiny_cube",
+      "template": {
+        "air": 130,
+        "block_entities": 7,
+        "blocks": 519,
+        "entities": 0,
+        "id": "the_bumblezone:battle_cubes/tiny_cube",
+        "palette": {
+          "minecraft:air": 130,
+          "minecraft:cobweb": 5,
+          "minecraft:jigsaw": 7,
+          "the_bumblezone:carvable_wax": 287,
+          "the_bumblezone:glistering_honey_crystal": 26,
+          "the_bumblezone:honey_crystal": 58,
+          "the_bumblezone:string_curtain_yellow": 6
+        },
+        "size": [
+          15,
+          11,
+          14
+        ]
+      },
+      "templates": [
+        "the_bumblezone:battle_cubes/tiny_cube.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/bee_house",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "#the_bumblezone:rare_blob_biomes",
+          "the_bumblezone:pollinated_fields"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/bee_house",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:bee_house/middle",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:bee_house",
+      "spawn_overrides": [
+        "minecraft:bee"
+      ],
+      "start_height": {
+        "absolute": 1
+      },
+      "start_pool": "the_bumblezone:bee_house/middle",
+      "template": {
+        "air": 87,
+        "block_entities": 4,
+        "blocks": 289,
+        "entities": 3,
+        "id": "the_bumblezone:bee_house/middle",
+        "palette": {
+          "minecraft:air": 87,
+          "minecraft:birch_fence": 1,
+          "minecraft:birch_pressure_plate": 1,
+          "minecraft:birch_stairs": 2,
+          "minecraft:brown_wool": 52,
+          "minecraft:jigsaw": 3,
+          "minecraft:spruce_stairs": 6,
+          "minecraft:white_wool": 26,
+          "minecraft:yellow_wool": 72,
+          "the_bumblezone:carvable_wax": 12,
+          "the_bumblezone:glistering_honey_crystal": 3,
+          "the_bumblezone:honey_cocoon": 1,
+          "the_bumblezone:honey_crystal": 3,
+          "the_bumblezone:string_curtain_brown": 8,
+          "the_bumblezone:string_curtain_yellow": 12
+        },
+        "size": [
+          15,
+          10,
+          5
+        ]
+      },
+      "templates": [
+        "the_bumblezone:bee_house/middle.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/bumbling_beepartments",
+        "values": [
+          "the_bumblezone:bumbling_beepartments"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/bumbling_beepartments",
+        "max_distance_from_center": 112,
+        "size": 6,
+        "start_jigsaw_name": "the_bumblezone:start_jigsaw",
+        "start_pool": "the_bumblezone:bumbling_beepartments/start",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:bumbling_beepartments",
+      "spawn_overrides": [
+        "minecraft:bee",
+        "the_bumblezone:beehemoth",
+        "the_bumblezone:variant_bee"
+      ],
+      "start_height": {
+        "absolute": 90
+      },
+      "start_pool": "the_bumblezone:bumbling_beepartments/start",
+      "template": {
+        "air": 0,
+        "block_entities": 11,
+        "blocks": 4096,
+        "entities": 0,
+        "id": "the_bumblezone:bumbling_beepartments/16x16/shell_start",
+        "palette": {
+          "minecraft:brown_concrete": 194,
+          "minecraft:brown_concrete_powder": 24,
+          "minecraft:cave_air": 2609,
+          "minecraft:jigsaw": 11,
+          "minecraft:stripped_jungle_wood": 119,
+          "minecraft:stripped_oak_wood": 135,
+          "minecraft:yellow_concrete": 150,
+          "minecraft:yellow_concrete_powder": 157,
+          "minecraft:yellow_terracotta": 169,
+          "minecraft:yellow_wool": 245,
+          "the_bumblezone:ancient_wax_bricks_slab": 131,
+          "the_bumblezone:ancient_wax_diamond_slab": 96,
+          "the_bumblezone:glistering_honey_crystal": 48,
+          "the_bumblezone:honey_crystal": 8
+        },
+        "size": [
+          16,
+          16,
+          16
+        ]
+      },
+      "templates": [
+        "the_bumblezone:bumbling_beepartments/16x16/shell_start.nbt",
+        "the_bumblezone:bumbling_beepartments/32x32/shell.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/candle_parkour",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "#the_bumblezone:rare_blob_biomes"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/candle_parkour",
+        "max_distance_from_center": 80,
+        "size": 3,
+        "start_pool": "the_bumblezone:candle_parkour/main",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:candle_parkour",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:candle_parkour/main",
+      "template": {
+        "air": 0,
+        "block_entities": 7,
+        "blocks": 571,
+        "entities": 0,
+        "id": "the_bumblezone:candle_parkour/main",
+        "palette": {
+          "minecraft:chain": 16,
+          "minecraft:cyan_concrete_powder": 5,
+          "minecraft:jigsaw": 5,
+          "minecraft:lime_concrete_powder": 6,
+          "minecraft:yellow_concrete_powder": 4,
+          "the_bumblezone:carvable_wax": 32,
+          "the_bumblezone:honey_cocoon": 2,
+          "the_bumblezone:honey_crystal": 1,
+          "the_bumblezone:sugar_infused_cobblestone": 233,
+          "the_bumblezone:sugar_infused_stone": 84,
+          "the_bumblezone:super_candle_base_blue": 44,
+          "the_bumblezone:super_candle_base_cyan": 27,
+          "the_bumblezone:super_candle_base_lime": 22,
+          "the_bumblezone:super_candle_base_purple": 51,
+          "the_bumblezone:super_candle_base_yellow": 10,
+          "the_bumblezone:super_candle_wick": 29
+        },
+        "size": [
+          19,
+          13,
+          19
+        ]
+      },
+      "templates": [
+        "the_bumblezone:candle_parkour/main.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/cannon_range",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/cannon_range",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:cannon_range",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:cannon_range",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 42
+      },
+      "start_pool": "the_bumblezone:cannon_range",
+      "template": {
+        "air": 0,
+        "block_entities": 4,
+        "blocks": 1064,
+        "entities": 4,
+        "id": "the_bumblezone:cannon_range",
+        "palette": {
+          "minecraft:birch_fence": 4,
+          "minecraft:birch_pressure_plate": 16,
+          "minecraft:birch_slab": 51,
+          "minecraft:birch_stairs": 40,
+          "minecraft:cobblestone_slab": 15,
+          "minecraft:cobblestone_wall": 15,
+          "minecraft:emerald_block": 1,
+          "minecraft:gold_block": 1,
+          "minecraft:lapis_block": 1,
+          "minecraft:piston": 3,
+          "minecraft:powered_rail": 28,
+          "minecraft:rail": 74,
+          "minecraft:repeater": 3,
+          "minecraft:target": 3,
+          "the_bumblezone:beehive_beeswax": 486,
+          "the_bumblezone:carvable_wax": 238,
+          "the_bumblezone:honey_cocoon": 4,
+          "the_bumblezone:sugar_infused_cobblestone": 38,
+          "the_bumblezone:sugar_infused_stone": 15,
+          "the_bumblezone:super_candle_base_green": 4,
+          "the_bumblezone:super_candle_base_orange": 2,
+          "the_bumblezone:super_candle_base_red": 6,
+          "the_bumblezone:super_candle_base_yellow": 2,
+          "the_bumblezone:super_candle_wick": 14
+        },
+        "size": [
+          28,
+          7,
+          17
+        ]
+      },
+      "templates": [
+        "the_bumblezone:cannon_range.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/cell_maze",
+        "values": [
+          "#the_bumblezone:regular",
+          "#the_bumblezone:pollinated"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/cell_maze",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 116,
+        "size": 7,
+        "start_pool": "the_bumblezone:cell_maze/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "bury",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:cell_maze",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 40
+      },
+      "start_pool": "the_bumblezone:cell_maze/start_pool",
+      "template": {
+        "air": 22,
+        "block_entities": 20,
+        "blocks": 3276,
+        "entities": 2,
+        "id": "the_bumblezone:cell_maze/knight_room_1",
+        "palette": {
+          "minecraft:air": 22,
+          "minecraft:cave_air": 1758,
+          "minecraft:honey_block": 19,
+          "minecraft:honeycomb_block": 522,
+          "minecraft:jigsaw": 8,
+          "minecraft:yellow_candle": 6,
+          "the_bumblezone:filled_porous_honeycomb_block": 571,
+          "the_bumblezone:honey_cocoon": 12,
+          "the_bumblezone:honey_crystal": 75,
+          "the_bumblezone:honey_fluid_block": 13,
+          "the_bumblezone:honeycomb_brood_block": 24,
+          "the_bumblezone:pile_of_pollen": 61,
+          "the_bumblezone:sticky_honey_residue": 74,
+          "the_bumblezone:sugar_infused_cobblestone": 64,
+          "the_bumblezone:sugar_infused_stone": 47
+        },
+        "size": [
+          18,
+          13,
+          18
+        ]
+      },
+      "templates": [
+        "the_bumblezone:cell_maze/knight_room_1.nbt",
+        "the_bumblezone:cell_maze/knight_room_2.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/cherry_veteran_tree",
+        "values": [
+          "the_bumblezone:floral_meadow"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/cherry_veteran_tree",
+        "disable_bound_checks": true,
+        "max_distance_from_center": 80,
+        "size": 7,
+        "start_pool": "the_bumblezone:cherry_veteran_tree/main",
+        "step": "local_modifications",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:cherry_veteran_tree",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:cherry_veteran_tree/main",
+      "template": {
+        "air": 0,
+        "block_entities": 2,
+        "blocks": 2470,
+        "entities": 0,
+        "id": "the_bumblezone:cherry_veteran_tree/base",
+        "palette": {
+          "minecraft:brown_stained_glass": 460,
+          "minecraft:cherry_sapling": 18,
+          "minecraft:cherry_wood": 775,
+          "minecraft:dirt": 230,
+          "minecraft:grass_block": 228,
+          "minecraft:jigsaw": 2,
+          "minecraft:mangrove_roots": 55,
+          "minecraft:rooted_dirt": 702
+        },
+        "size": [
+          25,
+          22,
+          25
+        ]
+      },
+      "templates": [
+        "the_bumblezone:cherry_veteran_tree/base.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/dance_floor",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:regular",
+          "#the_bumblezone:pollinated",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/dance_floor",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:dance_floor/main",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false,
+        "valid_biome_radius_check": 1
+      },
+      "id": "the_bumblezone:dance_floor",
+      "spawn_overrides": [
+        "minecraft:bee"
+      ],
+      "start_height": {
+        "absolute": 1
+      },
+      "start_pool": "the_bumblezone:dance_floor/main",
+      "template": {
+        "air": 774,
+        "block_entities": 4,
+        "blocks": 1204,
+        "entities": 12,
+        "id": "the_bumblezone:dance_floor",
+        "palette": {
+          "minecraft:air": 774,
+          "minecraft:black_concrete": 82,
+          "minecraft:jigsaw": 3,
+          "minecraft:jukebox": 1,
+          "minecraft:light": 36,
+          "minecraft:light_blue_concrete": 4,
+          "minecraft:lime_concrete": 8,
+          "minecraft:magenta_concrete": 8,
+          "minecraft:note_block": 2,
+          "minecraft:orange_concrete": 4,
+          "minecraft:red_concrete": 4,
+          "minecraft:spruce_door": 8,
+          "minecraft:spruce_fence": 12,
+          "minecraft:spruce_pressure_plate": 12,
+          "minecraft:spruce_stairs": 24,
+          "minecraft:spruce_trapdoor": 30,
+          "minecraft:stone_slab": 8,
+          "minecraft:yellow_concrete": 8,
+          "minecraft:yellow_stained_glass": 78,
+          "the_bumblezone:beehive_beeswax": 45,
+          "the_bumblezone:carvable_wax": 30,
+          "the_bumblezone:sugar_infused_stone": 11,
+          "the_bumblezone:super_candle_base_gray": 2,
+          "the_bumblezone:super_candle_base_light_gray": 2,
+          "the_bumblezone:super_candle_base_white": 2,
+          "the_bumblezone:super_candle_wick": 6
+        },
+        "size": [
+          17,
+          8,
+          14
+        ]
+      },
+      "templates": [
+        "the_bumblezone:dance_floor.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/gazebuzz_cluster",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/gazebuzz_cluster",
+        "max_distance_from_center": 128,
+        "size": 7,
+        "start_pool": "the_bumblezone:gazebuzz_cluster/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:gazebuzz_cluster",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 120
+      },
+      "start_pool": "the_bumblezone:gazebuzz_cluster/start_pool",
+      "template": {
+        "air": 277,
+        "block_entities": 29,
+        "blocks": 625,
+        "entities": 0,
+        "id": "the_bumblezone:gazebuzz_cluster/crystalline_flower",
+        "palette": {
+          "minecraft:air": 277,
+          "minecraft:jigsaw": 28,
+          "minecraft:orange_stained_glass": 1,
+          "the_bumblezone:ancient_wax_bricks": 12,
+          "the_bumblezone:ancient_wax_bricks_slab": 68,
+          "the_bumblezone:ancient_wax_bricks_stairs": 20,
+          "the_bumblezone:ancient_wax_compound_eyes": 4,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 4,
+          "the_bumblezone:ancient_wax_diamond_slab": 45,
+          "the_bumblezone:ancient_wax_diamond_stairs": 48,
+          "the_bumblezone:beehive_beeswax": 24,
+          "the_bumblezone:carvable_wax": 7,
+          "the_bumblezone:crystalline_flower": 1,
+          "the_bumblezone:glistering_honey_crystal": 45,
+          "the_bumblezone:honey_crystal": 9,
+          "the_bumblezone:luminescent_wax_channel": 16,
+          "the_bumblezone:luminescent_wax_corner": 12,
+          "the_bumblezone:luminescent_wax_node": 4
+        },
+        "size": [
+          13,
+          30,
+          13
+        ]
+      },
+      "templates": [
+        "the_bumblezone:gazebuzz_cluster/crystalline_flower.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/goliath_honey_fountain",
+        "values": [
+          "#the_bumblezone:the_bumblezone"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/goliath_honey_fountain",
+        "max_distance_from_center": 126,
+        "size": 9,
+        "start_pool": "the_bumblezone:goliath_honey_fountain/foundation",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:goliath_honey_fountain",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:goliath_honey_fountain/foundation",
+      "template": {
+        "air": 1976,
+        "block_entities": 13,
+        "blocks": 11649,
+        "entities": 0,
+        "id": "the_bumblezone:goliath_honey_fountain/foundation",
+        "palette": {
+          "minecraft:air": 1976,
+          "minecraft:jigsaw": 5,
+          "minecraft:raw_gold_block": 20,
+          "the_bumblezone:beehive_beeswax": 1824,
+          "the_bumblezone:carvable_wax": 2384,
+          "the_bumblezone:crystalline_flower": 8,
+          "the_bumblezone:glistering_honey_crystal": 576,
+          "the_bumblezone:honey_crystal": 184,
+          "the_bumblezone:honey_fluid_block": 3888,
+          "the_bumblezone:string_curtain_orange": 152,
+          "the_bumblezone:string_curtain_red": 472,
+          "the_bumblezone:string_curtain_yellow": 88,
+          "the_bumblezone:super_candle_base": 16,
+          "the_bumblezone:super_candle_base_red": 20,
+          "the_bumblezone:super_candle_wick": 36
+        },
+        "size": [
+          52,
+          8,
+          52
+        ]
+      },
+      "templates": [
+        "the_bumblezone:goliath_honey_fountain/foundation.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/hanging_garden",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/hanging_garden",
+        "max_distance_from_center": 128,
+        "size": 5,
+        "start_pool": "the_bumblezone:hanging_garden/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:hanging_garden",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 120
+      },
+      "start_pool": "the_bumblezone:hanging_garden/start_pool",
+      "template": {
+        "air": 4460,
+        "block_entities": 44,
+        "blocks": 10338,
+        "entities": 0,
+        "id": "the_bumblezone:hanging_garden/big",
+        "palette": {
+          "minecraft:air": 4460,
+          "minecraft:birch_leaves": 428,
+          "minecraft:birch_log": 56,
+          "minecraft:cobblestone_slab": 80,
+          "minecraft:dirt": 8,
+          "minecraft:grass_block": 264,
+          "minecraft:jigsaw": 43,
+          "minecraft:lilac": 48,
+          "minecraft:peony": 32,
+          "minecraft:poppy": 184,
+          "minecraft:rose_bush": 48,
+          "minecraft:sunflower": 16,
+          "minecraft:wet_sponge": 32,
+          "minecraft:yellow_stained_glass": 12,
+          "the_bumblezone:beehive_beeswax": 472,
+          "the_bumblezone:carvable_wax": 348,
+          "the_bumblezone:crystalline_flower": 1,
+          "the_bumblezone:filled_porous_honeycomb_block": 2528,
+          "the_bumblezone:glistering_honey_crystal": 662,
+          "the_bumblezone:honey_crystal": 104,
+          "the_bumblezone:sugar_infused_cobblestone": 288,
+          "the_bumblezone:sugar_water_block": 136,
+          "the_bumblezone:super_candle_base_green": 12,
+          "the_bumblezone:super_candle_base_magenta": 8,
+          "the_bumblezone:super_candle_base_pink": 8,
+          "the_bumblezone:super_candle_base_red": 16,
+          "the_bumblezone:super_candle_wick": 44
+        },
+        "size": [
+          35,
+          22,
+          35
+        ]
+      },
+      "templates": [
+        "the_bumblezone:hanging_garden/big.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/hive_temple",
+        "values": [
+          "#the_bumblezone:the_bumblezone"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/hive_temple",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:hive_temple",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:hive_temple",
+      "spawn_overrides": [
+        "the_bumblezone:honey_slime"
+      ],
+      "start_height": {
+        "absolute": -8
+      },
+      "start_pool": "the_bumblezone:hive_temple",
+      "template": {
+        "air": 3026,
+        "block_entities": 5,
+        "blocks": 6317,
+        "entities": 10,
+        "id": "the_bumblezone:hive_temple",
+        "palette": {
+          "minecraft:air": 3026,
+          "minecraft:honey_block": 314,
+          "minecraft:orange_stained_glass": 12,
+          "minecraft:red_stained_glass": 3,
+          "minecraft:yellow_stained_glass": 12,
+          "the_bumblezone:beehive_beeswax": 1693,
+          "the_bumblezone:carvable_wax": 1244,
+          "the_bumblezone:glistering_honey_crystal": 8,
+          "the_bumblezone:honey_cocoon": 5
+        },
+        "size": [
+          37,
+          33,
+          21
+        ]
+      },
+      "templates": [
+        "the_bumblezone:hive_temple.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/honey_cave_room",
+        "values": [
+          "#the_bumblezone:pillars"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/honey_cave_room",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:honey_cave_room",
+        "step": "underground_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:honey_cave_room",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:honey_cave_room",
+      "spawn_overrides": [
+        "the_bumblezone:beehemoth"
+      ],
+      "start_height": {
+        "absolute": 0
+      },
+      "start_pool": "the_bumblezone:honey_cave_room",
+      "template": {
+        "air": 5,
+        "block_entities": 14,
+        "blocks": 47093,
+        "entities": 4,
+        "id": "the_bumblezone:honey_cave_room",
+        "palette": {
+          "minecraft:air": 5,
+          "minecraft:cave_air": 21881,
+          "minecraft:honeycomb_block": 22649,
+          "the_bumblezone:filled_porous_honeycomb_block": 615,
+          "the_bumblezone:honey_cocoon": 14,
+          "the_bumblezone:honey_fluid_block": 100,
+          "the_bumblezone:honeycomb_brood_block": 21,
+          "the_bumblezone:pile_of_pollen": 1808
+        },
+        "size": [
+          48,
+          29,
+          48
+        ]
+      },
+      "templates": [
+        "the_bumblezone:honey_cave_room.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/honey_fountain",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/honey_fountain",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:honey_fountain/main",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:honey_fountain",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:honey_fountain/main",
+      "template": {
+        "air": 1,
+        "block_entities": 5,
+        "blocks": 938,
+        "entities": 0,
+        "id": "the_bumblezone:honey_fountain/main",
+        "palette": {
+          "minecraft:air": 1,
+          "minecraft:jigsaw": 4,
+          "the_bumblezone:beehive_beeswax": 280,
+          "the_bumblezone:crystalline_flower": 1,
+          "the_bumblezone:empty_honeycomb_brood_block": 64,
+          "the_bumblezone:filled_porous_honeycomb_block": 20,
+          "the_bumblezone:glistering_honey_crystal": 1,
+          "the_bumblezone:honey_crystal": 40,
+          "the_bumblezone:honey_fluid_block": 166,
+          "the_bumblezone:sugar_infused_cobblestone": 184,
+          "the_bumblezone:sugar_infused_stone": 33,
+          "the_bumblezone:sugar_water_block": 144
+        },
+        "size": [
+          21,
+          11,
+          21
+        ]
+      },
+      "templates": [
+        "the_bumblezone:honey_fountain/main.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/honey_slime_ranch",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/honey_slime_ranch",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:honey_slime_ranch",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:honey_slime_ranch",
+      "spawn_overrides": [
+        "the_bumblezone:honey_slime"
+      ],
+      "start_height": {
+        "absolute": 41
+      },
+      "start_pool": "the_bumblezone:honey_slime_ranch",
+      "template": {
+        "air": 1093,
+        "block_entities": 18,
+        "blocks": 2407,
+        "entities": 16,
+        "id": "the_bumblezone:honey_slime_ranch",
+        "palette": {
+          "minecraft:air": 1093,
+          "minecraft:bamboo": 36,
+          "minecraft:bamboo_block": 217,
+          "minecraft:bamboo_door": 12,
+          "minecraft:bamboo_fence": 4,
+          "minecraft:bamboo_mosaic": 28,
+          "minecraft:bamboo_mosaic_slab": 3,
+          "minecraft:bamboo_mosaic_stairs": 5,
+          "minecraft:bamboo_planks": 36,
+          "minecraft:bamboo_pressure_plate": 4,
+          "minecraft:bamboo_slab": 7,
+          "minecraft:bamboo_stairs": 43,
+          "minecraft:bookshelf": 12,
+          "minecraft:brown_wool": 4,
+          "minecraft:candle": 18,
+          "minecraft:chain": 14,
+          "minecraft:chiseled_bookshelf": 5,
+          "minecraft:crafting_table": 2,
+          "minecraft:glass_pane": 24,
+          "minecraft:grass_block": 12,
+          "minecraft:jigsaw": 1,
+          "minecraft:lantern": 6,
+          "minecraft:loom": 1,
+          "minecraft:orange_carpet": 10,
+          "minecraft:packed_ice": 2,
+          "minecraft:rail": 4,
+          "minecraft:stripped_bamboo_block": 48,
+          "minecraft:yellow_bed": 4,
+          "minecraft:yellow_carpet": 18,
+          "the_bumblezone:beehive_beeswax": 198,
+          "the_bumblezone:carvable_wax": 349,
+          "the_bumblezone:filled_porous_honeycomb_block": 64,
+          "the_bumblezone:glistering_honey_crystal": 14,
+          "the_bumblezone:honey_cocoon": 8,
+          "the_bumblezone:honey_web": 13,
+          "the_bumblezone:sticky_honey_residue": 28,
+          "the_bumblezone:string_curtain_yellow": 24,
+          "the_bumblezone:super_candle_base": 16,
+          "the_bumblezone:super_candle_base_yellow": 12,
+          "the_bumblezone:super_candle_wick": 8
+        },
+        "size": [
+          27,
+          12,
+          18
+        ]
+      },
+      "templates": [
+        "the_bumblezone:honey_slime_ranch.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/honitel",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/honitel",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:honitel",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:honitel",
+      "spawn_overrides": [
+        "minecraft:bee"
+      ],
+      "start_height": {
+        "absolute": 1
+      },
+      "start_pool": "the_bumblezone:honitel",
+      "template": {
+        "air": 7614,
+        "block_entities": 191,
+        "blocks": 21203,
+        "entities": 188,
+        "id": "the_bumblezone:honitel",
+        "palette": {
+          "minecraft:air": 7614,
+          "minecraft:black_glazed_terracotta": 24,
+          "minecraft:chain": 64,
+          "minecraft:crafting_table": 6,
+          "minecraft:furnace": 12,
+          "minecraft:grass_block": 156,
+          "minecraft:honey_block": 16,
+          "minecraft:jigsaw": 7,
+          "minecraft:loom": 6,
+          "minecraft:moss_block": 28,
+          "minecraft:moss_carpet": 24,
+          "minecraft:oak_fence": 20,
+          "minecraft:oak_pressure_plate": 20,
+          "minecraft:oak_slab": 2,
+          "minecraft:oak_stairs": 32,
+          "minecraft:oak_trapdoor": 64,
+          "minecraft:oak_wall_sign": 24,
+          "minecraft:orange_banner": 8,
+          "minecraft:orange_carpet": 8,
+          "minecraft:orange_wall_banner": 106,
+          "minecraft:poppy": 156,
+          "minecraft:potted_allium": 2,
+          "minecraft:potted_blue_orchid": 2,
+          "minecraft:potted_cornflower": 2,
+          "minecraft:potted_dandelion": 2,
+          "minecraft:potted_lily_of_the_valley": 2,
+          "minecraft:potted_poppy": 2,
+          "minecraft:red_bed": 12,
+          "minecraft:red_carpet": 119,
+          "minecraft:red_glazed_terracotta": 24,
+          "minecraft:red_stained_glass_pane": 96,
+          "minecraft:spruce_trapdoor": 317,
+          "minecraft:vine": 66,
+          "minecraft:yellow_stained_glass": 76,
+          "the_bumblezone:beehive_beeswax": 837,
+          "the_bumblezone:carvable_wax": 9382,
+          "the_bumblezone:crystalline_flower": 2,
+          "the_bumblezone:empty_honeycomb_brood_block": 40,
+          "the_bumblezone:glistering_honey_crystal": 314,
+          "the_bumblezone:honey_cocoon": 20,
+          "the_bumblezone:honey_crystal": 838,
+          "the_bumblezone:honey_fluid_block": 368,
+          "the_bumblezone:honey_web": 83,
+          "the_bumblezone:sticky_honey_residue": 16,
+          "the_bumblezone:string_curtain_yellow": 56,
+          "the_bumblezone:super_candle_base": 4,
+          "the_bumblezone:super_candle_base_magenta": 4,
+          "the_bumblezone:super_candle_base_orange": 16,
+          "the_bumblezone:super_candle_base_pink": 4,
+          "the_bumblezone:super_candle_base_white": 12,
+          "the_bumblezone:super_candle_base_yellow": 24,
+          "the_bumblezone:super_candle_wick": 64
+        },
+        "size": [
+          42,
+          48,
+          42
+        ]
+      },
+      "templates": [
+        "the_bumblezone:honitel.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/ice_monolith",
+        "values": [
+          "#the_bumblezone:the_bumblezone"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/ice_monolith",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:ice_monolith",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_thin",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:ice_monolith",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 1
+      },
+      "start_pool": "the_bumblezone:ice_monolith",
+      "template": {
+        "air": 27,
+        "block_entities": 3,
+        "blocks": 638,
+        "entities": 3,
+        "id": "the_bumblezone:ice_monolith/bees",
+        "palette": {
+          "minecraft:air": 27,
+          "minecraft:amethyst_block": 1,
+          "minecraft:ice": 447,
+          "minecraft:jigsaw": 3,
+          "minecraft:lapis_block": 2,
+          "minecraft:snow": 57,
+          "minecraft:snow_block": 42,
+          "the_bumblezone:filled_porous_honeycomb_block": 27,
+          "the_bumblezone:glistering_honey_crystal": 32
+        },
+        "size": [
+          12,
+          16,
+          16
+        ]
+      },
+      "templates": [
+        "the_bumblezone:ice_monolith/bees.nbt",
+        "the_bumblezone:ice_monolith/end.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/mite_fortress",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:regular",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/mite_fortress",
+        "max_distance_from_center": 112,
+        "size": 10,
+        "start_pool": "the_bumblezone:mite_fortress/ender_rift_center",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:mite_fortress",
+      "spawn_overrides": [
+        "minecraft:enderman"
+      ],
+      "start_height": {
+        "absolute": 39
+      },
+      "start_pool": "the_bumblezone:mite_fortress/ender_rift_center",
+      "template": {
+        "air": 0,
+        "block_entities": 4,
+        "blocks": 511,
+        "entities": 0,
+        "id": "the_bumblezone:mite_fortress/ender_rift_center",
+        "palette": {
+          "minecraft:crying_obsidian": 178,
+          "minecraft:emerald_block": 7,
+          "minecraft:jigsaw": 4,
+          "minecraft:obsidian": 16,
+          "minecraft:raw_iron_block": 108,
+          "the_bumblezone:glistering_honey_crystal": 183,
+          "the_bumblezone:honey_crystal": 15
+        },
+        "size": [
+          9,
+          64,
+          9
+        ]
+      },
+      "templates": [
+        "the_bumblezone:mite_fortress/ender_rift_center.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/overgrown_flower",
+        "values": [
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/overgrown_flower",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:overgrown_flower/main",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false,
+        "valid_biome_radius_check": 1
+      },
+      "id": "the_bumblezone:overgrown_flower",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 42
+      },
+      "start_pool": "the_bumblezone:overgrown_flower/main",
+      "template": {
+        "air": 2804,
+        "block_entities": 32,
+        "blocks": 6325,
+        "entities": 0,
+        "id": "the_bumblezone:overgrown_flower",
+        "palette": {
+          "minecraft:air": 2804,
+          "minecraft:amethyst_block": 16,
+          "minecraft:jigsaw": 24,
+          "the_bumblezone:carvable_wax": 1243,
+          "the_bumblezone:crystalline_flower": 8,
+          "the_bumblezone:glistering_honey_crystal": 1912,
+          "the_bumblezone:honey_crystal": 232,
+          "the_bumblezone:honey_fluid_block": 56,
+          "the_bumblezone:pile_of_pollen": 30
+        },
+        "size": [
+          48,
+          13,
+          48
+        ]
+      },
+      "templates": [
+        "the_bumblezone:overgrown_flower.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/phantasm_aviary",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/phantasm_aviary",
+        "max_distance_from_center": 128,
+        "size": 9,
+        "start_pool": "the_bumblezone:phantasm_aviary/body",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:phantasm_aviary",
+      "spawn_overrides": [
+        "minecraft:phantom"
+      ],
+      "start_height": {
+        "absolute": 100
+      },
+      "start_pool": "the_bumblezone:phantasm_aviary/body",
+      "template": {
+        "air": 6402,
+        "block_entities": 20,
+        "blocks": 18718,
+        "entities": 0,
+        "id": "the_bumblezone:phantasm_aviary/body",
+        "palette": {
+          "minecraft:air": 6402,
+          "minecraft:amethyst_cluster": 5,
+          "minecraft:budding_amethyst": 1,
+          "minecraft:chain": 5,
+          "minecraft:deepslate_diamond_ore": 5,
+          "minecraft:iron_bars": 537,
+          "minecraft:jigsaw": 12,
+          "minecraft:red_stained_glass": 21,
+          "minecraft:redstone_lamp": 72,
+          "minecraft:redstone_torch": 56,
+          "minecraft:spruce_fence": 358,
+          "minecraft:tripwire": 1,
+          "the_bumblezone:ancient_wax_bricks": 5108,
+          "the_bumblezone:ancient_wax_bricks_slab": 1084,
+          "the_bumblezone:ancient_wax_bricks_stairs": 931,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 21,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 436,
+          "the_bumblezone:ancient_wax_diamond_slab": 68,
+          "the_bumblezone:ancient_wax_diamond_stairs": 100,
+          "the_bumblezone:beehive_beeswax": 1613,
+          "the_bumblezone:carvable_wax": 8,
+          "the_bumblezone:glistering_honey_crystal": 574,
+          "the_bumblezone:honey_cocoon": 8,
+          "the_bumblezone:honey_fluid_block": 900,
+          "the_bumblezone:string_curtain_orange": 148,
+          "the_bumblezone:super_candle_base_brown": 120,
+          "the_bumblezone:super_candle_wick": 120
+        },
+        "size": [
+          43,
+          113,
+          43
+        ]
+      },
+      "templates": [
+        "the_bumblezone:phantasm_aviary/body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/pirate_ship",
+        "values": [
+          "#the_bumblezone:sugar_water"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/pirate_ship",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 80,
+        "size": 6,
+        "start_pool": "the_bumblezone:pirate_ship/main",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:pirate_ship",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 34
+      },
+      "start_pool": "the_bumblezone:pirate_ship/main",
+      "template": {
+        "air": 418,
+        "block_entities": 11,
+        "blocks": 1488,
+        "entities": 14,
+        "id": "the_bumblezone:pirate_ship",
+        "palette": {
+          "minecraft:air": 418,
+          "minecraft:jigsaw": 5,
+          "minecraft:ladder": 15,
+          "minecraft:oak_door": 4,
+          "minecraft:oak_fence": 61,
+          "minecraft:oak_planks": 1,
+          "minecraft:oak_slab": 86,
+          "minecraft:oak_stairs": 211,
+          "minecraft:oak_trapdoor": 15,
+          "the_bumblezone:beehive_beeswax": 208,
+          "the_bumblezone:carvable_wax": 413,
+          "the_bumblezone:glistering_honey_crystal": 5,
+          "the_bumblezone:honey_cocoon": 6,
+          "the_bumblezone:honey_crystal": 40
+        },
+        "size": [
+          13,
+          31,
+          28
+        ]
+      },
+      "templates": [
+        "the_bumblezone:pirate_ship.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/pollinated_stream",
+        "values": [
+          "#the_bumblezone:pollinated"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/pollinated_stream",
+        "max_distance_from_center": 116,
+        "size": 6,
+        "start_pool": "the_bumblezone:pollinated_stream/waterfall_start",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:pollinated_stream",
+      "spawn_overrides": [],
+      "start_height": {
+        "max_inclusive": {
+          "absolute": 65
+        },
+        "min_inclusive": {
+          "absolute": 52
+        },
+        "type": "minecraft:uniform"
+      },
+      "start_pool": "the_bumblezone:pollinated_stream/waterfall_start",
+      "template": {
+        "air": 96,
+        "block_entities": 2,
+        "blocks": 292,
+        "entities": 0,
+        "id": "the_bumblezone:pollinated_stream/waterfall_start",
+        "palette": {
+          "minecraft:air": 96,
+          "minecraft:jigsaw": 2,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:red_stained_glass": 22,
+          "the_bumblezone:filled_porous_honeycomb_block": 90,
+          "the_bumblezone:honeycomb_brood_block": 14,
+          "the_bumblezone:pile_of_pollen": 36,
+          "the_bumblezone:sugar_water_block": 16
+        },
+        "size": [
+          7,
+          10,
+          7
+        ]
+      },
+      "templates": [
+        "the_bumblezone:pollinated_stream/waterfall_start.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/blue/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_blue",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/blue/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/blue/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_orchid": 2644,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_blue": 540,
+          "the_bumblezone:luminescent_wax_corner_blue": 304,
+          "the_bumblezone:luminescent_wax_node_blue": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/blue/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/green/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_green",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/green/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/green/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:short_grass": 2644,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_green": 540,
+          "the_bumblezone:luminescent_wax_corner_green": 304,
+          "the_bumblezone:luminescent_wax_node_green": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/green/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/purple/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_purple",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/purple/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/purple/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:allium": 2644,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_purple": 540,
+          "the_bumblezone:luminescent_wax_corner_purple": 304,
+          "the_bumblezone:luminescent_wax_node_purple": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/purple/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/red/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_red",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/red/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/red/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:poppy": 2644,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_red": 540,
+          "the_bumblezone:luminescent_wax_corner_red": 304,
+          "the_bumblezone:luminescent_wax_node_red": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/red/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/white/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_white",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/white/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/white/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lily_of_the_valley": 2644,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_white": 540,
+          "the_bumblezone:luminescent_wax_corner_white": 304,
+          "the_bumblezone:luminescent_wax_node_white": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/white/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/sempiternal_sanctums",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/sempiternal_sanctums",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 128,
+        "size": 10,
+        "start_pool": "the_bumblezone:sempiternal_sanctum/yellow/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:sempiternal_sanctum_yellow",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 74
+      },
+      "start_pool": "the_bumblezone:sempiternal_sanctum/yellow/start_pool",
+      "template": {
+        "air": 23296,
+        "block_entities": 165,
+        "blocks": 212442,
+        "entities": 0,
+        "id": "the_bumblezone:sempiternal_sanctum/yellow/sanctum_body",
+        "palette": {
+          "minecraft:air": 23296,
+          "minecraft:black_stained_glass": 24,
+          "minecraft:blue_stained_glass": 48,
+          "minecraft:chain": 93,
+          "minecraft:cyan_stained_glass": 36,
+          "minecraft:dandelion": 2644,
+          "minecraft:dirt": 156,
+          "minecraft:grass_block": 2704,
+          "minecraft:jigsaw": 165,
+          "minecraft:lime_stained_glass": 40,
+          "minecraft:orange_stained_glass": 16,
+          "minecraft:pink_stained_glass": 80,
+          "minecraft:purple_stained_glass": 64,
+          "minecraft:red_stained_glass": 49,
+          "minecraft:spruce_fence": 48,
+          "minecraft:yellow_stained_glass": 28,
+          "the_bumblezone:ancient_wax_bricks": 44572,
+          "the_bumblezone:ancient_wax_bricks_slab": 46243,
+          "the_bumblezone:ancient_wax_bricks_stairs": 862,
+          "the_bumblezone:ancient_wax_compound_eyes": 27368,
+          "the_bumblezone:ancient_wax_compound_eyes_slab": 60,
+          "the_bumblezone:ancient_wax_compound_eyes_stairs": 4,
+          "the_bumblezone:ancient_wax_diamond": 48778,
+          "the_bumblezone:ancient_wax_diamond_slab": 12,
+          "the_bumblezone:ancient_wax_diamond_stairs": 152,
+          "the_bumblezone:carvable_wax": 696,
+          "the_bumblezone:glistering_honey_crystal": 240,
+          "the_bumblezone:heavy_air": 1291,
+          "the_bumblezone:honey_crystal": 14,
+          "the_bumblezone:luminescent_wax_channel_yellow": 540,
+          "the_bumblezone:luminescent_wax_corner_yellow": 304,
+          "the_bumblezone:luminescent_wax_node_yellow": 32,
+          "the_bumblezone:porous_honeycomb_block": 44,
+          "the_bumblezone:string_curtain_brown": 72,
+          "the_bumblezone:sugar_infused_stone": 11319,
+          "the_bumblezone:super_candle_base_black": 24,
+          "the_bumblezone:super_candle_base_brown": 4,
+          "the_bumblezone:super_candle_base_orange": 32,
+          "the_bumblezone:super_candle_base_red": 40,
+          "the_bumblezone:super_candle_base_yellow": 16,
+          "the_bumblezone:super_candle_wick": 68,
+          "the_bumblezone:windy_air": 164
+        },
+        "size": [
+          63,
+          74,
+          63
+        ]
+      },
+      "templates": [
+        "the_bumblezone:sempiternal_sanctum/yellow/sanctum_body.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/stinger_spear_shrine",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "#the_bumblezone:rare_blob_biomes",
+          "the_bumblezone:pollinated_fields"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/stinger_spear_shrine",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 6,
+        "start_pool": "the_bumblezone:stinger_spear_shrine/start",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_box",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:stinger_spear_shrine",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 1
+      },
+      "start_pool": "the_bumblezone:stinger_spear_shrine/start",
+      "template": {
+        "air": 0,
+        "block_entities": 4,
+        "blocks": 454,
+        "entities": 1,
+        "id": "the_bumblezone:stinger_spear_shrine/main",
+        "palette": {
+          "minecraft:honeycomb_block": 308,
+          "minecraft:jigsaw": 4,
+          "the_bumblezone:beehive_beeswax": 84,
+          "the_bumblezone:empty_honeycomb_brood_block": 32,
+          "the_bumblezone:glistering_honey_crystal": 6,
+          "the_bumblezone:honey_crystal": 20
+        },
+        "size": [
+          11,
+          8,
+          11
+        ]
+      },
+      "templates": [
+        "the_bumblezone:stinger_spear_shrine/main.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/subway",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:pollinated_fields",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/subway",
+        "liquid_settings": "ignore_waterlogging",
+        "max_distance_from_center": 125,
+        "size": 6,
+        "start_pool": "the_bumblezone:subway/start_pool",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure",
+        "use_expansion_hack": false
+      },
+      "id": "the_bumblezone:subway",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 39
+      },
+      "start_pool": "the_bumblezone:subway/start_pool",
+      "template": {
+        "air": 528,
+        "block_entities": 8,
+        "blocks": 1904,
+        "entities": 0,
+        "id": "the_bumblezone:subway/start",
+        "palette": {
+          "minecraft:air": 528,
+          "minecraft:daylight_detector": 4,
+          "minecraft:gray_concrete": 260,
+          "minecraft:jigsaw": 4,
+          "minecraft:light_blue_concrete": 80,
+          "minecraft:light_blue_stained_glass": 64,
+          "minecraft:oak_trapdoor": 4,
+          "minecraft:white_concrete": 224,
+          "the_bumblezone:beehive_beeswax": 76,
+          "the_bumblezone:glistering_honey_crystal": 88,
+          "the_bumblezone:honey_crystal": 80,
+          "the_bumblezone:super_candle_base_orange": 80,
+          "the_bumblezone:super_candle_base_yellow": 20,
+          "the_bumblezone:windy_air": 392
+        },
+        "size": [
+          12,
+          35,
+          12
+        ]
+      },
+      "templates": [
+        "the_bumblezone:subway/start.nbt"
+      ]
+    },
+    {
+      "biome_tag": {
+        "id": "the_bumblezone:has_structure/throne_pillar",
+        "values": [
+          "#the_bumblezone:sugar_water",
+          "#the_bumblezone:crystal_canyon",
+          "the_bumblezone:floral_meadow",
+          "the_bumblezone:howling_constructs"
+        ]
+      },
+      "declaration": {
+        "biomes": "#the_bumblezone:has_structure/throne_pillar",
+        "max_distance_from_center": 128,
+        "size": 7,
+        "start_pool": "the_bumblezone:throne_pillar/royal_chamber",
+        "step": "surface_structures",
+        "terrain_adaptation": "none",
+        "type": "the_bumblezone:generic_optimized_structure"
+      },
+      "id": "the_bumblezone:throne_pillar",
+      "spawn_overrides": [],
+      "start_height": {
+        "absolute": 120
+      },
+      "start_pool": "the_bumblezone:throne_pillar/royal_chamber",
+      "template": {
+        "air": 13,
+        "block_entities": 133,
+        "blocks": 9903,
+        "entities": 1,
+        "id": "the_bumblezone:throne_pillar/royal_chamber",
+        "palette": {
+          "minecraft:air": 13,
+          "minecraft:candle": 46,
+          "minecraft:cave_air": 1335,
+          "minecraft:honey_block": 10,
+          "minecraft:honeycomb_block": 58,
+          "minecraft:jigsaw": 129,
+          "minecraft:lilac": 2,
+          "minecraft:moss_block": 4,
+          "minecraft:peony": 4,
+          "minecraft:rose_bush": 2,
+          "the_bumblezone:beehive_beeswax": 197,
+          "the_bumblezone:filled_porous_honeycomb_block": 7107,
+          "the_bumblezone:glistering_honey_crystal": 78,
+          "the_bumblezone:honey_cocoon": 4,
+          "the_bumblezone:honey_crystal": 249,
+          "the_bumblezone:honey_fluid_block": 60,
+          "the_bumblezone:honey_web": 267,
+          "the_bumblezone:honeycomb_brood_block": 107,
+          "the_bumblezone:royal_jelly_fluid_block": 210,
+          "the_bumblezone:string_curtain_orange": 21
+        },
+        "size": [
+          25,
+          34,
+          25
+        ]
+      },
+      "templates": [
+        "the_bumblezone:throne_pillar/royal_chamber.nbt"
+      ]
+    }
+  ]
+}

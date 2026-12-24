@@ -1,6 +1,6 @@
-# The Bumblezone — port notes (v0.1.2: nine biomes' mob spawner lists)
+# The Bumblezone — port notes (v0.1.15: the jar's surface rule over the terrain)
 
-Skills: superpowers/using-superpowers, brainstorming, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
 **Class + tier:** `content` / `deep` (worldgen/dimension). Ledger row
 `the_bumblezone,The Bumblezone,content,deep,LGPL-3.0 (code); ARR (assets),pending,P0,,`.
@@ -10,9 +10,10 @@ and §"Carry-over": carry the artefact's ids and dimension values, write the
 registrar glue as typed Rust, and leave the Java terrain/feature families as
 measured gaps. No renderer or new vanilla hook in this slice.
 
-**Pin:** Horizon `0a875da91dbb0fdcb7ba8c42c11341aa229af51a` + horizon-mixins
-`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, `api = "0.2"`, game 26.3. Do not
-repin mid-wave; the additive nightly `f1bb66f353cf…` is not our pin.
+**Pin:** Horizon `c666da0ce8ba97d5542e9d321d40f9df10455e29` + horizon-mixins
+`4b21053b491513f3991272cca1898e39889de06c`, `api = "0.2"`, game 26.3, launcher
+0.2.114 (since 0.1.16; earlier slices were built at `0a875da` and then `7ec3f5b`
+- the pin is an identity field, not a build flag). Do not repin mid-wave.
 
 **Licence: code LGPL-3.0-only (rank 1), assets ARR (`assets-arr`).** The jar ships
 `LICENSE.txt` = "GNU LESSER GENERAL PUBLIC LICENSE, Version 3, 29 June 2007"
@@ -35,6 +36,135 @@ ruling names this mod. So:
 83,641,779 B, SHA-256 `859d87b44d3d17c63f38317ac34d124e30b6de8c3043fa61ee987ff8b1f236d6`
 (re-verified at dispatch). Upstream repo read only as analysis aid; no Java code
 was copied or decompiled.
+
+## Slice 0.1.4 — the nine biomes' climate, effects and spawn costs
+
+**Decoder gate (measured in the pin checkout):**
+`crates/horizon-client-render/src/biome.rs::BiomeInfo::from_json` reads
+`temperature` (default 0.5), `downfall` (default 0.5), `effects.water_color`
+(default 0x3F76E4), `effects.grass_color`/`foliage_color` (sampled from the
+colormaps when absent), the `attributes["minecraft:visual/{sky,fog,water_fog}_color"]`
+entries and `natural["spawn_costs"]` (`parse_costs`). Verdict: **accepted**; no
+`blocked(...)` for this family.
+
+**Carry:** `tools/attribute_contract.py --write` reads the nine jar biome files
+(values only) into `tools/attribute_contract.json`: temperature **1.85** and
+downfall **0.5** in all nine; sky **16759808** in six, **16757248** in
+crystal_canyon/floral_meadow/howling_constructs; fog **12638463**, water
+**13429759**, water_fog **12351267** in all nine; foliage **7593531** / grass
+**7600187** except floral_meadow (**2414649**/**2883417**); **30** `spawn_costs`
+entries across eight biomes (hive_pillar 5: cave_spider 0.02/8, enderman
+0.02/3, phantom 0.01/2.5, slime 0.1/1, spider 0.03/8; bumbling_beepartments
+none). `tools/gen_attribute_data.py` compiles `src/attribute_data.rs`;
+`tools/gen_biomes.py` emits the values into the nine authored JSONs (spawn
+costs inside the `natural_mob_spawns` argument where 26.3 reads them) and
+cross-checks the two independent jar readings; both `--check` gates are green.
+`check_provenance.py` stays at **0** jar-derived asset bytes (21 tree
+candidates).
+
+**Not carried (recorded):** `effects.music`, `effects.particle` and
+`effects.ambient_sound` - the 26.3 decoder reads none of them, and no SDK
+surface registers them.
+
+**In-game assertion (fail-capable):** `ctl chat "/the_bumblezone biome
+the_bumblezone:hive_pillar"` prints `the_bumblezone:hive_pillar biome:
+temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759
+water_fog=12351267 foliage=7593531 grass=7600187` plus `the_bumblezone:hive_pillar
+costs: 5 entries; minecraft:cave_spider budget=0.02 charge=8; ...`; an unknown
+biome is refused with `biome: unknown biome`; the unmodded control answers
+`Unknown or incomplete command`; `SELFTEST=1` (inverted: the decoder defaults
+temperature=0.5 downfall=0.5) ends `EXIT:1`.
+
+**Red first:** run **50370613422** (`unit-test-red-014.log`, github): fmt
+`EXIT:0`, then `the_attribute_contract_matches_the_jars_biomes ... FAILED`,
+`the_spawn_cost_overlay_keeps_the_jars_entries ... FAILED`,
+`the_biome_readout_prints_the_jar_contract ... FAILED`,
+`test result: FAILED. 16 passed; 3 failed`; the e2e job was skipped by the
+`needs: ladder` gate.
+
+**Green:** run **50373526088**, branch `test/github-actions-the_bumblezone` at
+`619e2fd` (push-triggered, default `ubuntu-24.04` GitHub-hosted runner; the
+earlier Sengi dispatches 50283574698/50367412491 never got a runner and were
+canceled). fmt `EXIT:0`; unit **19 passed, 0 failed** `EXIT:0`; clippy
+`-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds
+byte-identical** (`BUILD_CMP=identical`), **46,817 B**, SHA-256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`,
+`cargo horizon-mod check` `CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` →
+*7ec3f5b made for* `FITS_EXIT=0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod`. E2E `PASS` + `EXIT:0`; inverted
+`SELFTEST` `EXIT:1` (`SELFTEST: the biome readout named the jar's climate, not
+the decoder defaults`, then `FAIL: SELFTEST: the inverted claims were false;
+the package answers real values (selftest, must fail)`). The control leg
+answered `Unknown or incomplete command`.
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (red 50370613422 ROUTE_DECISION backend=github kind=full override=--backend; green 50373526088 push-triggered, ubuntu-24.04): single backend, no other backend executed a job (sengi dispatches 50283574698/50367412491 stayed queued with no runner and were canceled)
+
+## Slice 0.1.3 — the biome feature-step contract at pin 7ec3f5b
+
+**Pin re-check (the measure that decided the slice shape):**
+`ports/_shared/evidence/the_bumblezone/pin-gaps-7ec3f5b.log`. At `7ec3f5b` the
+SDK `surface.json` answers **3** occurrences of `register_feature`
+(`handle:Registrar::register_feature_type`, `FeaturesRegistrar::add_feature_type`,
+`FeatureType::place`) and **12** of `FeatureType` (`trait:FeatureType` under
+`feature::FeatureType`), but **0** of `configured_feature` and **0** of
+`PlacementModifier`. The 0a875da note "0 matches for all four" is superseded: the
+feature-**type** registrar now exists.
+
+**Decoder gate (the game side, measured in the pin checkout):** a pack's
+`worldgen/carver`, `worldgen/feature` (26.3's name for 26.2's `configured_feature`)
+and `worldgen/placed_feature` files are read into the carvers/features/
+placed_features bundles (`crates/horizon-world/src/worldgen/overrides.rs:29-36`,
+`crates/horizon-client/src/mod_content.rs:2699-2705`), and `BiomeInfo::features`
+keeps each step's placed-feature ids
+(`crates/horizon-client-render/src/biome.rs:296`). So the JSON decoder exists;
+what is missing is a registered placer behind the ids.
+
+**Carry (values only, zero jar bytes):** `tools/feature_contract.py` reads the
+jar's nine `worldgen/biome/*.json` — the `carvers` object and every `features`
+step list — resolves each placed id through its `placed_feature` file to the
+`configured_feature` type, and writes `tools/feature_contract.json`;
+`tools/gen_feature_data.py` compiles it into `src/feature_data.rs`. Measured:
+**0 carvers** in all nine biomes (the jar's `carvers` is `{}`), **172 step
+entries**, **49 referenced placed ids**, **23 configured types** (21 custom
+`the_bumblezone:*` + `minecraft:tree` + `minecraft:spring_feature`).
+
+**Why no feature data is packed:** every referenced placer is missing. The 21
+custom Java types place the mod's own blocks, fluids, entities or NBT templates,
+and none of that content is registered. `trees_cherry` needs
+`the_bumblezone:roofed_dimension_surface_placement`, a custom placement modifier
+with no registrar at this pin. The three sugar-waterfalls name
+`the_bumblezone:sugar_water_still`, a fluid the port does not carry. Packing the
+ids would be dead data the game skips, so the steps stay empty and the readout
+counts `0 carried`.
+
+**In-game assertion (fail-capable):** `ctl chat "/the_bumblezone features
+the_bumblezone:hive_pillar"` prints `the_bumblezone:hive_pillar features: 17
+entries in steps 0,3,4,5,6,8; carvers 0; 17 placed ids -> 14 types (0 carried)`;
+the unmodded control answers `Unknown or incomplete command`; `SELFTEST=1`
+(inverted: an empty feature list) ends `EXIT:1`.
+
+**Red first:** run **50165368751** (`unit-test-red-013.log`):
+`the_feature_contract_matches_the_jars_biomes ... FAILED` and
+`the_features_readout_prints_the_jar_lists ... FAILED` (`left: "… unknown
+biome"`), `test result: FAILED. 14 passed; 2 failed`.
+
+**Green:** run **50266036567** on `test/github-actions-the_bumblezone`,
+`ROUTE_DECISION backend=groundbox kind=full runner_label=groundbox-2vcpu-ubuntu-2404` (a prior
+green run 50263808945 at the same source without the package icon is superseded by this one).
+Ladder success: fmt `EXIT:0`, **16 passed**, clippy `-D warnings` `EXIT:0`.
+Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **45,787 B**,
+SHA-256 `9c6cce1a613e305b9fb7cc2f2b664e2cd12c2c448c972dfcfac7f29eb8784b7b`,
+`cargo horizon-mod check` `EXIT:0`, `fits --build 7ec3f5b46c…` → *7ec3f5b made
+for* `EXIT:0`. E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`. The control
+leg (same Nightly without the package) answered `Unknown or incomplete command`.
+The mirrored package was deployed to `ports/the_bumblezone/the_bumblezone.hmod`
+(README and the regenerated monogram icon are inside it: the branch carries the
+tree's README at commit 6a42b16 and `icon.png` at commit 1f9a032, since
+`gh-slice.sh prepare` copies neither).
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=groundbox (ROUTE_DECISION backend=groundbox kind=full runner_label=groundbox-2vcpu-ubuntu-2404); single backend: no other backend tried
 
 ## Slice 0.1.2 — the nine biomes' mob spawner lists
 
@@ -134,7 +264,7 @@ mod ids; `test result: FAILED. 9 passed; 1 failed`. Green is 12/12 in
 
 | `data/the_bumblezone/` family | Files | Verdict |
 |---|---:|---|
-| `structure/` | 906 | not ported (structure registrar exists, templates/processor lists are a later slice) |
+| `structure/` | 906 | 11 of the jar's 33 structure declarations carried (0.1.8-0.1.9); the `.nbt` templates and processor lists stay uncarried (ARR art / Java processors) |
 | `worldgen/` (biome 10, noise_settings 1, others) | 624 | biomes/noise settings not carried; 10 biome ids are the artefact's |
 | `tags/` | 548 | not ported in slice 1 |
 | `bz_bee_queen_trades/` | 343 | custom data, not ported |
@@ -186,29 +316,50 @@ uses `has_fixed_time = true` + `day_cycle = "none"` and records the 6000 here.
 
 Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 
-- **`blocked(configured-feature-not-registered)`** — the pin's `surface.json` has
-  **0** matches each for `configured_feature`, `register_feature`, `FeatureType`
-  and `PlacementModifier`; it does have `Registrar::register_structure_type`,
-  `register_density_function_type`, `register_biome_source` and
-  `register_chunk_generator`. The jar's configured/placed features therefore
-  cannot be registered, and no stand-in data is packed. (The same measurement the
-  handover records for actuallyadditions and tectonic.)
+- **`blocked(feature-type-not-implemented)`** (re-measured at `7ec3f5b`,
+  `pin-gaps-7ec3f5b.log`): the feature-**type** registrar now exists
+  (`Registrar::register_feature_type`, `FeaturesRegistrar`, `FeatureType`), so
+  the family is no longer API-blocked; `configured_feature` and
+  `PlacementModifier` still have **0** matches. The 21 custom types the biomes
+  reference need their Rust placer and the mod's own blocks/fluids/entities/NBT;
+  `trees_cherry` needs `roofed_dimension_surface_placement` (no placement-modifier
+  registrar); the sugar-waterfalls need the `sugar_water_still` fluid. No
+  stand-in data is packed. **At c666da0 (0.1.17) one of the 21 types is carried**:
+  `beehive_beeswax_boundaries` is registered and its placed id sits in
+  hive_pillar's step 0 (the readout now counts 1 carried); the rest of this row
+  stands for the other 20.
 - **`blocked(level_reset:R11)`** — `surface.json` has **0** matches for
   `levels_reset` and `reset_vanilla`; the additive nightly that adds them is not
   our pin, and `var/autopilot/PLAN.md:199-200` records that registry rule R11
   refuses the required `[native] level_reset` manifest key. So no vanilla level
   or terrain override is packed: carrying one would rewrite a saved world's
-  terrain on reload.
+  terrain on reload. **Superseded 2026-12-23** (see the level-reset re-check
+  section at the end): at c666da0 both symbols exist and the key is accepted;
+  the family stays unported because the artefact has no reset use, not because
+  of R11.
 - **Deep-slice gaps (not faked):** the Java `BzChunkGenerator` terrain layers are
-  not ported, so the generator still leaves the chunk as air (the level opens and
-  accepts blocks, proved in 0.1.0). Slice 0.1.1 **does** carry the nine biomes and
+  ported one family at a time: 0.1.11-0.1.14 carry `final_density` - the y-only gradients
+  (both solid runs: the floor slab through y 41 and the ceiling slab y 231..255), since
+  0.1.13 the two octave noises `the_bumblezone:floor`/`:ceiling` that move both run
+  boundaries per column, and since 0.1.14 the Java `biome_function` (the 5x5 weighted
+  biome-depth average / 60) - proved in game, so the generator shapes the column instead of
+  leaving the chunk as air (the level has opened and accepted blocks since 0.1.0); since
+  0.1.15 the jar's `surface_rule` (the material rule over the terrain) is carried as the
+  26.3 material rule `bz_surface_rule` and applied by the level's vanilla surface stage,
+  proved in game. Slice 0.1.1 **does** carry the nine biomes and
   composes the seven layer families, so the source no longer answers four vanilla
   stand-ins. Slice 0.1.2 **does** carry the biome files' mob spawner lists (65
   entries) as authored 26.3 values, proved in game; not carried: the carvers and
   the configured features they reference (`configured-feature-not-registered`),
-  and the client `effects` id (no `DimensionSettings` field). The terrain itself is
-  still air, so the carried biome selection is proved through the source's own
-  readout rather than through shaped terrain.
+  and the client `effects` id (no `DimensionSettings` field). The floor is shaped
+  now, and since 0.1.14 the carried biome selection also shapes the terrain: the
+  `biome_function` density term reads the same `biome_index` the registered source
+  answers, so a column's surrounding biomes move its run boundaries (proved in game).
+- **`blocked(no-structure-locator-for-mod-terrain)`** (0.1.8): `/place structure` in the BZ level
+  answers `command.failed`. The command asks the level's structure locator, and a mod terrain with
+  no vanilla stages (`ModLevel::Terrain`) sets none. The carried structure places in any level with a
+  vanilla pipeline (proved in the Overworld); a structure-generating BZ generator belongs to the
+  terrain slice.
 - **Not in scope of the artefact's first slice:** 906 structures, 548 tags, 204
   recipes, 173 loot tables, 162 advancements, songs, patterns and custom data
   families are recorded in the inventory above for later slices.
@@ -218,17 +369,33 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 | Family in the jar | State | Evidence / reason |
 |---|---|---|
 | `the_bumblezone:the_bumblezone` dimension | registered | `src/lib.rs::register` → `Registrar::register_dimension("the_bumblezone", settings())`; in-game readout + `execute in` |
-| `the_bumblezone:chunk_generator` id | registered | `register_chunk_generator("chunk_generator", …)`; terrain shaping not ported (deep slice) |
+| `the_bumblezone:chunk_generator` id | registered + final_density with both noises and the biome function tested (0.1.11-0.1.14); the surface rule applied by the vanilla surface stage (0.1.15); the FEATURES status runs the biomes' placed features (0.1.18) | `register_chunk_generator("chunk_generator", …)`; `build_terrain` writes both solid runs of every column from `runtime::final_density`/`ColumnTerrain` (the y-only gradients, the `the_bumblezone:floor` and `:ceiling` NormalNoise octaves seeded from the level seed, and the Java `biome_function` term from `runtime::biome_function`); since 0.1.15 `vanilla_stages` asks for `surface` and the level runs the jar's material rule (`data/the_bumblezone/worldgen_pack` `bz_surface_rule`) over those runs; since 0.1.18 it also asks for `features`, so the decoration status executes the biome step lists (proved by the force-loaded hive_pillar chunk's wax floor before any `/place`, run 51451641321) |
+| the noise settings + six `density_function` files (`final_density`, `floor_final`, `ceiling_final`, `coast`, `floor`, `ceiling`) | carried (values) + tested (0.1.11-0.1.14) | `tools/terrain_contract.py` -> `tools/terrain_contract.json` + the `src/runtime.rs` constants (gradients, clamp, both `NoiseSpec`s, the `biome_function` depth table); the in-game floor column `[0,40..43,0]` (two honeycomb, topmost 41) is the 0.1.11 assertion (run 50937219159), the ceiling column `[0,229..232,0]`, the top `[0,254..255,0]` and the client reads at 250/230 the 0.1.12 one (run 50963093899), the per-column boundaries - floor top 46 at `[0,34..48,0]`, 41 at `[14,34..48,0]`, ceiling bottom 213 at `[0,212..215,0]` - are the 0.1.13 assertion (run 50978710911), and the biome-term columns - solid `[0,30..60,0]`, cave band 102..119 at `[14,* ,0]`, moved floor 33 at `[52,*,40]`, kept floor 41 at `[28,*,-13]` - are the 0.1.14 one (run 50989979695) |
+| the jar's `surface_rule` (7 condition types, 13 block results, 8 material states) | carried + tested (0.1.15) | `tools/surface_contract.py` -> `tools/surface_contract.json`; authored 26.3 material rule and noise settings under `data/the_bumblezone/worldgen_pack` (values only, zero jar bytes), applied by the level's vanilla surface stage through `VanillaStages.surface`; in game `[28,41,-13]` top reads `filled_porous_honeycomb_block`, ten below stays `honeycomb_block`, `[64,45,76]` top reads `carvable_wax`; run 51011950759 |
+| the four surface materials (`porous_honeycomb_block`, `filled_porous_honeycomb_block`, `beehive_beeswax`, `carvable_wax`) | registered + tested (0.1.15) | `data/the_bumblezone/horizon/block/*.json` on the `minecraft:honeycomb_block` template; `carvable_wax` declares the jar blockstate's `carving` (9) and `facing` (6) values; placed and read back in game (incl. `carving=wavy`) |
 | `the_bumblezone:biome_source` id | registered | `register_biome_source("biome_source", …)`; answers the nine carried biomes (`runtime::BIOMES`) through the seven-layer stack |
 | nine `worldgen/biome` definitions | carried (authored) | `tools/biome_contract.json` → `tools/gen_biomes.py`; 9 files, 6,705 B, zero jar-derived bytes; `gen_biomes.py --check` |
 | seven `BzBiomeSource` layer families | carried (pure logic) | `runtime::LAYER_FAMILIES` + `biome_index`; coverage test reaches all nine ids; probed cell readout in game |
 | nine biome files' mob spawner lists (65 entries) | carried + tested (0.1.2) | `tools/spawner_contract.py` → `tools/gen_spawner_data.py` + `tools/gen_biomes.py` (26.3 range counts); `/the_bumblezone spawners` readout; `e2e-spawners{,-control,-selftest}.log` |
-| biome carvers / configured features | `blocked(configured-feature-not-registered)` | pin surface has 0 configured-feature symbols; still empty in the authored JSON |
+| nine biome files' feature steps + carvers (172 entries) | carried + tested (0.1.3) | `tools/feature_contract.py` → `tools/gen_feature_data.py`; `/the_bumblezone features <biome:id>`; `e2e-013-default.log`; 0 carvers |
+| nine biome files' climate, effect colours and `spawn_costs` (30 entries) | carried + tested (0.1.4; every one of the nine biomes read in game 2026-12-19, harness-only) | `tools/attribute_contract.py` → `tools/gen_attribute_data.py` + `tools/gen_biomes.py` (26.3 codec shape); `/the_bumblezone biome <biome:id>`; `e2e-014{,-control,-selftest}.log`; the per-biome phase in the 2026-12-19 section and run 50406406737 |
+| the game's decoded biome view (`BiomeColorResolver` → `ResolverBiome` palette) | `blocked(no-headless-client-meshing)` | `decoded-view-gate.log`: the registrar exists (`register_color_resolvers`, `BiomeColorResolver`), but the port's headless e2e has no renderer/mesher, so no resolver is ever asked; no product byte changed. The palette fields are also not in `BiomeEffects` |
+| the game's decoded biome view (`LevelRef::biome_properties`/`biome_effects`) | carried + tested (0.1.5) | `runtime::decoded_line`; `/the_bumblezone biome-decoded <biome:id>`; `e2e-human.log` (floral_meadow, hive_pillar, unknown biome, control); run 50481087949 |
+| the game's decoded spawner table (`LevelRef::biome_spawners`) | carried + tested (0.1.6) | `runtime::spawners_decoded_line`; `/the_bumblezone spawners-decoded <biome:id>`; `e2e-016-default.log` (hive_pillar's full decoded line, unknown biome, control); run 50488943116 |
+| biome `music`, `particle` and `ambient_sound` | not ported (no SDK surface registers them) | the 26.3 decoder reads none of them; recorded in the 0.1.4 section |
+| biome carvers / configured features | partially carried (0.1.17: `beehive_beeswax_boundaries`; 0.1.18: the biome step executes it in worldgen) | `register_feature_type`/`FeatureType` exist and one type is implemented; `PlacementModifier` still 0 (the carried placed feature uses the jar's own empty list); the other 20 custom types need unported content; the jar declares no carvers |
 | `dimension_type` values (17 fields) | carried as values | `tools/dimension_contract.json`, Rust data-contract test, in-game readout |
 | fixed time 6000, `natural`, client `effects` | deviation recorded | no SDK field; `has_fixed_time` + `day_cycle = none` |
-| configured / placed features | `blocked(configured-feature-not-registered)` | 0 registrar symbols in pin surface |
-| vanilla terrain / level reset | `blocked(level_reset:R11)` | 0 surface symbols + registry rule |
-| structures, tags, recipes, loot, advancements, songs, custom data | not ported (later slices) | inventory above; no fake data |
+| configured / placed features | partially carried (0.1.17) | one of the jar's types registered, its placed id carried into hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749 and 51451641321 |
+| vanilla terrain / level reset | not ported (no use in the artefact) | the hook and the `[native] level_reset` key exist at c666da0 (`surface.json:28933, :77114, :87219`; `horizon-mod-package/src/manifest.rs:256`), R11 is closed, but the jar carries no vanilla override (84 `data/minecraft/` entries, all tags) and never resets a level; 2026-12-23 re-check |
+| structures (33 of 33 carried), recipes, loot, advancements, songs, custom data | structures carried (0.1.10), the rest later | 33 structure declarations + 28 unique `has_structure` tags + regenerated layouts (0.1.8-0.1.10); 204 recipes, 173 loot tables, 162 advancements, songs and custom data remain later slices; no fake data |
+| `hive_temple` structure declaration + its `has_structure` tag | carried + tested (0.1.8) | `tools/structure_contract.json` -> `tools/gen_structure_data.py`; the JSON declaration and tag are our own bytes; `/the_bumblezone structure <id>`; run 50550892079 |
+| the other ten structures (nine tiny_structures + `honey_cave_room`), their tags and regenerated layouts | carried + tested (0.1.9) | 11 declarations and tags in `tools/structure_contract.json` -> `tools/gen_structure_data.py`; `runtime::regenerated` layouts; both Java type ids registered; ship and cave room placed and read back in game; run 50749754578 |
+| `the_bumblezone:generic_optimized_structure` type + the temple piece | carried + tested (0.1.8, regenerated) | `BzStructureType`/`BzTemplePiece` -> `runtime::hive_temple`; placed and read back in the Overworld; the BZ level's `/place structure` is `blocked(no-structure-locator-for-mod-terrain)` |
+| the jar's `hive_temple.nbt` template, its pool and Java processors | not carried (ARR art + Java processor types) | the temple is regenerated from the measured census; the pillar behaviour is Rust with the jar's ranges |
+| the 8 `tags/worldgen/biome/*.json` tags (21 memberships) | carried + tested (0.1.7) | `tools/biome_contract.json` values -> `tools/gen_biome_tags.py` (our own tag JSON, zero jar bytes); `/the_bumblezone biome-tag` over `LevelRef::biome_in_tag`; `run-50529268118` e2e |
+| the remaining 22 structure declarations, their 17 unique tags and regenerated layouts | carried + tested (0.1.10) | `tools/structure_contract.py` (id list read from the jar) -> `tools/gen_structure_data.py`; four new `LayoutShape` families; `pollinated_stream`'s uniform 52..=65 start height sampled with the start's own random; the cell maze placed and its wall read at [0,41,0] in game; run 50787403436 |
+| the other 540 tag files (item/block/entity_type/... and 0 remaining `has_structure/` biome tags) | not ported (later slices) | their ids (items, blocks, structures) are not registered yet; all 28 `has_structure` tags are carried (0.1.10) |
 | all 1,959 `assets/**` files | not ported; regenerated monogram only | `LICENSE_ASSETS.txt` ARR; `check_provenance.py` zero bytes |
 
 ## Upstream defects fixed
@@ -334,3 +501,2003 @@ unmodded control answers `Unknown or incomplete command` and `SELFTEST=1`
 (expecting empty steps) ends `EXIT:1`. If the symbols are still absent, the
 deliverable is the re-check log, not a package change (evidence-only, no bump).
 
+## Next slice (proposed after 0.1.3)
+
+**Family:** the nine `worldgen/biome` files' remaining climate and effects values
+the 26.3 decoder already reads but the port does not carry: `temperature`,
+`downfall`, `effects.water_color` and the colour attributes 26.3 reads
+(`minecraft:visual/sky_color`, `fog_color`, `water_fog_color`; the jar's
+`foliage_color`/`grass_color` are sampled from the colormaps unless carried),
+plus the `spawn_costs` overlay (5 entries in `hive_pillar`; the jar also names
+ambient sounds, music and a particle, which no SDK surface registers yet).
+
+**Gap line:** the coverage table has no row for them; the slice-0.1.1 carry
+records that the authored biome JSON holds only the attributes the decoder gate
+proved (`natural_mob_spawns`, `creature_world_gen_spawn_probability`).
+
+**Tier fit:** `data`/`logic` inside the `deep` dimension tree - a value family
+exactly like the 0.1.2 spawner lists: `tools/attribute_contract.py` reads the
+values from the jar, `tools/gen_biomes.py` emits them into the authored JSON and
+a `/the_bumblezone biome <biome:id>` readout prints the parsed contract. No
+registrar is needed, so it is not pin-gated.
+
+**Concrete `ctl` assertion:** `ctl chat "/the_bumblezone biome
+the_bumblezone:hive_pillar"` prints `the_bumblezone:hive_pillar biome:
+temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759
+water_fog=12351267 foliage=7593531 grass=7600187`; the unmodded control answers
+`Unknown or incomplete command`; `SELFTEST=1` (inverted: the decoder defaults
+`temperature=0.5 downfall=0.5`) ends `EXIT:1`.
+
+## Top-up dispatch 2026-12-19 - the 0.1.4 family re-requested (no-op, no new version)
+
+The brief `var/migration/brief-slice-the_bumblezone-topup.md` asked for the nine biomes'
+climate/effect colours and the `spawn_costs` overlay - exactly the family delivered in
+0.1.4 above (it quotes the older `## Next slice (proposed after 0.1.3)` text). Re-verified
+before acting: `tools/attribute_contract.py --check` -> `OK jar/snapshot agree on 9 biomes,
+6 effect colours, 30 spawn-cost entries; values only, no bytes`; `tools/gen_biomes.py
+--check` -> `OK 9 biome files match the generator (26213 bytes)`; `check_provenance.py`
+-> 0 jar-derived asset bytes; the delivered package is the 0.1.4 build (46,817 B, sha256
+`e7ad42c6…`) and `verify-sdk-package.py` reports 1/1 against the deployed hosted run
+50373526088. No product bytes changed, so the version stays 0.1.4 and no hosted run was
+re-dispatched: a red run cannot be written honestly for a family whose tests are already
+green, and AGENTS.md says not to redo verified work. Gate: `licence-gate.py` exit 0;
+`dispatch-gate.py` exit 6 (registry OURS on main -> an Update, never an Add); `main`'s
+entry carries 0.1.0-0.1.2 and open PR #2869 (`Update the_bumblezone 0.1.4`) is the
+retained PR. Final gates 2026-12-19 all exit 0: `check-slice.py the_bumblezone --strict`,
+`check-e2e-logs.py the_bumblezone --strict` (4 logs) and `the_bumblezone-e2e` (7 logs),
+`check-skills.py --notes ports/the_bumblezone --strict`, `--vision`, `--ci`, and
+`verify-sdk-package.py the_bumblezone` (1/1).
+
+Visual: headless (no new e2e in this dispatch: the 0.1.4 in-game legs are already recorded, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered 0.1.4 evidence: ROUTE_DECISION backend=github kind=full override=--backend on red 50370613422; green 50373526088 was push-triggered on ubuntu-24.04; this top-up dispatch ran no CI because the family is already delivered); single backend: no other backend tried (sengi dispatches 50283574698/50367412491 never got a runner and were canceled)
+
+## Next slice (proposed after 0.1.4) - the remaining biome palettes and cost overlays in game
+
+**Family:** per-biome in-game coverage of the carried climate/effect contract. The 0.1.4
+phase prints only `hive_pillar`; three biomes carry different values that no in-game leg
+ever read: `crystal_canyon`/`floral_meadow`/`howling_constructs` sky **16757248** (vs
+16759808), `floral_meadow` foliage **2414649** / grass **2883417** (vs 7593531/7600187),
+and the non-hive_pillar `spawn_costs` overlays (crystal_canyon 3 entries; floral_meadow 4,
+including `the_bumblezone:rootmin`).
+
+**Gap line:** the 0.1.4 section's in-game assertion names one biome while the contract
+carries nine; the unit test covers them all but no game leg ever prints the other palettes.
+
+**Tier fit:** `data`/`logic` inside `deep` - harness-only (`tools/e2e.sh` phase), no package
+byte changes; it would be an evidence-only result (not a version) unless a defect is found.
+
+**Concrete `ctl` assertion:** `ctl chat "/the_bumblezone biome the_bumblezone:crystal_canyon"`
+prints `the_bumblezone:crystal_canyon biome: temperature=1.85 downfall=0.5 sky=16757248
+fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187` and
+`... floral_meadow` prints `... sky=16757248 ... foliage=2414649 grass=2883417` plus its 4
+cost entries (`the_bumblezone:rootmin budget=0.1 charge=1`); the unmodded control answers
+`Unknown or incomplete command`; `SELFTEST=1` (inverted) ends `EXIT:1`.
+
+## Per-biome in-game coverage of the climate/effect contract (2026-12-19, harness-only, no new version)
+
+**Family:** per-biome in-game coverage of the carried climate/effect contract. Until this
+slice the 0.1.4 phase printed only `hive_pillar`; the contract carries nine palettes
+(`crystal_canyon`/`floral_meadow`/`howling_constructs` sky **16757248** vs 16759808,
+`floral_meadow` foliage **2414649** / grass **2883417** vs 7593531/7600187) and 30
+`spawn_costs` entries across eight biomes, none of which any game leg ever read.
+
+**Gap line:** the 0.1.4 section's in-game assertion names one biome while the contract
+carries nine; the unit test covers them all but no game leg ever printed the other palettes.
+
+**Change (harness only, `tools/e2e.sh`):** one exact-line probe per carried biome
+(`BIOME_CASES`, values from `tools/attribute_contract.json` and independently cross-checked
+against it: 9/9 rows) asserting both the `biome:` line and the full `costs:` overlay, the
+unmodded control still answering `Unknown or incomplete command`, and two new inverted
+SELFTEST claims (crystal_canyon uses the majority sky; floral_meadow the majority palette).
+`tools/e2e.sh` is not part of the package, so no package byte changed: the hosted run
+rebuilt the delivered 0.1.4 `.hmod` byte-identically.
+
+**Hosted run (Tier G):** **50406406737** on `test/github-actions-the_bumblezone` (head
+`793da13`), `ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`
+(GH active 8/20, core 99%). Ladder **success**, e2e **success**: fmt `EXIT:0`; unit
+`test result: ok. 19 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, 0 warnings;
+package **two builds byte-identical** (`BUILD_CMP=identical`), **46,817 B**, SHA-256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba` (identical to the
+delivered package), `CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*); e2e `PASS` +
+`EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `the_bumblezone:crystal_canyon biome: temperature=1.85 downfall=0.5 sky=16757248 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187` and `costs: 3 entries; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2; minecraft:slime budget=0.1 charge=1`
+- `the_bumblezone:floral_meadow biome: ... sky=16757248 ... foliage=2414649 grass=2883417` and `costs: 4 entries; ...; the_bumblezone:rootmin budget=0.1 charge=1`
+- `the_bumblezone:howling_constructs` sky 16757248 with its own 3 cost entries (phantom budget=0.06), plus the other six biomes' exact lines and overlays (pollinated_fields phantom 0.015, pollinated_pillar 4 entries, bumbling_beepartments 0 entries).
+
+**SELFTEST (inverted, must fail):** `SELFTEST: crystal_canyon printed its own sky, not the
+majority one`; `SELFTEST: floral_meadow printed its own foliage/grass, not the majority
+palette`; then `FAIL: SELFTEST: the inverted claims were false; the package answers real
+values (selftest, must fail)` + `EXIT:1`.
+
+**No red-first run, stated honestly:** the family's product bytes are unchanged and its
+tests are already green (0.1.4 carried every value and the 2026-12-19 re-check confirmed
+the contract tools agree), so a failing ladder run cannot be written without rigging it;
+a Rust unit test for the same values would itself be a package byte change, which an
+evidence-only slice must not make. The fail-capable legs are the unmodded control and the
+inverted SELFTEST inside the same hosted e2e.
+
+**No version:** evidence-only result; the manifest and package stay **0.1.4**. Registry
+`main` carries 0.1.0-0.1.2; open PR **#2869** (`Update the_bumblezone 0.1.4`, branch
+`submit/the_bumblezone-0.1.3`) is the retained PR. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04); single backend: no other backend tried
+
+## Re-dispatch 2026-12-19 - the per-biome coverage brief again (duplicate, no-op)
+
+The same top-up brief was dispatched again after the section above landed. Its family is already
+delivered and recorded there (hosted run **50406406737**), so nothing was re-run and no byte changed
+(AGENTS.md: do not redo verified work; a red run cannot be written honestly for an already-green
+family). Re-verified this dispatch from the mirrored evidence
+(`ports/_shared/evidence/github-actions-probes/the_bumblezone/run-50406406737/`): **9** biome probes in
+`e2e-human.log`, including `the_bumblezone:crystal_canyon biome: ... sky=16757248 ...` with its 3 cost
+entries, `the_bumblezone:floral_meadow biome: ... foliage=2414649 grass=2883417` with 4 cost entries
+(`the_bumblezone:rootmin budget=0.1 charge=1`), `PASS` + `EXIT:0`, inverted `SELFTEST` `EXIT:1`;
+`ROUTE_BACKEND=github`, `ROUTE_RUNNER_LABEL=ubuntu-24.04`. Package **46,817 B**, sha256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`, manifest **0.1.4**. Gate: licence-gate
+exit 0; dispatch-gate exit 6 (registry OURS on main -> an Update); `main`'s entry carries 0.1.0-0.1.2 and
+open PR **#2869** (`Update the_bumblezone 0.1.4`) is the retained PR. Final gates re-run green:
+`check-slice.py --strict`, `check-e2e-logs.py --strict` (both trees), `check-skills.py --notes --strict`,
+`--vision` (report + notes), `--ci` (report + notes), `verify-sdk-package.py` (1/1).
+
+Visual: headless (no new e2e in this dispatch: the per-biome in-game legs are already recorded above, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this re-dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Re-dispatch 2026-12-19 (third repeat) - the per-biome coverage brief again (duplicate, no-op)
+
+The same top-up brief (`var/migration/brief-slice-the_bumblezone-topup.md`) was dispatched once
+more after the two records above. Its family is already delivered (hosted run **50406406737**) and
+already re-dispatched once as a no-op, so nothing was re-run and no byte changed (AGENTS.md: do not
+redo verified work; a red run cannot be written honestly for an already-green family).
+
+Re-verified this dispatch from the tree and the mirrored evidence
+(`ports/_shared/evidence/github-actions-probes/the_bumblezone/run-50406406737/`):
+- `tools/e2e.sh` carries **9** `BIOME_CASES` rows (one exact `biome:` line + one full `costs:`
+  overlay each) and two inverted SELFTEST claims (crystal_canyon majority sky, floral_meadow
+  majority palette).
+- `e2e-human.log`: 9 `probe the_bumblezone:<biome>` lines including
+  `the_bumblezone:crystal_canyon biome: ... sky=16757248 ...` with its 3 cost entries and
+  `the_bumblezone:floral_meadow biome: ... foliage=2414649 grass=2883417` with 4 cost entries
+  (`the_bumblezone:rootmin budget=0.1 charge=1`), the control leg answering `Unknown or
+  incomplete command`, `PASS` + `EXIT:0`.
+- `e2e-selftest-1.log`: `SELFTEST: crystal_canyon printed its own sky, not the majority one`,
+  `SELFTEST: floral_meadow printed its own foliage/grass, not the majority palette`, then
+  `FAIL: SELFTEST: ...` + `EXIT:1`.
+- Ladder: fmt `EXIT:0`; unit `test result: ok. 19 passed; 0 failed` `EXIT:0`; clippy `-D warnings`
+  `EXIT:0`, 0 warnings; package `BUILD_CMP=identical`, **46,817 B**, sha256
+  `e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`, `CHECK_EXIT=0`,
+  `FITS_EXIT=0` (*7ec3f5b made for*).
+- `route-decision.txt`: `ROUTE_DECISION backend=github kind=full run=50406406737
+  runner_label=ubuntu-24.04`.
+
+Gate: `licence-gate.py` exit 0; `dispatch-gate.py` exit 6 (registry OURS on main -> an Update,
+never an Add); `mods/the_bumblezone.toml` on main is blob
+`28052ab9f17a679154079b62b1668d1f7ba1c942` carrying 0.1.0-0.1.2; open PR **#2869**
+(`Update the_bumblezone 0.1.4`, branch `submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the
+retained PR. Manifest and package stay **0.1.4**. One writer: no live process owns the port.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (no new e2e in this dispatch: the per-biome in-game legs are already recorded above, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this re-dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Re-dispatch 2026-12-19 (fourth repeat) - the per-biome coverage brief again (duplicate, no-op)
+
+The same top-up brief was dispatched once more. Its family is already delivered (harness-only, hosted
+run **50406406737**) and already re-recorded twice as a no-op, so nothing was re-run and no byte
+changed (AGENTS.md: do not redo verified work; a red run cannot be written honestly for an
+already-green family).
+
+Gate re-measured this dispatch: `licence-gate.py` exit 0 (`assets-ARR only, code=LGPL-3.0-only ->
+dispatchable`); `dispatch-gate.py` exit 6 (registry OURS on main -> an Update, never an Add; nothing
+was published here). `mods/the_bumblezone.toml` on `main` is blob
+`28052ab9f17a679154079b62b1668d1f7ba1c942` (4,137 B) carrying 0.1.0-0.1.2; open PR **#2869**
+(`Update the_bumblezone 0.1.4`, branch `submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the
+retained PR. Manifest **0.1.4**; delivered package **46,817 B**, sha256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`.
+
+Re-verified from the jar contract tools and the mirrored evidence
+(`ports/_shared/evidence/github-actions-probes/the_bumblezone/run-50406406737/`):
+- `tools/attribute_contract.py --check` -> `OK jar/snapshot agree on 9 biomes, 6 effect colours, 30
+  spawn-cost entries; values only, no bytes`; `tools/gen_biomes.py --check` -> `OK 9 biome files
+  match the generator (26213 bytes)`; `tools/gen_attribute_data.py --check` -> `OK
+  src/attribute_data.rs matches the contract (8083 bytes)`.
+- the harness's 9 `BIOME_CASES` rows, re-formatted independently from
+  `tools/attribute_contract.json`: **9/9** exact matches of both the `biome:` line and the full
+  `costs:` overlay.
+- `e2e-human.log`: 9 biome probes; `crystal_canyon` sky=16757248 with its 3 cost entries;
+  `floral_meadow` foliage=2414649 grass=2883417 with 4 entries including
+  `the_bumblezone:rootmin budget=0.1 charge=1`; `howling_constructs` sky=16757248 phantom 0.06; the
+  control replied `Unknown or incomplete command`; `PASS` + `EXIT:0`. `e2e-selftest-1.log` printed
+  both inverted-claim lines and ended `FAIL: SELFTEST: ...` + `EXIT:1`.
+- ladder in the same run: fmt `EXIT:0`; unit `test result: ok. 19 passed; 0 failed` `EXIT:0`;
+  clippy `-D warnings` `EXIT:0`, 0 warnings; package `BUILD_CMP=identical`, 46,817 B, sha
+  `e7ad42c6...`, `CHECK_EXIT=0`, `FITS_EXIT=0`.
+
+No hosted run was re-dispatched: the family's product bytes are unchanged and its assertions are
+already green, so the red-first step cannot be honest without rigging it; a Rust unit test would
+change packed bytes (src is inside the .hmod) and force a version bump for a family already carried.
+
+Final gates re-run green: `check-slice.py --strict`; `check-e2e-logs.py --strict` on both trees (4 and
+7 logs); `check-skills.py --notes --strict`; `--vision`/`--ci` on this section and the report;
+`verify-sdk-package.py` 1/1.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (no new e2e in this dispatch: the per-biome in-game legs are already recorded above, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this re-dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Re-dispatch 2026-12-19 (fifth repeat) - the per-biome coverage brief again (duplicate, no-op)
+
+The same top-up brief was dispatched once more. Its family is already delivered (harness-only, hosted
+run **50406406737**) and already recorded as no-ops in the 2026-12-19 sections above, so nothing was
+re-run and no byte changed (AGENTS.md: do not redo verified work; a red run cannot be written honestly
+for an already-green family).
+
+Gate re-measured this dispatch: `licence-gate.py` exit 0 (`assets-ARR only, code=LGPL-3.0-only ->
+dispatchable`); `dispatch-gate.py` exit 6 (registry OURS on main -> an Update, never an Add; nothing was
+published here). `mods/the_bumblezone.toml` on `main` is blob `28052ab9f17a679154079b62b1668d1f7ba1c942`
+(4,137 B) carrying 0.1.0-0.1.2; open PR **#2869** (`Update the_bumblezone 0.1.4`, branch
+`submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the retained PR. Manifest **0.1.4**; delivered
+package **46,817 B**, sha256 `e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`.
+
+Re-verified this dispatch:
+- the three contract tools: `attribute_contract.py --check` -> `OK jar/snapshot agree on 9 biomes, 6
+  effect colours, 30 spawn-cost entries`; `gen_biomes.py --check` -> `OK 9 biome files match the
+  generator (26213 bytes)`; `gen_attribute_data.py --check` -> OK (8,083 B); `check_provenance.py` ->
+  **0** jar-derived asset bytes.
+- the harness's 9 `BIOME_CASES` rows re-formatted independently from `tools/attribute_contract.json`:
+  **9/9** exact matches of both the `biome:` line and the full `costs:` overlay.
+- mirrored evidence `ports/_shared/evidence/github-actions-probes/the_bumblezone/run-50406406737/`:
+  9 biome probes (crystal_canyon sky=16757248 + 3 costs; floral_meadow foliage=2414649
+  grass=2883417 + 4 costs incl. `the_bumblezone:rootmin budget=0.1 charge=1`), control
+  `Unknown or incomplete command`, `PASS` + `EXIT:0`; `e2e-selftest-1.log` carries both inverted-claim
+  lines and ends `FAIL: SELFTEST: ...` + `EXIT:1`; ladder unit `19 passed; 0 failed`, package
+  `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`; route `ROUTE_DECISION backend=github kind=full
+  run=50406406737 runner_label=ubuntu-24.04`.
+
+No hosted run was re-dispatched: the family's product bytes are unchanged and its assertions are
+already green, so the red-first step cannot be honest without rigging it; a Rust unit test would change
+packed bytes (src is inside the `.hmod`) and force a version bump for a family already carried.
+
+Final gates re-run green: `check-slice.py --strict`; `check-e2e-logs.py --strict` on both trees (4 and
+7 logs); `check-skills.py --notes --strict`; `--vision`/`--ci` on this section and the report;
+`verify-sdk-package.py` 1/1 (19 tests, clippy 0 warnings, sha matches deployed run 50406406737).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (no new e2e in this dispatch: the per-biome in-game legs are already recorded above, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this re-dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Re-dispatch 2026-12-19 (sixth) - the per-biome coverage brief again (duplicate, no-op)
+
+The same top-up brief (`var/migration/brief-slice-the_bumblezone-topup.md`) was dispatched once
+more. Its family is already delivered (harness-only, hosted run **50406406737**) and already
+recorded as no-ops in the five 2026-12-19 sections above, so nothing was re-run and no byte
+changed (AGENTS.md: do not redo verified work; a red run cannot be written honestly for an
+already-green family).
+
+Gate re-measured this dispatch: `licence-gate.py` exit 0 (`assets-ARR only, code=LGPL-3.0-only ->
+dispatchable`); `dispatch-gate.py` exit 6 (registry OURS on main -> an Update, never an Add;
+nothing was published here); `precheck-mod.py` exit 3 - it reads the jar licence (LGPL-3.0-only,
+rank 1) and refuses a duplicate registry entry, which `dispatch-gate.py` resolves to OURS on
+`main`. `mods/the_bumblezone.toml` on `main` is blob `28052ab9f17a679154079b62b1668d1f7ba1c942`
+carrying 0.1.0-0.1.2; open PR **#2869** (`Update the_bumblezone 0.1.4`, branch
+`submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the retained PR. Manifest **0.1.4**; delivered
+package **46,817 B**, sha256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`.
+
+Re-verified this dispatch, independently of the sections above:
+- the contract tools: `attribute_contract.py --check` -> `OK jar/snapshot agree on 9 biomes, 6
+  effect colours, 30 spawn-cost entries; values only, no bytes`; `gen_biomes.py --check` -> `OK 9
+  biome files match the generator (26213 bytes)`; `gen_attribute_data.py --check` -> OK (8,083 B);
+  `check_provenance.py` -> **0** jar-derived asset bytes, 0 packaged art files.
+- the harness's 9 `BIOME_CASES` rows re-derived independently from
+  `tools/attribute_contract.json` (a fresh script, not the recorded claim): **9/9** exact
+  `biome:` lines and **9/9** full `costs:` overlays.
+- mirrored evidence `ports/_shared/evidence/github-actions-probes/the_bumblezone/run-50406406737/`:
+  9 biome probes in `e2e-human.log`; `crystal_canyon sky=16757248` with its 3 cost entries;
+  `floral_meadow foliage=2414649 grass=2883417` with 4 entries including
+  `the_bumblezone:rootmin budget=0.1 charge=1`; `PASS` + `EXIT:0`; `e2e-selftest-1.log` carries
+  both inverted-claim lines and ends `FAIL: SELFTEST: ...` + `EXIT:1`; ladder fmt `EXIT:0`, unit
+  `19 passed; 0 failed` `EXIT:0`, clippy `EXIT:0` 0 warnings, package `BUILD_CMP=identical`,
+  `CHECK_EXIT=0`, `FITS_EXIT=0`; route `ROUTE_DECISION backend=github kind=full run=50406406737
+  runner_label=ubuntu-24.04`.
+
+No hosted run was re-dispatched: the family's product bytes are unchanged and its assertions are
+already green, so the red-first step cannot be honest without rigging it; a Rust unit test would
+change packed bytes (src is inside the `.hmod`) and force a version bump for a family already
+carried.
+
+Final gates re-run green: `check-slice.py --strict`; `check-e2e-logs.py --strict` on both trees (4
+and 7 logs); `check-skills.py --notes --strict`; `--vision`/`--ci` on this section and the report;
+`verify-sdk-package.py` 1/1 (19 tests, clippy 0 warnings, sha matches deployed run 50406406737).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (no new e2e in this dispatch: the per-biome in-game legs are already recorded above, and tools/e2e.sh has no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this re-dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Top-up dispatch 2026-12-19 - the decoded biome view via `BiomeColorResolver` (gate blocked, no new version)
+
+**Family:** the game's own decoded view of the carried biome values - what the 26.3 client holds in
+`ResolverBiome` when it asks a mod's `BiomeColorResolver` while meshing: `temperature`, `downfall`
+and the grass/foliage/dry-foliage/water palette after `biome_colors`.
+
+**Gate first** - exact commands and outputs in
+`ports/_shared/evidence/the_bumblezone/decoded-view-gate.log`:
+- **(a) registration path - present at `7ec3f5b`:** `surface.json` carries
+  `trait:BiomeColorResolver` + `method:BiomeColorResolver::color` and 9
+  `register_color_resolvers` mentions; `ColorResolvers::register(Arc<dyn BiomeColorResolver>) ->
+  ColorResolver` is declared at `horizon-mod-vocab/src/block/block_tint.rs:83` and the hook at
+  `hooks/register_color_resolvers.rs:46,66`. `ResolverBiome` (block_tint.rs:57-65) carries
+  `temperature`, `downfall` and `colors: BiomeColors{grass,foliage,dry_foliage,water}`.
+- **(b) headless e2e meshing a section that asks it - absent:** `--headless` is "a client with no
+  display, no window and no renderer" (`horizon-client/src/game/runtime/headless.rs:1`); the
+  headless path runs `run_headless` and never enters winit's loop (`loading_screen.rs:26-27`), so
+  no window exists, `build_renderer` (it takes `Arc<Window>`, `loading_window.rs:26-27`) is never
+  called and `renderer` stays `None` (`game.rs:1201,11804`). The resolver is asked only by the
+  mesher through a block tint source (`block_tint.rs:67-74`; `ResolverBiome` is built in
+  `horizon-client-render/src/mesher/mod_tint.rs:43-55`), and meshing is the renderer's streaming
+  subsystem (`streaming/viewed_meshing.rs`, `streaming/mesh_job.rs`). `tools/e2e.sh` launches
+  only `--headless` (lines 91 and 301) and has no `--offscreen` leg or `ctl screenshot` call; the
+  port registers no colour resolver and no block tint source (0 matches in `src/` and the
+  manifest).
+
+**Verdict: `blocked(no-headless-client-meshing)`.** No product byte changed: the manifest and
+package stay **0.1.4**, **46,817 B**, sha256
+`e7ad42c64e88c3a4f9dd1b98f848df1eda060b6558cdf35f56e4d0cd3b773bba`. A readout printing the
+compiled Rust contract would be a stand-in, not the game's decode, so none was added.
+
+**Registry state** (re-measured this dispatch): `mods/the_bumblezone.toml` on `main` is blob
+`28052ab9f17a679154079b62b1668d1f7ba1c942` (4,137 B, versions 0.1.0-0.1.2); open PR **#2869**
+(`Update the_bumblezone 0.1.4`, branch `submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the
+retained request. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call; this gate dispatch ran no e2e), no frames, no visual claim
+CI: backend=github (delivered evidence: ROUTE_DECISION backend=github kind=full run=50406406737 runner_label=ubuntu-24.04; this gate dispatch ran no CI because no product byte changed); single backend: no other backend tried
+
+## Slice 0.1.5 - the game's decoded biome view (`/the_bumblezone biome-decoded`)
+
+**Family:** the part of the game's decoded biome view a headless leg can read - the level's decoded
+biome table through `LevelRef::biome_properties` and `LevelRef::biome_effects` (`BiomeProperties`
+temperature/downfall/has_precipitation/frozen; `BiomeEffects` sky/fog/water/water_fog). The
+grass/foliage palette stays `blocked(no-headless-client-meshing)`.
+
+**Decoder gate (measured in the pin checkout):** `horizon-mod-vocab/src/host/levels.rs:187,201`
+declares the two Host helpers (side both); the game answers them from
+`world_biomes!(self).effects/properties` (`native_level_refs.rs:283-320`), the same
+`BiomeInfo::from_json` decode 0.1.4's readout only mirrors in compiled Rust
+(`horizon-client-render/src/biome.rs:246-323`: temperature default 0.5, downfall 0.5,
+`has_precipitation` default true, `temperature_modifier: frozen`, `effects.water_color`, and the
+`minecraft:visual/{sky,fog,water_fog}_color` attributes). `BiomeProperties`/`BiomeEffects` live in
+`horizon-mod-vocab/src/world/biome.rs`. Verdict: **accepted**; no `blocked(...)` for the fields it
+carries.
+
+**Change (product):** `src/runtime.rs` gains `DecodedBiome`, `DecodeGap` and the pure
+`decoded_line`, unit-tested against the exact in-game lines and against the carried contract;
+`src/lib.rs` registers `/the_bumblezone biome-decoded <biome:id>`, finds the Bumblezone level in
+`host.levels().list_levels()` by its dimension id and fills the row from
+`LevelRef::biome_properties`/`biome_effects`. The readout prints the decoder's own values, not the
+contract: `... decoded: temperature=... downfall=... sky=... fog=... water=... water_fog=...
+precipitation=... frozen=...` (the palette fields are not in `BiomeEffects` and stay out).
+
+**In-game assertion (fail-capable):** `/the_bumblezone biome-decoded the_bumblezone:floral_meadow`
+prints `the_bumblezone:floral_meadow decoded: temperature=1.85 downfall=0.5 sky=16757248
+fog=12638463 water=13429759 water_fog=12351267 precipitation=false frozen=false` and
+`... hive_pillar` prints `sky=16759808`; an unknown biome is refused with `decoded: unknown biome`;
+the unmodded control answers `Unknown or incomplete command` for both readouts; `SELFTEST=1`
+(inverted: the decoder defaults temperature=0.5) ends `EXIT:1`.
+
+**Red first:** run **50477796339** (push-triggered, `test/github-actions-the_bumblezone` at
+`53df821`): fmt `EXIT:0`; `the_decoded_readout_prints_the_games_biome_view ... FAILED`,
+`the_decoded_view_agrees_with_the_carried_contract ... FAILED`,
+`test result: FAILED. 19 passed; 2 failed`; the e2e job was skipped by the `needs: ladder` gate.
+(Earlier red attempts in the same series - 50473013088, 50474002837, 50476212630 - failed before the
+test: rustfmt on the new test code, then a match-arm type error; they are not the TDD red.)
+
+**Green:** run **50481087949**, branch head **4012293** (push-triggered, default `ubuntu-24.04`
+GitHub-hosted runner). Ladder success: fmt `EXIT:0`; unit `test result: ok. 21 passed; 0 failed`
+`EXIT:0`; clippy `-D warnings` `EXIT:0`, 0 warnings. Package duty: **two builds byte-identical**
+(`BUILD_CMP=identical`), **49,643 B**, SHA-256
+`d949a8a5aff00b14f8a89f4653ddf59bd1223e97a42acc216adcafa8246a082c`, `cargo horizon-mod check`
+`CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` -> *7ec3f5b made for* `FITS_EXIT=0`; mirrored and
+deployed to `ports/the_bumblezone/the_bumblezone.hmod` (the 0.1.5 README is inside the package,
+committed to the branch at 4012293 because `gh-slice.sh prepare` does not copy it). E2E `PASS` +
+`EXIT:0`; inverted `SELFTEST` `EXIT:1` (`SELFTEST: the decoded readout named the game's decoded
+values, not the decoder defaults`, then `FAIL: SELFTEST: the inverted claims were false; the
+package answers real values (selftest, must fail)`). The control leg answered `Unknown or
+incomplete command` for both the biome and the decoded readout.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (push-triggered run 50481087949 on ubuntu-24.04; the dispatch route printed ROUTE_DECISION backend=github kind=full but admission was circuit-open from another agent's stalled queued run, so the run was started by the branch push); single backend: no other backend tried
+
+## Next slice (proposed after 0.1.5) - the decoded spawner view
+
+**Family:** the game's decoded spawner table for the nine biomes, read through
+`LevelRef::biome_spawners` (the sibling Host helper in the same `levels.rs` area, side both). The
+0.1.2 coverage row `nine biome files' mob spawner lists (65 entries) | carried + tested` proves this
+port's compiled mirror; no game leg has ever read what the 26.3 decoder holds in
+`BiomeInfo.spawns` after parsing the authored `natural_mob_spawns` argument.
+
+**Gap line:** the 0.1.2 row, same shape as the 0.1.4 gap this slice closed for climate/effects.
+
+**Tier fit:** `data`/`logic` inside `deep` - a readout family like this one: `level.biome_spawners`
+answers `Vec<BiomeSpawners>` (category, entries with entity/weight/min/max/constant), formatted
+purely in `runtime.rs`, no registrar and no package data change unless a defect is found.
+
+**Concrete `ctl` assertion:** `ctl chat "/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"`
+prints `the_bumblezone:hive_pillar spawns decoded: creature weight=80 (4 entries) ... monster
+weight=26 (5 entries) ...` with `minecraft:bee weight=50 count=4..=8` for the bee entry; the
+unmodded control answers `Unknown or incomplete command`; `SELFTEST=1` (inverted: an empty vanilla
+list) ends `EXIT:1`.
+
+## Slice 0.1.6 - the game's decoded spawner table (`/the_bumblezone spawners-decoded`)
+
+**Family:** the game's decoded spawner table for the nine biomes through
+`LevelRef::biome_spawners` (the sibling Host helper in the same `levels.rs` area, side both):
+what the 26.3 decoder holds in `BiomeInfo.spawns` after parsing the authored
+`natural_mob_spawns` argument. The 0.1.2 row proves this port's compiled mirror; this slice
+proves the game's own decode of the same values.
+
+**Decoder gate (measured in the pin checkout):** `horizon-mod-vocab/src/host/levels.rs:182`
+declares `level_biome_spawners(&self, level: LevelRef, biome: &str) -> Option<Vec<BiomeSpawners>>`
+(side both); `horizon-client/src/game/modding/native_level_refs.rs:273-280` answers it from
+`world_biomes!(self).spawners(biome)`; `horizon-client-render/src/biome.rs:592-606` builds it from
+`BiomeInfo.spawns` (the `natural_mob_spawns` argument's `spawns_by_category`, parsed by
+`parse_entries` at :26-56: a range object keeps min/max with `constant=false`). Categories are
+sorted by name and every declared category is kept, empty ones included (`from_json` inserts each
+key). `world/biome.rs:33-45` declares `BiomeSpawners {category, entries}` and
+`SpawnEntry {entity, weight, min, max, constant}`. Verdict: **accepted**; no `blocked(...)` for
+this family.
+
+**Change (product):** `src/runtime.rs` gains `DecodedSpawnEntry`, `DecodedSpawnCategory` and the
+pure `spawners_decoded_line`, unit-tested against the exact in-game line, the refusal texts and
+the carried contract; `src/lib.rs` registers `/the_bumblezone spawners-decoded <biome:id>`,
+finds the Bumblezone level in `host.levels().list_levels()` by its dimension id and prints the
+decoded table from `LevelRef::biome_spawners`. The readout prints the decoder's own values, not
+the contract: `{biome} spawns decoded: {category} weight={sum} ({n} entries) [{entity}
+weight={w} count={min}..={max}; ...] ...`, a constant count as one number. Version **0.1.6**.
+
+**In-game assertion (fail-capable):** `/the_bumblezone spawners-decoded the_bumblezone:hive_pillar`
+prints the 695-byte line `the_bumblezone:hive_pillar spawns decoded: ambient weight=0 (0 entries)
+... creature weight=80 (4 entries) [minecraft:bee weight=50 count=4..=8; the_bumblezone:honey_slime
+weight=20 count=1..=3; the_bumblezone:beehemoth weight=5 count=1..=1; the_bumblezone:variant_bee
+weight=5 count=1..=2] monster weight=26 (5 entries) ...` (asserted verbatim in `tools/e2e.sh`); an
+unknown biome is refused with `spawns decoded: unknown biome`; the unmodded control answers
+`Unknown or incomplete command`; `SELFTEST=1` (inverted: an empty vanilla list) ends `EXIT:1`.
+
+**Red first:** run **50486416568** (`unit-test-red-016.log`, github, push-triggered, head
+`0e9bfd9`): fmt `EXIT:0`; `a_constant_spawn_count_prints_one_number ... FAILED`,
+`the_decoded_spawners_agree_with_the_carried_contract ... FAILED`,
+`the_decoded_spawner_readout_prints_the_games_table ... FAILED`,
+`test result: FAILED. 21 passed; 3 failed`; the e2e job was skipped by the `needs: ladder` gate.
+
+**Green:** run **50488943116**, branch `test/github-actions-the_bumblezone` at `cd93646`
+(push-triggered, default `ubuntu-24.04` GitHub-hosted runner; queued ~1 h behind 25+ other runs).
+Ladder success: fmt `EXIT:0`; unit `test result: ok. 24 passed; 0 failed` `EXIT:0`; clippy
+`-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds byte-identical**
+(`BUILD_CMP=identical`), **54,317 B**, SHA-256
+`9f0470f4c4e1da0ac077beb18336e59dd2e5ca9ab41533868957478e24195743`, `cargo horizon-mod check`
+`CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` `FITS_EXIT=0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod`. E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the decoded spawner table named entries, not an empty vanilla list`, then `FAIL:
+SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)`).
+The control leg answered `Unknown or incomplete command` for all three probes.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (tools/e2e.sh launches with --headless only, no --offscreen leg and no ctl screenshot call), no frames, no visual claim
+CI: backend=github (push-triggered run 50488943116 on the ubuntu-24.04 GitHub-hosted runner); single backend: no other backend tried
+
+## Slice 0.1.7 - the eight biome tags and the game's tag-table membership
+
+**Family:** the eight `data/the_bumblezone/tags/worldgen/biome/*.json` tags the jar ships (the 29
+`has_structure/` files excluded), carried as our own 26.3 tag files, and their membership as the
+level's live tag tables answer it through `LevelRef::biome_in_tag`.
+
+**Decoder gate (measured in the pin checkout):** `horizon-mod-vocab/src/host/levels.rs:195` declares
+`level_biome_in_tag(&self, level: LevelRef, biome: &str, tag: &str) -> Option<bool>` (side both; the
+tag "with or without a leading `#`", "a tag no pack defines holds nothing, so false", None for a
+stale handle, an unknown biome or a level without tag tables);
+`horizon-client/src/game/modding/native_level_refs.rs:293-305` answers it from the level's biome
+table (None for an unknown biome) and the loaded tag tables
+(`horizon-world/src/worldgen/live.rs:457`); a pack's `data/<ns>/tags/worldgen/biome/*.json` join the
+`biome_tags` bundle (`horizon-world/src/worldgen/overrides.rs:38-43`) and `build_tags`
+(`worldgen/generator/data.rs:123-171`) resolves each entry against the loaded biomes. Verdict:
+**accepted**; no `blocked(...)` for this family.
+
+**Carry:** `tools/gen_biome_tags.py` takes the eight tags from `tools/biome_contract.json`
+(`tools/biome_contract.py` re-reads them from the jar and proves they agree) and writes our own
+one-line `{"values": [...]}` tag files plus the compiled mirror `src/tag_data.rs` (test-only). 8
+tags, 21 memberships, 881 B of tag JSON + 1,823 B of Rust; `--check` green. `check_provenance.py`
+stays at **0** jar-derived asset bytes (30 tree candidates).
+
+**In-game assertion (fail-capable):** `/the_bumblezone biome-tag the_bumblezone:hive_pillar
+#the_bumblezone:the_bumblezone` prints `the_bumblezone:hive_pillar in #the_bumblezone:the_bumblezone:
+true`; `... bumbling_beepartments #the_bumblezone:pillars` prints `false`; an unknown biome is
+refused with `unknown biome`; the unmodded control answers `Unknown or incomplete command`;
+`SELFTEST=1` (inverted: every membership false) ends `EXIT:1`. The game runs `--offscreen` now, so
+the leg also captures a baseline and a post-readout frame (`SHOT_DIR/tag-{baseline,chat}.png`,
+asserted non-empty and different); the frame was read-open (see the Visual line).
+
+**A defect found and fixed in the glue:** the first green attempt (run 50503385890) failed in game
+with `<tag:word>` and the brief's `#...` form: `...ve_pillar #the_bumblezone:the_bumblezone<--[HERE]`
+/ `Expected whitespace to end one argument, but found trailing data` - Brigadier's `word` cannot
+carry `#`. The tag argument is the last argument, so it is now greedy `text`, trimmed by
+`runtime::tag_id`, and the readout prints the canonical `#`.
+
+**Red first:** run **50500912697** (branch head `1aca7db`): fmt `EXIT:0`;
+`the_biome_tag_contract_matches_the_jars ... FAILED` (`left: 0 right: 8`) and
+`the_biome_tag_readout_prints_membership ... FAILED` (`left: ""`), `test result: FAILED. 24 passed;
+2 failed`; the e2e job was skipped by the `needs: ladder` gate.
+
+**Green:** run **50529268118**, branch head `89de20f` (push-triggered, `ubuntu-24.04`). Ladder:
+fmt `EXIT:0`; unit `test result: ok. 26 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0
+warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **58,683 B**,
+SHA-256 `d80b00fb06832a8a5d105da17ef02ab708bc4a3724c218e915f506c504eb3c33`, `CHECK_EXIT=0`,
+`FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to `ports/the_bumblezone/the_bumblezone.hmod`.
+E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1` (`SELFTEST: the tag readout named a membership,
+not an empty tag`, then `FAIL: SELFTEST: the inverted claims were false; the package answers real
+values (selftest, must fail)`). The control leg answered `Unknown or incomplete command` for all
+four probes.
+
+**Green with the frame:** run **50530741600**, branch head `8b833d0` (push-triggered, `ubuntu-24.04`):
+ladder and e2e success, the package again `BUILD_CMP=identical`, **58,683 B**, sha256 `d80b00fb...`
+(the same bytes, redeployed); the main launch is `--offscreen` now and the tag leg printed
+`frame: .../tag-chat.png 7dec80a6... 446354 B` before `PASS` + `EXIT:0` and the SELFTEST `EXIT:1`
+(`SELFTEST: the tag readout named a membership, not an empty tag`). The frame was read-open:
+`ports/_shared/evidence/the_bumblezone/visual-verdict.txt`.
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 50499123259 and 50502080208
+(rustfmt on the new code), 50502609618 (clippy `dead_code`: the compiled tag mirror is test-only),
+50503385890 (ladder and package green, e2e red on the `#` argument above).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 1 frame(s), sha256 8713eb4d6febdaf939a344945bf7114970ae0d1631393a1cf23e5e0f807d6360, verdict recorded (pass-visual: the chat HUD showed the three tag replies true/false/unknown biome as parsed; the default leg's own frame was 7dec80a6... before the SELFTEST leg overwrote the shared SHOT_DIR), PNGs deleted
+CI: backend=github (push-triggered run 50529268118 on ubuntu-24.04, re-run with the offscreen frame as 50530741600; the dispatch route printed ROUTE_DECISION backend=github kind=full but admission was circuit-open from another agent's stalled queued run, so the branch push started the runs); single backend: no other backend tried
+
+## Slice 0.1.8 - the hive_temple structure declaration, its biome tag and the regenerated temple
+
+**Family:** one data-defined structure: `data/the_bumblezone/worldgen/structure/hive_temple.json` (its
+Java type `the_bumblezone:generic_optimized_structure` registered as a Rust `StructureType`), its
+`has_structure/hive_temple` biome tag, and the type's one piece.
+
+**Gap line:** the coverage row `structures, recipes, loot, advancements, songs, custom data | not
+ported (later slices)` and the tag census row for the 29 `has_structure` files.
+
+**Decoder gate (measured in the pin checkout):** `horizon-mod-vocab/src/world/structure_type.rs`
+declares `StructureType` (`find_generation_point`, `load_piece`, `after_place`) with `FoundStructure`,
+`StructurePiece` (`bounding_box`, `post_process`, `add_additional_save_data`), `StructureRandom`,
+`GenerationContext` (config, chunk, seed, sea level, min/max Y, random, base_height, noise_column,
+noise_biome, column_has_valid_biome) and `PieceContext` (metadata, chunk box, random, state, set_block);
+`parts/structures.rs` has `Registrar::register_structure_type`. The game reads a pack's
+`data/<ns>/worldgen/structure/*.json` into the structures bundle (`horizon-client/src/mod_content.rs:2700`,
+`horizon-world/src/worldgen/overrides.rs:38`) and resolves a mod `"type"` through
+`mod_types::ModStructureTypes` (`worldgen/structure/mod_types.rs:65`, installed from the mods' declarations
+at `game.rs:12495`). Verdict: **accepted**; this is carry + registrar glue.
+
+**Carry (values only, zero jar bytes):** `tools/structure_contract.py` reads the jar's
+`worldgen/structure/hive_temple.json`, its `.nbt` template census, its processor list and its biome tag
+into `tools/structure_contract.json`: type `the_bumblezone:generic_optimized_structure`, start pool
+`hive_temple`, size 6, max distance 80, biomes `#the_bumblezone:has_structure/hive_temple`, step
+`surface_structures`, project `WORLD_SURFACE_WG`, terrain adaptation none, `ignore_waterlogging`, start
+height absolute -8, no expansion hack; template **37x33x21**, **6,317** block instances (3,026 air, 1,693
+beehive_beeswax, 1,244 carvable_wax states, 314 honey_block, 27 stained glass, 8 glistering honey
+crystal, 5 honey cocoon; 5 block entities, 10 entities); three `pillar_processor` rows (red 16..=20,
+orange 4..=8, yellow 1..=2, direction down). `tools/gen_structure_data.py` compiles it into
+`src/structure_data.rs`; the two authored data files are our own bytes. Both `--check` gates are green.
+
+**Not carried, with reasons:** the `.nbt` template (ARR art; the provenance gate forbids any jar byte -
+the temple is regenerated in `runtime::hive_temple`); the `template_pool/hive_temple.json` (its only
+element is that template); the `processor_list` (two Java processor types; the game refuses a list
+holding an unknown type and every pool naming it - the pillar behaviour is Rust instead, with the jar's
+ranges); the `spawn_overrides` (`the_bumblezone:honey_slime` is not ported); the
+`structure_set/tiny_structures.json` entry (nine other uncarried structures in the set); the template's
+mod blocks and entities.
+
+**Change (product):** `src/lib.rs` registers `BzStructureType` under
+`the_bumblezone:generic_optimized_structure`; it reads the structure config's own `start_height.absolute`
+and `project_start_to_heightmap`, finds the surface height of the chunk, lays one `BzTemplePiece` and
+seeds it from `context.random().next_long()`. The piece rebuilds `runtime::hive_temple` (13x13x5: a
+honeycomb floor, honey walls with a two-high doorway, a honey roof, and one downward honeycomb pillar
+under each of the ten stained-glass markers, its length drawn inside the jar's processor range from a
+SplitMix64 stream) and saves `origin`, `seed` and its material name, which `load_piece` verifies. A new
+`/the_bumblezone structure <structure:id>` readout prints the declaration and the game's tag-table row
+for the nine carried biomes (`LevelRef::biome_in_tag`). Version **0.1.8**.
+
+**In-game assertion (fail-capable):** `/the_bumblezone structure the_bumblezone:hive_temple` prints
+`the_bumblezone:hive_temple structure: type the_bumblezone:generic_optimized_structure | start_pool
+the_bumblezone:hive_temple | biomes #the_bumblezone:has_structure/hive_temple | size 6 | step
+surface_structures | start_height absolute -8` and `#the_bumblezone:has_structure/hive_temple:
+the_bumblezone:hive_pillar=true ... the_bumblezone:bumbling_beepartments=true (9 of 9)`;
+`place structure the_bumblezone:hive_temple` answers `Generated structure ...` and the temple's floor,
+wall, roof and red-marker pillar read back with `if block`; an unknown structure is refused; the
+unmodded control answers `Unknown or incomplete command` and refuses the structure id with `There is no
+structure with type`; `SELFTEST=1` (inverted: the structure id is unknown, the temple places nothing)
+ends `EXIT:1`.
+
+**Red first:** run **50543854385** (`test/github-actions-the_bumblezone` at `ca82800`): fmt `EXIT:0`;
+`the_hive_temple_layout_is_deterministic_and_inside_its_box ... FAILED`,
+`the_structure_contract_matches_the_jars ... FAILED`,
+`the_structure_readout_prints_the_registered_row ... FAILED`,
+`the_structure_tag_row_prints_the_games_membership ... FAILED`,
+`the_temple_pillar_markers_become_downward_pillars ... FAILED`,
+`test result: FAILED. 26 passed; 5 failed`; the e2e job was skipped by the `needs: ladder` gate.
+(Intermediate attempts, not the TDD red, recorded honestly: 50542965315 rustfmt on the new code;
+50544629427 rustfmt on `structure_line`; 50545651738 the pillar loop placed `length + 1` blocks (unit
+`30 passed; 1 failed`); 50547707039 e2e red on the escaped-quote grep and measured `/place structure` in
+the BZ level answering `command.failed`; 50549907499 e2e red on the same grep while the place, the floor
+scan y=63 and the wall/roof/pillar reads all passed.)
+
+**Green:** run **50550892079**, branch `test/github-actions-the_bumblezone` at
+`e73ace7` (push-triggered, default `ubuntu-24.04` GitHub-hosted runner). Ladder:
+fmt `EXIT:0`; unit `test result: ok. 31 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0
+warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **67,468 B**, SHA-256
+`ca9f5b932b96f8b28ea9d1351e5229359917bcdce629e869e9f2c86e1e84cdbb`, `cargo horizon-mod check`
+`CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` `FITS_EXIT=0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod`. E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the structure id was registered, not unknown`, `SELFTEST: the temple placed blocks, not
+nothing`, then `FAIL: SELFTEST: the inverted claims were false; the package answers real values
+(selftest, must fail)`). The control leg answered `Unknown or incomplete command` for all five probes
+and `There is no structure with type "the_bumblezone:hive_temple"` for the place.
+
+**Measured pin limit (recorded, not a port defect):** in `the_bumblezone:the_bumblezone`,
+`/place structure` answers `command.failed` (`An unexpected error occurred ...`):
+`PlaceCommand.placeStructure` asks the level's structure locator, and the BZ level's generator is a mod
+terrain with no vanilla stages (`ModLevel::Terrain` in `game/world/world_loading.rs`), so no locator is
+set (`end.locator()` is `None`). The structure itself is registered and places in any level with a
+vanilla pipeline (the Overworld leg above). A structure-generating BZ generator is the terrain slice's
+business.
+
+**Registry state:** `mods/the_bumblezone.toml` on `main` is blob
+`28052ab9f17a679154079b62b1668d1f7ba1c942` (0.1.0-0.1.2); open PR **#2869**
+(`Update the_bumblezone 0.1.7`, branch `submit/the_bumblezone-0.1.3`, `mergedAt: null`) is the retained
+request. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 3 frame(s), sha256 b746e45b80f0af09408e6a2249aa3d209eea3eea8fb60273691817da8166c097 c70fce876e33354b0000bd7c54e7a6afc7adb677afcbd96e2f2027f98684ef7f a6cce0e2d15712a720093885867b69a7cb3f927dacfd80042aaede29b10e9b40, verdict recorded (pass-visual: the tag baseline showed the decoded spawner reply, the tag frame the three tag replies true/false/unknown biome, and the structure frame the 9-of-9 tag row plus the unknown-structure refusal, each as parsed in e2e-human.log; file ports/_shared/evidence/the_bumblezone/visual-verdict-50550892079.txt), PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 on run 50547707039; the green 50550892079 was push-triggered on ubuntu-24.04 after the queue backlog refused a dispatch); single backend: no other backend tried
+
+## Slice 0.1.9 - the tiny_structures' other nine and the cave room's own type
+
+**Family:** the remaining structures of the jar's `tiny_structures` set (the nine besides
+`hive_temple`: `pirate_ship`, `bee_house`, `cannon_range`, `dance_floor`, `honey_fountain`,
+`honey_slime_ranch`, `ice_monolith`, `stinger_spear_shrine`, `candle_parkour`) and
+`honey_cave_room`, the one structure on a second Java type
+(`the_bumblezone:honey_cave_room`), with their `has_structure` biome tags and one regenerated
+layout each.
+
+**Gap line:** the coverage row `the jar's hive_temple.nbt template, its pool and Java
+processors | not carried` plus the tag census row (`28 remaining has_structure/ biome tags`;
+eleven carried now, 17 left).
+
+**Tier fit:** `deep` (worldgen) - the same carry + registrar shape proved in 0.1.8: one
+structure declaration, its tag, and a regenerated template per structure.
+
+**Carry (values only, zero jar bytes):** `tools/structure_contract.py` censuses all eleven
+carried structures: each declaration's fields, its start pool's template list, the primary
+template's measured census (size, blocks, air, entities, palette) and its `has_structure` tag
+values. `tools/gen_structure_data.py` compiles them into `src/structure_data.rs` (11 rows,
+11 tags, the three pillar rows) and writes the authored 26.3 declarations and tags. Both
+`--check` gates are green; `check_provenance.py` stays at **0** jar-derived asset bytes.
+
+**Not carried, with reasons:** every `.nbt` template (ARR art - each layout is regenerated
+in pure Rust from the census); the template pools (each names only the templates); the Java
+processors (the game refuses a list holding an unknown type); the `spawn_overrides`
+(`the_bumblezone:honey_slime`, `:beehemoth` are not ported); the `structure_set` files (the
+structures place only by `/place` - the BZ generator has no structure stages); the
+`valid_biome_radius_check` custom key (recorded, no game decoder).
+
+**Change (product):** `src/runtime.rs` gains `BlockKind`, `StructureBlock`, `LayoutShape`,
+`LayoutSpec`, the ten regenerated layouts in `LAYOUTS` and `regenerated(id, origin, seed)`,
+plus `structure_id_for_pool`, `structure_id`, `structure_template_size` and
+`structure_project_heightmap`. `src/lib.rs` registers `BzStructureType` under both Java type
+ids, selects the layout from the carried declaration's `start_pool`, and saves the structure
+id with the piece. `/the_bumblezone structure <id>` answers every carried row. Version
+**0.1.9**.
+
+**A defect found in game and fixed:** the start height. `json_to_tag` stores a JSON integer
+as the narrowest NBT integer (`integer_tag`: byte, then short, then int), so
+`start_height.absolute` arrives as `Tag::Byte` - but `config_absolute_start_height` matched
+only `Tag::Int` and fell back to 0. The 0.1.8 temple was therefore placed at the bare surface
+height, not `surface - 8`; its e2e assertions were all relative to the scanned floor, so none
+could see it. The ship leg exposed it (its mast bottom read 7, not 41): the harness now
+asserts the mast bottom is 41, and the fixed read accepts every integer tag. A second defect
+was in this slice's own generator: it prefixed `#` to a `biomes` value the jar already writes
+with one, so every authored declaration read `##the_bumblezone:...`; the generator and the
+contract check were both fixed and the files regenerated.
+
+**In-game assertion (fail-capable):** `place structure the_bumblezone:pirate_ship 40 8 40`
+answers `Generated structure "the_bumblezone:pirate_ship" at 40, 8, 40`; the mast run is
+found by scanning the rel [6, *, 14] column for `minecraft:oak_log` and its bottom is
+asserted at y 41 (origin 34 + rel 7, proving the absolute start height); the deck at
+38 39 38 reads `minecraft:honey_block` and the hull at 32 35 32 `minecraft:honeycomb_block`;
+`place structure the_bumblezone:honey_cave_room 40 8 40` answers `Generated structure`, and
+its wall at 32 15 32 and ceiling at 40 28 40 read back; `/the_bumblezone structure
+the_bumblezone:pirate_ship` prints its declaration and `#the_bumblezone:has_structure/
+pirate_ship: ... (9 of 9)`; `... honey_cave_room` prints its own type's declaration and
+`(9 of 9)`; the unmodded control refuses both ids with `There is no structure with type`
+and all five readout probes with `Unknown or incomplete command`; `SELFTEST=1` ends
+`EXIT:1`.
+
+**Red first:** run **50729027209** (`test/github-actions-the_bumblezone` at `135727e`):
+fmt `EXIT:0`; exactly the three new tests failed
+(`the_regenerated_layouts_are_deterministic_and_inside_their_box`,
+`the_structure_contract_matches_the_jars`,
+`the_structure_readout_prints_the_registered_row`); `test result: FAILED. 29 passed;
+3 failed` `EXIT:101`; the e2e job was skipped by the `needs: ladder` gate.
+
+**Green:** run **50749754578**, branch `test/github-actions-the_bumblezone` at `7065b95`
+(push-triggered, default `ubuntu-24.04` GitHub-hosted runner). Ladder: fmt `EXIT:0`; unit
+`test result: ok. 32 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0
+warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **81,526 B**,
+SHA-256 `ac548ca60e3583354232f0e58103d64f4c2c362f9f2df33bcec0ed6e5cd59619`, `CHECK_EXIT=0`,
+`FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=4`). E2E `PASS` +
+`EXIT:0`; inverted `SELFTEST` `EXIT:1` (every inverted claim echoed, then `FAIL: SELFTEST:
+the inverted claims were false; the package answers real values (selftest, must fail)`).
+The control leg refused both structure ids and all five readout probes. Intermediate
+attempts (not the green, recorded honestly): 50735011971 (clippy: five lints),
+50736510362 (e2e: the start-height defect), 50741123909 (e2e: the same, scanned),
+50746486031 (e2e: the control probe count overflowed `ctl messages 10`).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 4 frame(s), sha256 daf3f56542f92ee1febb9bb0a59c09614786d4d1a9ccaaaf41483027d01b38b7 c7ebee11bb753cadf360d78d190ebf2d93eed7f18626db24cb4a84fe80c0e9d8 4b6348f60f181c0b7cd910454ab8edebe78e72baf18c030d26250cfa67e83c20 41fd254dbfbe1e5de92029c2076cea814ad9b3a4316fed4b1387f5bc217789f1, verdict recorded (pass-visual: the tag frames showed the three tag replies true/false/unknown biome and the decoded spawner tail; the ship/structure frames showed the cave room tag row with (9 of 9), each as parsed in e2e-human.log; file ports/_shared/evidence/the_bumblezone/visual-verdict-50749754578.txt), PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; push-triggered run 50749754578); single backend: no other backend tried
+
+## Slice 0.1.10 - the other 22 structure declarations and the last 17 tags
+
+**Family:** the remaining 22 declarations of the jar's 33 structure files
+(`ancient_hoops`, `ancient_shrine`, `battle_cubes`, `bumbling_beepartments`,
+`cell_maze`, `cherry_veteran_tree`, `gazebuzz_cluster`, `goliath_honey_fountain`,
+`hanging_garden`, `honitel`, `mite_fortress`, `overgrown_flower`, `phantasm_aviary`,
+`pollinated_stream`, the six `sempiternal_sanctum_*`, `subway`, `throne_pillar`) and
+the remaining 17 unique `has_structure` biome tags: 33 declarations on 28 tags,
+because the six sanctums share `has_structure/sempiternal_sanctums`.
+
+**Gap line:** the coverage row `structures (11 of 33 carried) ... | partial (0.1.9)`
+and the tag census row `... and 17 remaining has_structure/ biome tags`.
+
+**Tier fit:** `deep` (worldgen) - the same carry + registrar shape proved in
+0.1.8/0.1.9: every declaration on one of the two already registered Java type
+ids, its tag, and a regenerated layout inside its primary template's measured box.
+
+**Carry (values only, zero jar bytes):** `tools/structure_contract.py` now reads
+its id list from the jar itself (33 declarations, never from a mod name), takes
+each tag from the declaration's own `biomes` value (so the six sanctums map to one
+tag), and records `start_height` verbatim - absolute, or the uniform
+`min_inclusive`/`max_inclusive` object (`pollinated_stream` 52..=65 is the only
+uniform one). `tools/gen_structure_data.py` emits one `StructureRow` per
+declaration with `StartHeight::{Absolute, Uniform}`, and one `HAS_STRUCTURE_TAGS`
+row per unique tag (28). Both `--check` gates are green;
+`check_provenance.py` stays at **0** jar-derived asset bytes.
+
+**A defect found and fixed in the tool:** the 0.1.9 `structure_contract.py`
+assumed every structure's tag file was named after the structure
+(`has_structure/<short>.json`) and that `start_height` always carried an
+`absolute` key. The six sanctums share one tag and `pollinated_stream` is
+uniform, so the first read crashed (`KeyError: 'absolute'`) and the tag read
+missed the shared file. Fixed to read the declaration's own `biomes` and the
+whole `start_height` object; the contract check now covers all 33.
+
+**Not carried, with reasons:** every `.nbt` template (ARR art - each layout is
+regenerated in pure Rust from the census); the template pools (they name only
+templates); the Java processor lists (the game refuses a list holding an unknown
+type); the `spawn_overrides` (`the_bumblezone:honey_slime`/`:beehemoth` are not
+ported); the structure sets (the BZ generator has no structure stages).
+
+**Change (product):** `src/runtime.rs` gains four layout families
+(`LayoutShape::{Tower, Maze, Grove, Arena}`) and 22 `LAYOUTS` rows, one per new
+declaration; `structure_line` prints `start_height absolute N` or
+`start_height uniform min..=max`. `src/lib.rs` reads the config's
+`start_height` as an owned `StartHeight` and samples a uniform range with the
+start's own `StructureRandom` (`next_int_bound`, vanilla's `HeightProvider.sample`).
+Version **0.1.10**.
+
+**In-game assertion (fail-capable):** `place structure the_bumblezone:cell_maze 8 8 8`
+answers `Generated structure "the_bumblezone:cell_maze" at 8, 8, 8`; `ctl block` over
+the column [0, y, 0] from y 40 finds the maze's perimeter wall at **41**
+(`{"block":"minecraft:polished_blackstone_bricks","loaded":true,"pos":[0,41,0],...}`)
+- rel y 1 over the declaration's absolute start height 40, so the start height is
+proved, not assumed; `/the_bumblezone structure the_bumblezone:cell_maze` prints
+`the_bumblezone:cell_maze structure: type the_bumblezone:generic_optimized_structure |
+start_pool the_bumblezone:cell_maze/start_pool | biomes
+#the_bumblezone:has_structure/cell_maze | size 7 | step surface_structures |
+start_height absolute 40` and `#the_bumblezone:has_structure/cell_maze:
+the_bumblezone:hive_pillar=true the_bumblezone:hive_wall=true
+the_bumblezone:pollinated_fields=true the_bumblezone:pollinated_pillar=true
+the_bumblezone:sugar_water_floor=false the_bumblezone:crystal_canyon=false
+the_bumblezone:floral_meadow=true the_bumblezone:howling_constructs=false
+the_bumblezone:bumbling_beepartments=false (9 of 9)`; the unmodded control refuses
+the id with `There is no structure with type "the_bumblezone:cell_maze"` and all five
+readout probes with `Unknown or incomplete command`; `SELFTEST=1` ends `EXIT:1`
+(`SELFTEST: the maze id was registered, not unknown`; `SELFTEST: the maze placed
+blocks, not nothing`; then `FAIL: SELFTEST: the inverted claims were false; ...`).
+
+**Red first:** run **50781130215** (`test/github-actions-the_bumblezone` at
+`c989422`): fmt `EXIT:0`; exactly the two new tests failed -
+`a_uniform_start_height_keeps_both_bounds` and
+`the_full_structure_contract_matches_the_jar` - `test result: FAILED. 32 passed;
+2 failed` `EXIT:101`; the e2e job was skipped by the `needs: ladder` gate.
+Intermediate attempts (not the TDD red, recorded honestly): 50762588050 and
+50784026830, both red on `cargo fmt --check` (a long closure line, then the arena
+tuple array).
+
+**Green:** run **50787403436**, branch `test/github-actions-the_bumblezone` at
+`3a0f590` (push-triggered, default `ubuntu-24.04` GitHub-hosted runner). Ladder:
+fmt `EXIT:0`; unit `test result: ok. 34 passed; 0 failed` `EXIT:0`; clippy
+`-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds byte-identical**
+(`BUILD_CMP=identical`), **99,875 B**, SHA-256
+`879ee0d143004f1325ac8c59f023b5c199d952cd8fa1c34628d9bd8fe07d5ed5`, `cargo
+horizon-mod check` `CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` -> *7ec3f5b made
+for* `FITS_EXIT=0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=50787403436
+mod=the_bumblezone frames=5`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST`
+`EXIT:1`.
+
+**Registry state:** `mods/the_bumblezone.toml` on `main` is blob
+`77eb10d120979d0c3961c3639fd19550b4e32edd` (6,423 B) carrying 0.1.0-0.1.2 and
+0.1.6-0.1.8; no open PR for the id at this gate. Nothing was published or opened
+here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 5 frame(s), sha256 9fa595bc181350bf0ad94076ca2d3453e8968408b321472931c0f05fc8309404 41f6f04c19d1362a2dd77bc73b28c1f938dea7efb2b9a9775f113ad1b058c90a 1d6b325f32d43d46e7f0485041a0dd839efb5f241c929d9c73fd66ae12cccd11 a4ed69ed643237c3ad35a2270c544d20a9335155f35a1b356b7e82293e6092a6 636874b6db30dbcf15a4ae141e5936cf151e8919bb7afc3ab6069a2a26d1b1ca, verdict recorded (pass-visual: the tag frames show the three tag replies true/false/unknown biome and the decoded spawner tail, the maze frame shows the cell_maze declaration tail `start_height absolute 40` and the full 9-of-9 tag row, each as parsed in e2e-human.log; file ports/_shared/evidence/the_bumblezone/visual-verdict-50787403436.txt), PNGs deleted
+CI: backend=github (push-triggered run 50787403436 on ubuntu-24.04; the route command printed ROUTE_DECISION backend=github kind=full as the GH queued fallback with a 39-run backlog); single backend: no other backend tried
+
+## Next slice (proposed after 0.1.10) - the remaining layout families placed in game
+
+**Family:** in-game placement coverage of the layout families no leg has placed
+yet: the Tower family on `sempiternal_sanctum_blue`, the Grove family on
+`cherry_veteran_tree`, and the Arena family on `ancient_hoops` (the maze already
+places). Every one of the 33 declarations is also read through
+`/the_bumblezone structure <id>`, so no carried row stays unread.
+
+**Gap line:** the 0.1.10 section proves one new layout family in game while
+`LAYOUTS` now has 32 rows; the 0.1.9 pattern placed only 2 of its 10.
+
+**Tier fit:** `deep` worldgen, harness-only (no package byte change unless a
+defect is found): the same `place structure` + `ctl block` leg that proved the
+maze, one probe per family.
+
+**Concrete `ctl` assertion:** `place structure the_bumblezone:sempiternal_sanctum_blue 8 8 8`
+answers `Generated structure`, and `ctl block 0 75 0` reads
+`minecraft:blue_concrete` (the tower's perimeter shell at rel y 1 over the
+absolute start height 74); `place structure the_bumblezone:cherry_veteran_tree 8 8 8`
+then `ctl block 12 42 12` reads `minecraft:cherry_log` (the trunk at rel y 1 over
+the start height 41); `place structure the_bumblezone:ancient_hoops 8 8 8` then
+`ctl block 1 39 0` reads `minecraft:polished_blackstone` (the yard wall at rel y 1
+over the start height 38); the unmodded control refuses all three ids with
+`There is no structure with type`, and `SELFTEST=1` ends `EXIT:1`.
+
+## Top-up dispatch 2026-12-21 - the tower, grove and arena layout families placed in game (harness-only, no new version)
+
+**Family:** in-game placement coverage of the last three layout families no leg
+had placed: the Tower family on `sempiternal_sanctum_blue`, the Grove family on
+`cherry_veteran_tree` and the Arena family on `ancient_hoops` (the maze already
+placed in 0.1.10). Harness-only: `tools/e2e.sh` gains the three legs, their
+server-side column scans, the control refusals, the inverted SELFTEST claims and
+one offscreen frame; no package byte changed.
+
+**Gap line:** this file's `## Next slice (proposed after 0.1.10)` - the 0.1.10
+section proved one new layout family in game while `LAYOUTS` has 32 rows.
+
+**Tier fit:** `deep` worldgen, harness-only: the same `place structure` +
+`ctl block` leg that proved the maze, one probe per family, each corroborated by
+a server-side `if block` scan of the column.
+
+**Expected values re-derived from the product, not the note:**
+`src/structure_data.rs` carries sempiternal_sanctum_blue absolute 74 box
+[63, 74, 63], cherry_veteran_tree absolute 41 box [25, 22, 25] and
+ancient_hoops absolute 38 box [9, 20, 5], all with no heightmap projection, so a
+`/place structure <id> 8 8 8` start at chunk (0,0) has origin [0, <start>, 0].
+The layout builders in `src/runtime.rs` then write the tower perimeter at rel
+[0, 1, 0], the grove trunk at the box centre [12, 1, 12] and the arena yard wall
+at rel [1, 1, 0] - hence [0, 75, 0] blue_concrete, [12, 42, 12] cherry_log and
+[1, 39, 0] polished_blackstone.
+
+**Red first:** run **50802424926** (push-triggered, branch at 1599668): the ladder
+was green (`fmt EXIT:0`, unit ok, clippy ok, package `BUILD_CMP=identical`
+99,875 B sha 879ee0d1) and the e2e job failed on the new assertion:
+`FAIL: the sanctum's perimeter shell is not blue_concrete at [0,75,0] (origin 74 + rel 1): {"block":"minecraft:air","loaded":true,"pos":[0,75,0],"state":"minecraft:air"}`.
+
+**Root cause (measured, not guessed):** `ctl block` reads the **client** level
+(`horizon-client/src/game/runtime/agent/mod.rs:393 block_json -> self.world`),
+while `if block` runs on the server level. A 58k-block sanctum place reaches the
+client over several ticks, so the immediate read raced the sync. Run
+**50811774693**'s diagnostics prove the tower is at origin 74: `[0,74,0]` =
+honeycomb_block (its floor), `[31,75,31]` = honey_block (its shaft), and the
+server-side scan finds blue_concrete at y=75 in column [0,*,0] while the
+same-moment client read still said air. Harness fix: `settled_block`, a bounded
+condition wait that re-reads the client world until it shows the expected block
+(the same reason the temple glass leg waits after setblock). No product byte
+changed.
+
+**A second harness defect found and fixed:** the first run with the readout
+probes (run **50821616612**) was green on all three placements - `sanctum shell
+at [0,75,0]: {"block":"minecraft:blue_concrete",...}; first blue_concrete in
+column [0,*,0]: 75`, `tree trunk at [12,42,12]:
+{"block":"minecraft:cherry_log",...}; first cherry_log ...: 42`, `hoops wall at
+[1,39,0]: {"block":"minecraft:polished_blackstone",...}; first
+polished_blackstone ...: 39` - and then failed in the older hive_temple readout
+leg: its readiness marker (`structure: type the_bumblezone:generic_optimized_structure`)
+is generic, and the new probes' declaration lines satisfied it before the
+hive_temple reply arrived (`FAIL: the structure readout did not print the jar's
+declaration: #the_bumblezone:has_structure/ancient_hoops: ...`). The readout
+probes were moved after every older readout leg and their own markers made
+specific (`<id> structure: type`).
+
+**Green:** run **50830501494**, branch head **5546b28** (push-triggered,
+default `ubuntu-24.04` GitHub-hosted runner). Ladder: fmt `EXIT:0`; unit
+`test result: ok. 34 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`,
+**0 warnings**. Package duty: **two builds byte-identical**
+(`BUILD_CMP=identical`), **99,875 B**, SHA-256
+`879ee0d143004f1325ac8c59f023b5c199d952cd8fa1c34628d9bd8fe07d5ed5` (the delivered
+bytes), `CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*). E2E `PASS` +
+`EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`FAIL: SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)`),
+including the three new inverted claims (`the tower id was registered, not
+unknown`, `the tower placed blocks, not nothing`, and the grove/arena pairs).
+The control leg refused all six structure ids with `There is no structure with
+type` and all five readout probes with `Unknown or incomplete command`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `sanctum shell at [0,75,0]: {"block":"minecraft:blue_concrete","loaded":true,"pos":[0,75,0],"state":"minecraft:blue_concrete"}; first blue_concrete in column [0,*,0]: 75`
+- `tree trunk at [12,42,12]: {"block":"minecraft:cherry_log","loaded":true,"pos":[12,42,12],"state":"minecraft:cherry_log[axis=y]"}; first cherry_log in column [12,*,12]: 42`
+- `hoops wall at [1,39,0]: {"block":"minecraft:polished_blackstone","loaded":true,"pos":[1,39,0],"state":"minecraft:polished_blackstone"}; first polished_blackstone in column [1,*,0]: 39`
+
+**No version:** harness-only result. The runner rebuilt the delivered package
+byte-identically, so the manifest and package stay **0.1.10**; the registry
+`main` entry (blob 77eb10d1, 0.1.0-0.1.2 and 0.1.6-0.1.8) and open PR **#3488**
+(`Update the_bumblezone 0.1.9`, branch `submit/the_bumblezone-0.1.9`) are
+unchanged by this slice. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 6 frame(s), sha256 356bace047cf6bfcfcbc5b88369ebe0e545d3d30460e3b4bce0e5d70a045f22f ab0cb05684cb02eafddeca270c83ac6c4a8a09c85c7731ccd4e674cc518d514b 3b6a96c4b28dda3df7534710fd1434b27c83adfab63c28536749c5636cea87c4 b640f3cea01204f53b7069c41a6dacacef82d599f6d864d9080d690fa24d58ac 8423bb8e11f9e331fa1f43194db603a436e99a0d592ffd2fa16d7d9f4d32f782 95ad9ccb35cdc5e56ccf10c03e06e825859d30a41344069513f415645d92bc67, verdict recorded (pass-visual: the tag frame shows the three tag replies true/false/unknown biome and the decoded spawner tail, the maze and layouts frames show the cell_maze and ancient_hoops 9-of-9 tag rows, the baseline shows the decoded hive_pillar table; the ship and structure frames show the maze row only because the chat HUD lagged their own probes - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-50830501494.txt), PNGs deleted
+CI: backend=github (push-triggered run 50830501494 on ubuntu-24.04; the route command printed ROUTE_BACKEND=github kind=full as the GH queued fallback - circuit-open from a queue-stalled run and a 59-run backlog - so the branch push started the run); single backend: no other backend tried
+
+## Slice 0.1.11 - the chunk generator's first terrain layer (the y-only `final_density` skeleton)
+
+**Family:** the Bumblezone chunk generator's terrain - the deep-slice gap carried since
+0.1.0 ("the Java `BzChunkGenerator` terrain layers are not ported, so the generator still
+leaves the chunk as air"). This slice takes the first layer: the y-only skeleton of the jar's
+`final_density` - `floor_final + ceiling_final + coast + max(floor, ceiling)` clamped to the
+jar's `[-0.0825, 0.05]` - with the two noises and the Java `biome_function` deferred to their
+own layers. No upstream Java code was read for it: the terms are the mod's own density-function
+JSONs, read as values.
+
+**Gap line:** the coverage row `the_bumblezone:chunk_generator id | registered | ... terrain
+shaping not ported (deep slice)` and the deep-slice gap paragraph in this file.
+
+**Tier fit:** `deep` worldgen - `ChunkGenerator::build_terrain` over `ChunkAccess`, carried
+values from the jar's noise settings, no new registrar.
+
+**Carry (values only, zero jar bytes):** `tools/terrain_contract.py` reads
+`bz_noise_settings.json` (noise block `min_y 0`/`height 256`, `default_block`
+`minecraft:honeycomb_block`, `default_fluid`, `sea_level 40`), `final_density.json` (the clamp
+bounds and the summed terms) and the six density functions; the snapshot
+`tools/terrain_contract.json` records the five gradients, the clamp, the noise block and the
+deferred terms (the two noises with their octave configs, the Java `biome_function`).
+`--check` re-reads the jar and `src/runtime.rs`: `OK snapshot/jar agree on 13 terrain keys;
+src/runtime.rs carries the same gradients and clamp (note kept)`.
+
+**Change (product):** `src/runtime.rs` gains `Gradient` (`y_clamped_gradient` sampling with
+the declared clamp), the `FLOOR_FINAL`/`CEILING_FINAL`/`COAST`/`FLOOR`/`CEILING` constants,
+`FINAL_DENSITY_MIN`/`MAX`, `TERRAIN_MIN_Y`/`TERRAIN_HEIGHT`/`TERRAIN_DEFAULT_BLOCK`,
+`final_density_y_only`, `floor_top` (41) and `floor_solid`; `src/lib.rs`'s `BzChunkGenerator`
+resolves the default block once and its `build_terrain` writes it from the dimension's
+`min_y` to the last solid y. `horizon-mod.toml` / `Cargo.toml` -> **0.1.11**, README section.
+No data or asset file changed.
+
+**In-game assertion (fail-capable):** in `the_bumblezone:the_bumblezone` the server column
+`[0,40..43,0]` reads two `minecraft:honeycomb_block` with the topmost at y 41, `ctl block
+[0,41,0]` reads the floor block and `[0,42,0]` air; the unmodded control refuses the
+dimension; `SELFTEST=1` (inverted: the column is air) ends `EXIT:1`.
+
+**Red first:** run **50855815972** (`test/github-actions-the_bumblezone`): fmt `EXIT:0`; exactly
+the two new density tests failed - `the_y_only_density_matches_the_jars_density_functions`
+(`left: 0.6 right: 0.05`) and `the_floor_ends_where_the_jars_first_air_starts` (`left: 24
+right: 41`) - `test result: FAILED. 36 passed; 2 failed` `EXIT:101`; the e2e job was skipped
+by the `needs: ladder` gate.
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 50850400578 and 50857347203
+red on `cargo fmt --check` (the gradient tuple); 50932009266 cancelled after review found
+`settled_block`/`find_block_y` defined *after* their first use in the floor leg (bash would
+have answered `command not found`), fixed by moving them beside `ctl()`; 50932729381 the same
+fmt diff again after an edit reverted it.
+
+**Green:** run **50937219159**, branch `test/github-actions-the_bumblezone` at `40301917`
+(workflow_dispatch on the default `ubuntu-24.04` GitHub-hosted runner). Ladder: fmt `EXIT:0`;
+unit `test result: ok. 38 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0
+warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **102,869 B**,
+SHA-256 `9ed5267c28f369200858e90c2cfdafefd89d790dad7156f97b71b53a66a34f9b`, `cargo horizon-mod
+check` `CHECK_EXIT=0`, `fits --build 7ec3f5b46c…` -> *7ec3f5b made for* `FITS_EXIT=0`; mirrored
+and deployed to `ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=50937219159
+mod=the_bumblezone frames=8`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the floor wrote its block, not air`, then `FAIL: SELFTEST: the inverted claims
+were false; the package answers real values (selftest, must fail)`).
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `server probe [0,41,0]: {"chat":["[Player36179] BZ_FLOOR_SOLID"],"ok":true}` and `[0,42,0]: BZ_FLOOR_AIR_ABOVE`
+- `floor column [0,40..43,0] (server): {"blocks":[[0,40,0,"minecraft:honeycomb_block"],[0,41,0,"minecraft:honeycomb_block"]],"counts":{"minecraft:honeycomb_block":2},...}`
+- `floor [0,41,0] (client): {"block":"minecraft:honeycomb_block","loaded":true,...}`; `above the floor [0,42,0] (client): {"block":"minecraft:air",...}`
+- `enter the_bumblezone:the_bumblezone: {"chat":["Teleported Player36179 to 8.500000, 100.000000, 8.500000"],"ok":true}`; `leave to minecraft:overworld: ... 20.500000, 66.000000, -1.500000`
+- SELFTEST leg: `SELFTEST: the floor wrote its block, not air` then the final `FAIL` + `EXIT:1`.
+
+**Registry state (re-measured at the gate):** `mods/the_bumblezone.toml` on `main` is blob
+`77eb10d120979d0c3961c3639fd19550b4e32edd` (6,423 B) carrying 0.1.0-0.1.2 and 0.1.6-0.1.8; open
+PR **#3488** (`Update the_bumblezone 0.1.10`, branch `submit/the_bumblezone-0.1.9`,
+`mergedAt: null`) is the retained request, so 0.1.11 is neither on `main` nor carried by an
+open PR. Nothing was published or opened here. `licence-gate.py` exit 0; `dispatch-gate.py`
+exit 6 (OURS on `main` -> an Update, never an Add).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 8 frame(s), sha256 62283f6476b033e6cfc29142a35b5ac14c2aa90dfb884da49226570f87e3165d 52c4ee3dd023c9f470966df1351e905b05101cd98de4594869aad93bc412552e 090c0ec0887cd3662e1f0a00d66cdef7705436e9b34a29ff2603d654816c16fa c35385f947e0b82713342ccf2d0d14aa4a85bb69f354f843824e337a87fd79b0 9fe1594cad36da057a76deb28e27abeac519a8f695ce1ee3b3ea161231c02766 60ea27c66b31ae6cad866bdd080c501ae4745e72bd3b846ce60d179865d193f9 8b183568502780a2d5f930bf8486df6df21a9ec985b8e4082e538447491d7153 2893b15b4620ff7dcb587065e35f3d337cfff3ea2c506debfe2bf5b40f83b3ef, verdict recorded (pass-visual: the floor frames show BZ_FLOOR_SOLID/AIR_ABOVE and the new BZ_FLOOR y41/y42 chat line under the Bumblezone sky; the tag frames show the tag replies true/false/unknown biome and the decoded spawner tail; the maze and layouts frames show the cell_maze and ancient_hoops 9-of-9 rows; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-50937219159.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the dispatch admission was circuit-open from another agent's queue-stalled run, so the run was started by a manual `gh workflow run test-pipeline.yml --ref test/github-actions-the_bumblezone`); single backend: no other backend tried
+
+## Slice 0.1.12 - the terrain skeleton's ceiling slab
+
+**Family:** the second solid run of the y-only `final_density` skeleton - the ceiling slab,
+positive from y 231 through the top of the noise block (y 255): `ceiling_final` climbs from
+-0.35 at y 230 and `ceiling` dominates the `max` there, so the sum crosses zero one block
+above 230. 0.1.11 deliberately wrote only the first run (it stopped at the first non-positive y).
+
+**Gap line:** the 0.1.11 record's **Gaps** paragraph (`the ceiling slab (the second solid run
+of the same skeleton, above y ~231)`) and `tools/terrain_contract.json`'s `deferred` block
+(the ceiling gradient was already carried; the slab was the unwritten half).
+
+**Tier fit:** `deep` worldgen - the same `build_terrain` shape as 0.1.11: a second contiguous
+run over the same carried density, no new registrar and no new data.
+
+**Carry:** unchanged - `tools/terrain_contract.py --check` still reads the same 13 terrain
+keys from the jar and `src/runtime.rs` (`OK snapshot/jar agree on 13 terrain keys;
+src/runtime.rs carries the same gradients and clamp (note kept)`).
+
+**Change (product):** `src/runtime.rs` gains `ceiling_bottom` (231: the first y of the run
+that reaches the top, scanned down from y 255 while `final_density_y_only(y) > 0.0`),
+`ceiling_solid` and `terrain_solid` (floor or ceiling), plus the unit test
+`the_ceiling_starts_where_the_skeleton_turns_positive_again` (the boundary re-derived by
+hand: y 230 = -1.65/29 = -0.05689655172413793, y 231 = 5.625/145 = 0.03879310344827586).
+`src/lib.rs`'s `build_terrain` now writes every `terrain_solid` y of the chunk column (the
+generator field is renamed `default_block`; it is no longer only the floor) instead of
+stopping at `floor_top`. `horizon-mod.toml`/`Cargo.toml` -> **0.1.12**, README section.
+No data or asset file changed.
+
+**In-game assertion (fail-capable):** in `the_bumblezone:the_bumblezone` the server column
+`[0,229..232,0]` holds exactly honeycomb_block at 231 and 232, the server column
+`[0,254..255,0]` holds the top two blocks, `ctl block 0 250 0` reads
+`minecraft:honeycomb_block` and `0 230 0` reads `minecraft:air`; the unmodded control
+refuses the dimension; `SELFTEST=1` (inverted: the ceiling column is air) ends `EXIT:1`.
+
+**Red first:** run **50951902732** (`test/github-actions-the_bumblezone` at `17069c5`):
+fmt `EXIT:0`; exactly the new test failed -
+`the_ceiling_starts_where_the_skeleton_turns_positive_again` (`left: 0 right: 231`) -
+`test result: FAILED. 38 passed; 1 failed` `EXIT:101`; the e2e job was skipped by the
+`needs: ladder` gate.
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 50950206181 red on
+`cargo fmt --check` (the two long `assert!`s); 50958498054 red on clippy
+`doc_lazy_continuation` (the new generator doc comment read as a list).
+
+**Green:** run **50963093899**, branch `test/github-actions-the_bumblezone` at `7cfc705`
+(push-triggered, default `ubuntu-24.04` GitHub-hosted runner). Ladder: fmt `EXIT:0`;
+unit `test result: ok. 39 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`,
+**0 warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`),
+**103,968 B**, SHA-256 `cb14c8c42be9a238a61e506897c669861b0e7c3de2261870444546d515500efc`,
+`CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=50963093899
+mod=the_bumblezone frames=10`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the ceiling wrote its block, not air`, then `FAIL: SELFTEST: the inverted
+claims were false; the package answers real values (selftest, must fail)`).
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `server probe [0,250,0]: {"chat":["[Player90779] BZ_CEILING_SOLID"],"ok":true}` and `[0,230,0]: ... BZ_CEILING_AIR_BELOW`
+- `ceiling column [0,229..232,0] (server): {"blocks":[[0,231,0,"minecraft:honeycomb_block"],[0,232,0,"minecraft:honeycomb_block"]],"counts":{"minecraft:honeycomb_block":2},...}`
+- `ceiling top [0,254..255,0] (server): {"blocks":[[0,254,0,"minecraft:honeycomb_block"],[0,255,0,"minecraft:honeycomb_block"]],"counts":{"minecraft:honeycomb_block":2},...}`
+- `ceiling [0,250,0] (client): {"block":"minecraft:honeycomb_block","loaded":true,...}`; `below the ceiling [0,230,0] (client): {"block":"minecraft:air",...}`
+
+**Registry state (re-measured this dispatch):** `mods/the_bumblezone.toml` on `main` is now
+blob `a844a7ca12ad22d76e5115aabff7a96572ae6eec` (8,480 B) carrying 0.1.0-0.1.2 and
+0.1.6-0.1.10; PR **#3488** (`Update the_bumblezone 0.1.10`) **merged
+2026-12-22T02:25:52Z** while this slice ran, so the previously retained request is closed
+history. 0.1.11 (delivered 102,869 B `9ed5267c…`, queued for append to #3488) is not on
+`main` and can no longer be appended to the merged PR - it needs a fresh branch/PR, and
+0.1.12 supersedes it in order. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 10 frame(s), sha256 dc65eecec3df6c1fdfeb03c38e8356a5df40e586d3c01b6eea544126def8e14b 1f91f084168b0e77c61f21fa55e40b777eff96e4d689db9b24c22bd3414c66e0 6a12c5a84b4f59980dcf3f02cb5090e47a4303bac3f29b0202b807cfddd33798 51098dd23ef3e462b93c8781b9e5719f9ed302fe072c341f1cefc65bb5dac473 235e953e27e28b76643b3471b8fa8dab6cc18cfe7c0aee70e5eb5c930c5eb147 38d58e6916f65215bb9773737ddf3983d58e3d168e652dfeacb0445a190ce26f 508b04f6c2d0c10a018dc65b915a639cc6ab2f910604f381ca12d697c8d55efa 5ffe7f4e53e642b8bc58d352c01367b6e7308bd766be42f3715ee286b5430a56 fa4e8b3b13675541842a79e0ace0b676155e339440ffdf7b00f6852ef291087c e22b22b5e63fafd00adefbf4ca09cc95b7949204b36da5cf5c0442e1a54bb51a, verdict recorded (pass-visual: the ceiling frames show BZ_CEILING_SOLID/AIR_BELOW and the new BZ_CEILING y231/y230 chat line under the Bumblezone sky; the floor frames show the BZ_FLOOR line only after its say; the tag frames show the tag replies true/false/unknown biome over the decoded spawner tail; the maze frame shows the cell_maze 9-of-9 row and the layouts frame the ancient_hoops 9-of-9 row; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-50963093899.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; the dispatch route was admission-refused on queue backlog, so runs 50951902732 and 50963093899 were started by the branch push on the ubuntu-24.04 GitHub-hosted runner); single backend: no other backend tried
+
+## Next slice (proposed after 0.1.12) - the two deferred noises of `final_density`
+
+**Family:** the two `minecraft:noise` terms `final_density` sums, `the_bumblezone:floor`
+and `the_bumblezone:ceiling` (`xz_scale` 0.66, `y_scale` 0.2, `firstOctave` -5,
+amplitudes [1, 0.5, 0.75, 0.5, 1, 1]) - the next terrain layer, which moves both solid-run
+boundaries per column instead of leaving them the y-only 41 / 231.
+
+**Gap line:** the `deferred` block of `tools/terrain_contract.json` and this file's
+deep-slice gap paragraph (the two noises; the Java `biome_function` after them).
+
+**Tier fit:** `deep` worldgen - the same `build_terrain` shape: a pure octave-noise
+sampler in `runtime.rs` (vanilla's improved-noise lattice, seeded from the level seed),
+`final_density_y_only(y)` becomes `final_density(x, y, z, seed)`, and `floor_top`/
+`ceiling_bottom` become per-column. No new registrar and no new data.
+
+**Concrete `ctl` assertion:** in `the_bumblezone:the_bumblezone` (seed 20261105), at a
+column where the pinned sampler's floor noise is non-zero, `ctl simulation blocks` over
+`[x, 34..48, z]` reads a topmost honeycomb y **different from 41** (the exact y pinned by
+the slice's unit test from the octave config, not assumed), while a column where the noise
+sampled zero keeps 41; the ceiling boundary at `[0, 250, 0]` still reads
+`minecraft:honeycomb_block`; the unmodded control refuses the dimension; `SELFTEST=1`
+(inverted: every boundary is the y-only value) ends `EXIT:1`.
+
+## Slice 0.1.13 - the two deferred noises of `final_density`
+
+**Family:** the two `minecraft:noise` terms `final_density` sums,
+`the_bumblezone:floor` and `the_bumblezone:ceiling` (`xz_scale` 0.66,
+`y_scale` 0.2, `firstOctave` -5, amplitudes [1, 0.5, 0.75, 0.5, 1, 1]) - the next
+terrain layer, moving both solid-run boundaries per column instead of leaving
+them the y-only 41 / 231.
+
+**Gap line:** the `deferred` block of `tools/terrain_contract.json` and this
+file's deep-slice gap paragraph (the two noises; the Java `biome_function`
+after them).
+
+**Tier fit:** `deep` worldgen - the same `build_terrain` shape: a pure
+octave-noise sampler in `runtime.rs` (vanilla's improved-noise lattice, seeded
+from the level seed), `final_density_y_only(y)` becomes
+`final_density(x, y, z, &noise)` and the run scans are per column. No new
+registrar and no new data.
+
+**Carry:** unchanged - `tools/terrain_contract.py --check` still reads the 13
+terrain keys from the jar and now also checks the two `NoiseSpec` constants in
+`src/runtime.rs` against the snapshot's `deferred` octave configs
+(`OK snapshot/jar agree on 13 terrain keys; src/runtime.rs carries the same
+gradients and clamp (note kept)`).
+
+**Change (product):** `src/runtime.rs` gains the vanilla `NormalNoise` chain as
+plain Rust with no dependency: `NoiseSpec` + `FLOOR_NOISE`/`CEILING_NOISE`,
+`md5`/`name_seed` (the id-derived 128-bit seed), `Xoroshiro` (Xoroshiro128++),
+`Lattice` (one improved-noise permutation + offsets), `NormalNoise` (the octave
+sum with vanilla's octave-count normalisation and compensated sum), the 16
+gradient directions, `wrap`/`smoothstep`/`lerp*`, `TerrainNoise` (both noises
+for a seed), `final_density(x, y, z, &noise)` and `ColumnTerrain` (the floor run
+from the bottom, the ceiling run from the top, `solid(y)`). `src/lib.rs`'s
+`build_terrain` builds the noise once per chunk from `chunk.seed()` and writes
+every solid y of every column. `horizon-mod.toml`/`Cargo.toml` -> **0.1.13**,
+README section. No data or asset file changed.
+
+**Independent derivation (not from the code):** `tools/terrain_noise.py
+--probe <x> <z>` re-implements the same octave config from
+`tools/terrain_contract.json` in plain Python (f32-rounded at every step) and
+prints a column's boundaries and raw samples. At seed 20261105:
+`column (0,0): floor_top 46 ceiling_bottom 213`, `column (14,0): floor_top 41
+ceiling_bottom 231`; floor noise at (0,46,0) 0.44184666872024536, ceiling
+noise at (0,213,0) 0.41903695464134216. The unit test pins those numbers.
+Cross-checks made while writing it: the normalisation factor reproduces the
+pin's own pinned f64 bits (4_607_442_513_526_237_848) for the pin's
+`normal_noise_reference_values` config, and the Python sampler agrees bit for
+bit with a second, numpy-based implementation of the same algorithm.
+
+**In-game assertion (fail-capable):** in `the_bumblezone:the_bumblezone`
+(seed 20261105) the server column `[0,34..48,0]` has its topmost honeycomb at
+**46** and `[14,34..48,0]` keeps **41**; `[0,212..215,0]` starts at **213**,
+`[0,254..255,0]` still reaches the top, `ctl block` reads honeycomb at
+[0,46,0] and [0,250,0] and air at [0,47,0] and [0,212,0]; the unmodded control
+refuses the dimension; `SELFTEST=1` (inverted: both boundaries are the y-only
+values) ends `EXIT:1`.
+
+**Red first:** run **50977143883** (`test/github-actions-the_bumblezone`):
+fmt `EXIT:0`; exactly the two new value tests failed -
+`the_noise_moves_both_run_boundaries_per_column` (`left: (59, 202)` `right: (46, 213)`)
+and `the_noise_sampler_reads_the_reference_values` (`floor noise at [0,46,0]:
+0.8698856234550476`) - `test result: FAILED. 40 passed; 2 failed` `EXIT:101`; the
+e2e job was skipped by the `needs: ladder` gate.
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 50975709352
+red on `cargo fmt --check` (rustfmt re-wrapping five expressions); 50976425950
+`error[E0689]` (the MD5 state array's element type was ambiguous); 50977771113
+clippy `chunks_exact_to_as_chunks` (the unit suite had already passed there,
+42 passed).
+
+**Green:** run **50978710911**, branch `test/github-actions-the_bumblezone`
+(`ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404`,
+Sengi managed runner). Ladder: fmt `EXIT:0`; unit `test result: ok. 42 passed;
+0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**. Package duty:
+**two builds byte-identical** (`BUILD_CMP=identical`), **111,339 B**, SHA-256
+`97b83b79a3784d040d882681e62250709e96110f6a9e2acb045bcfbbcd9bf39a`,
+`CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=50978710911
+mod=the_bumblezone frames=10`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST`
+`EXIT:1` (`SELFTEST: the floor boundary moved off the y-only 41`, `SELFTEST: the
+ceiling boundary moved off the y-only 231`, then `FAIL: SELFTEST: the inverted
+claims were false; the package answers real values (selftest, must fail)`).
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `floor column [0,34..48,0] (server): {"blocks":[[0,34,0,"minecraft:honeycomb_block"],...],"counts":{"minecraft:honeycomb_block":13},...}` - topmost 46.
+- `kept floor column [14,34..48,0] (server): ... "counts":{"minecraft:honeycomb_block":8}` - topmost 41, the y-only value kept at that column.
+- `ceiling column [0,212..215,0] (server): {"blocks":[[0,213,0,...],[0,214,0,...],[0,215,0,...]]...}` - bottom 213.
+- `ceiling top [0,254..255,0] (server): ... counts 2`; `floor [0,46,0] (client): honeycomb_block`; `above the floor [0,47,0] (client): air`; `ceiling [0,250,0] (client): honeycomb_block`; `below the ceiling [0,212,0] (client): air`.
+
+**Registry state (re-measured this dispatch):** `mods/the_bumblezone.toml` on
+`main` is blob `cbaa6a100409559d48e5c9ded42b223b89ea6cb3` (9,284 B) carrying
+0.1.0-0.1.2 and 0.1.6-0.1.11; open PR **#3572** (`Update the_bumblezone 0.1.12`,
+branch `submit/the_bumblezone-0.1.12`, `mergedAt: null`) is the retained
+request for the 0.1.12 snapshot, so 0.1.13 is neither on `main` nor carried by
+it. Nothing was published or opened here. `licence-gate.py` exit 0;
+`dispatch-gate.py` exit 6 (OURS on `main` -> an Update, never an Add).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 10 frame(s), sha256 02ccb24a9d643ff734f924745f67ecab472d60998c6e64f32302a2f8ec9472fc 5cc9d188d9a7c8c3285816dd7ad504b008adf3feb1bcd421168be8c7f478a732 0c1e87b0f2e1a0f50ec555efaa167ae28137e7ea3f4a95f72240ce9a362b7c3c b098ca1582a2b7cc76a0573eb90db950b65d665001fda46fb882e6a32a807037 fb34ea27478d06e48a2084d5d1f74698191699253ca8b3e88a9aca7a9cb14e64 dc8f804b90ccef24cf06b070fa8edcaa71a6b77da36f335636e1f3ea15ad2ebd 280a66d79099fb190278a3f653758971a31d1da354fcd2f7ea355c1217ae2a2d c033d9fa52da50aef2f58f642a7bcf074ea1e752d31f883ca1660ebb2b550d52 8fd56c89d6c23fffdd864722df14b029ea02856cf139311919d0615569fdf6eb 38a1863fad19b5a5cb505b0ea47473ac64103f435ca713a8927a5c6df4aef8fa, verdict recorded (pass-visual for the floor/ceiling/tag/maze/layouts frames - the chat HUD showed BZ_FLOOR noise y46/y47 air, BZ_CEILING noise y213/y212 air, the three tag replies, the cell_maze and ancient_hoops 9-of-9 rows as parsed; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-50978710911.txt), PNGs deleted
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404); single backend: no other backend tried
+
+## Next slice (proposed after 0.1.13) - the Java `biome_function` term
+
+**Family:** the last deferred term of `final_density`, the Java density function
+`the_bumblezone:biome_function` (`BiomeInfluencedNoiseSampler`: 5x5 weighted
+biome depths / 60), which biases the density by the surrounding biomes' depths.
+
+**Gap line:** this file's deep-slice gap paragraph (the Java `biome_function`
+remains a later layer) and `tools/terrain_contract.json`'s `deferred` block.
+
+**Tier fit:** `deep` worldgen - the same `build_terrain` shape: the port's own
+`biome_index` already answers the biome at a quart, so the term is a pure
+weighted average of per-biome depth values (a new carried contract) over the 5x5
+quart neighbourhood, added to `final_density` before the clamp. First step is a
+gate: read the jar's biome `depth`/`scale` values and the sampler's divisor.
+
+**Concrete `ctl` assertion:** at a column near a biome border, `ctl simulation
+blocks` over `[x, 30..60, z]` reads the floor top pinned by the unit test with
+the biome term (different from the noise-only boundary at the same column),
+while a column inside one biome keeps the noise-only boundary; `SELFTEST=1`
+(inverted: the biome term is zero) ends `EXIT:1`.
+
+## Slice 0.1.14 - the Java `biome_function` term of `final_density`
+
+**Family:** the last deferred term of `final_density`, the Java density function
+`the_bumblezone:biome_function` (`BiomeInfluencedNoiseSampler`): a 5x5 window of weighted
+biome depths divided by 60, which biases the density by the surrounding biomes' depths.
+
+**Gate first (the brief asked for the jar's biome depth/scale values):** the jar's nine
+`worldgen/biome/*.json` files carry **no** `depth`/`scale` fields (1.21 removed them) and the
+jar has **no** `biome_height` data entries - the depths live in the upstream Java
+`BzBiomeHeightRegistry`. Upstream source used as analysis aid only: the clone at
+`ports/_shared/upstream/the_bumblezone` commit `8460bbc` (branch `1.21-Arch`,
+`mod_version` 7.11.6); the `1.21-MDG` branch (`7.20.3`, fetched for the version check) carries
+the identical table and sampler. The jar's own class files confirm the values as metadata
+(constant pools parsed, no code decompiled): `BzBiomeHeightRegistry.class` holds the floats
+`18.5 0.225 0.18 0.78 0.2 0.75 -3.7 22.5 0.05 5.4 0.9 19.0 0.25 22.0 0.35` and
+`BiomeInfluencedNoiseSampler.class` holds `0.2 4.0 10.0 22.0 60.0` plus the int `2` - exactly
+the recorded table, divisor, radius and weight formula. Gate: `licence-gate.py` exit 0
+(assets-ARR only, code LGPL-3.0-only); `dispatch-gate.py` exit 6 (OURS on `main` -> an
+Update, never an Add). `precheck-mod.py` exits 0 but its verdict still reads the stale
+ledger status `pending` and an old "someone else ported it" ownership list; the registry
+entry is this campaign's (`mods/the_bumblezone.toml` on `main`, blob `cbaa6a10...`,
+`dispatch-gate` is the authority on ownership). Delivered at gate: manifest **0.1.13**,
+package **111,339 B** sha256 `97b83b79a3784d040d882681e62250709e96110f6a9e2acb045bcfbbcd9bf39a`.
+
+**Tier fit:** `deep` worldgen - the same `build_terrain` shape: the port's own `biome_index`
+answers the biome at a quart, so the term is a pure weighted average of per-biome depth
+values over the 5x5 quart neighbourhood, added to `final_density` before the clamp. No new
+registrar and no new data.
+
+**Carry (values only, zero jar bytes):** `tools/terrain_contract.py` now records the
+`biome_function` block - `divisor 60`, `radius 2`, `weight_scale 10`, `weight_bias 0.2`,
+`weight_divisor 22`, the default `(4, 1)` and the nine `(depth, weight modifier)` rows in
+`runtime::BIOMES` order - and `--check` verifies both the Rust constants and the jar's class
+pools (`OK snapshot/jar agree on 13 terrain keys; src/runtime.rs carries the same gradients,
+clamp and biome-function table (note kept)`).
+
+**Change (product):** `src/runtime.rs` gains `BiomeTerrain`, `BIOME_TERRAIN`,
+`BIOME_TERRAIN_DEFAULT`, `BIOME_INFLUENCE_RADIUS`/`BIOME_INFLUENCE_DIVISOR`, `biome_terrain`,
+`biome_weight` (the Java table's `10 / sqrt(x^2 + z^2 + 0.2) / 22` in f32) and
+`biome_function(x, z, seed)` (the Java accumulation order, f32 throughout, widened to f64 at
+the end); `final_density`/`clamped_terms` and `ColumnTerrain::at` take the biome term, and
+`src/lib.rs`'s `build_terrain` computes it once per column from `chunk.seed()`. Four new unit
+tests (the table, the weight formula and its sum, the three influence values, the boundary
+outcomes) and the existing 0.1.13 tests now pass a zero term. `horizon-mod.toml`/`Cargo.toml`
+-> **0.1.14**, README section. No data or asset file changed.
+
+**Measured finding (recorded, not hidden):** the Java weight table sums to **7.0187...**, not
+1, so a uniform 5x5 window gives `depth x 0.11698`: uniform hive_pillar is +2.5735 and fills the
+column. The brief's assumption "a column inside one biome keeps the noise-only boundary" is
+therefore only true for a depth-0 window (crystal_canyon), and no reachable 5x5 window in
++-400 blocks is uniform crystal_canyon. The kept column in the evidence is instead one whose
+mixed window averages to -0.0158, small enough to keep both boundaries.
+
+**Independent derivation (not from the code):** `tools/terrain_noise.py` now re-implements
+the seven-layer `biome_index` and the sampler in plain Python (same constants, second
+implementation) and `--probe <x> <z>` prints each column's boundaries with the biome term and
+noise-only, plus the term. At seed 20261105: `(0,0)` term 2.3090734481811523 -> solid
+`(255, 0)` vs noise-only `(46, 213)`; `(14,0)` term 2.2437968254089355 -> `(101, 120)` vs
+`(41, 231)`; `(28,-13)` term -0.015816563740372658 -> `(41, 232)` both; `(52,40)` term
+-0.37207821011543274 -> `(33, 240)` vs `(40, 236)`; `(-56,-40)` term 2.573540449142456
+(uniform hive_pillar) -> `(131, 138)` vs `(44, 231)`.
+
+**In-game assertion (fail-capable):** in `the_bumblezone:the_bumblezone` (seed 20261105)
+`ctl simulation blocks` over `[0,30..60,0]` reads 31 honeycomb (the +2.309 term fills the
+column), over `[14,95..105,0]` and `[14,115..125,0]` reads the cave band (7 blocks ending at
+101, 6 starting at 120), over `[52,30..60,40]` reads 4 blocks ending at 33 (the -0.372 term;
+noise-only would end at 40) and over `[28,30..60,-13]` reads 12 blocks ending at 41 (the
+-0.0158 term keeps the noise-only boundary); `ctl block` reads honeycomb at [0,40,0],
+[14,101,0], [14,120,0], [52,33,40] and air at [14,102,0], [52,34,40]; the unmodded control
+refuses the dimension; `SELFTEST=1` (inverted: the biome term is zero) ends `EXIT:1`.
+
+**Red first:** run **50988592017** (Sengi, `sengi-basic-4-ubuntu-2404`): fmt `EXIT:0`;
+exactly the two new value tests failed -
+`the_biome_influence_is_the_weighted_5x5_depth_average` and
+`the_biome_term_moves_the_run_boundaries` (`left: (41, 231)` `right: (101, 120)`) -
+`test result: FAILED. 44 passed; 2 failed` `EXIT:101`; the e2e job was skipped by the
+`needs: ladder` gate.
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 50986103417 and 50988051895
+red on `cargo fmt --check` (the `BiomeTerrain` table and `assert_eq!` expansions); 50989047539
+green ladder but the e2e failed at the first moved-column server probe
+(`{"chat":[],"ok":true}` - the chunk at (52,40) was not loaded, an unloaded chunk answers
+`if block` false silently), fixed by force-loading the probe chunks.
+
+**Green:** run **50989979695**, branch `test/github-actions-the_bumblezone`
+(`ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404`, Sengi
+managed runner). Ladder: fmt `EXIT:0`; unit `test result: ok. 46 passed; 0 failed`
+`EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds
+byte-identical** (`BUILD_CMP=identical`), **114,633 B**, SHA-256
+`5fa536742434bbabec01a316efb84f03c4e415bbe35aa14b52006c138439cbd6`, `CHECK_EXIT=0`,
+`FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=50989979695
+mod=the_bumblezone frames=10`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the biome term moved the floor off the noise-only 40`, `SELFTEST: the positive
+biome term filled the column, not air`, `SELFTEST: the small term left the kept column at
+the noise-only 41`, then `FAIL: SELFTEST: the inverted claims were false; the package
+answers real values (selftest, must fail)`).
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `server probe [0,40,0]: BZ_MASS_SOLID`; `[14,101,0]: BZ_CAVE_FLOOR`; `[14,102,0]: BZ_CAVE_AIR`; `[14,120,0]: BZ_CAVE_CEILING`; `[52,33,40]: BZ_MOVED_FLOOR`; `[52,34,40]: BZ_MOVED_AIR`; `[28,41,-13]: BZ_KEPT_FLOOR`; `[0,250,0]: BZ_CEILING_TOP_SOLID`.
+- `solid column [0,30..60,0] (server): ... "counts":{"minecraft:honeycomb_block":31}`; `cave floor column [14,95..105,0]: ... counts 7`; `cave ceiling column [14,115..125,0]: ... counts 6`; `moved floor column [52,30..60,40]: ... counts 4`; `kept floor column [28,30..60,-13]: ... counts 12`; `ceiling top [0,254..255,0]: ... counts 2`.
+- client reads: `[0,40,0] honeycomb_block`, `[14,101,0] honeycomb_block`, `[14,102,0] air`, `[14,120,0] honeycomb_block`, `[52,33,40] honeycomb_block`, `[52,34,40] air`, `[0,250,0] honeycomb_block`.
+- the two new say lines read back in the frames: `BZ_BIOME_FUNCTION (0,0) solid (14,0) cave 102..119` and `BZ_BIOME_MOVED 52,40 floor 33 noise-only 40 kept 28,-13 floor 41`.
+
+**Registry state (re-measured this dispatch):** `mods/the_bumblezone.toml` on `main` is blob
+`cbaa6a100409559d48e5c9ded42b223b89ea6cb3` (9,284 B); open PR **#3572**
+(`Update the_bumblezone 0.1.12`, branch `submit/the_bumblezone-0.1.12`, `mergedAt: null`)
+carries 0.1.12 (0.1.13 was queued for append to it by the orchestrator), so 0.1.14 is
+neither on `main` nor carried by any open request. Nothing was published or opened here.
+
+**Gaps:** the jar's `surface_rule` (porous/filled porous honeycomb, beehive beeswax, carvable
+wax, dirt/grass per biome) is the remaining terrain layer; the configured-feature and
+level-reset gaps are unchanged.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 10 frame(s), sha256 0f6bc3047ccd4d66db217c003ed737d0b5f7620c99815b55050e85c72142cf25 e3fc268315b19eb1dbd0446458d728f26a8ff55c7df59fac87fd9d4aca7d5f93 89f84e57e4795906d45d12f7b46fb80f5eb4f4f7255b09a4e86f1e9a43678b5f 2202400f633ac8ff0c32ce49c4190b0cccdff3eecb7d2fe219661468dd6595b6 e1353133816c23af98045759092a5a51a7b40ce092e5af9be534e0ce54d719f3 19d041fb4dce5fdc3ecb3bc59f42cd4e8acca5a1ad4f198ac0515ec96d2d321f 806cf7d2620788dfe38a77588a1f47369427fc806d3633502fa4537de17687ea 27534390a8c7eb6863645e10f8d53cf1b6fabbc1c143cfa2178ee5760b2b3132 b8966021f21a2b8a95ef4d6c994f28ba08fa4cacfe3213b5e3c3dcd7283e6476 ca0f182a95b1b26aa36ebc113a44e1caa634c8b69b12dcb74eefcb57f0b30fb3, verdict recorded (pass-visual: the floor frames show the probe replies and the new BZ_BIOME_FUNCTION line, the ceiling frame the BZ_BIOME_MOVED line with floor 33 / kept 41, the tag frame the three tag replies, the maze and layouts frames the cell_maze and ancient_hoops rows; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-50989979695.txt), PNGs deleted
+
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404); single backend: no other backend tried
+
+## Slice 0.1.15 - the jar's surface rule over the terrain (the material rule)
+
+**Family:** the jar's `surface_rule`, the material rule its noise settings apply over the
+generated terrain: `filled_porous_honeycomb_block` / `porous_honeycomb_block` over the hive
+biomes, `beehive_beeswax` in bumbling_beepartments, `carvable_wax` in crystal_canyon,
+dirt/grass in floral_meadow and `honeycomb_block` as the fallback.
+
+**Gap line:** the 0.1.14 record's Gaps line and the coverage row of
+`the_bumblezone:chunk_generator` (the `surface_rule` remained a later layer).
+
+**Gate first - can `VanillaStages.surface` apply the jar settings?** The pin's surface stage
+runs the level's material rule from its noise settings (`mod_terrain.rs`: `VanillaStages.surface`
+-> `OverworldGenerator::for_mod` -> the stem's `settings` -> the material rule). The port
+registered no noise settings, and a mod's `data/` files do not reach the worldgen overrides the
+staged generator reads, so the first in-game attempt (run 51002146045) refused the level:
+`chunk generator the_bumblezone:chunk_generator runs vanilla stages over the unknown noise
+settings the_bumblezone:bz_noise_settings` (printed from the game log in run 51004994505's
+`e2e-human.log`). The API route for a mod's own worldgen data is `add_pack_finders` with a
+bundled data pack (`horizon-mod-vocab::hooks::add_pack_finders`; `PackRegistration`), which the
+port now implements: a hidden, always-active ServerData pack at
+`the_bumblezone:data/the_bumblezone/worldgen_pack` carrying the noise settings, the material
+rule and the nine biome files the registered source names. Verdict: **accepted** - the engine
+applies the jar rule itself, no reimplementation.
+
+**Carry (values only, zero jar bytes):** `tools/surface_contract.py` reads the jar's
+`surface_rule` as values and records it in 26.3 shape in `tools/surface_contract.json`:
+`minecraft:sequence`/`condition`/`block` over `biome`, `y_above`, `stone_depth` and `not`
+(5 biome, 5 not, 9 stone_depth and 6 y_above conditions; 13 block results, 8 material states).
+Two 1.21.1 -> 26.3 conversions are carried, not hidden: a block result is `{"Name",
+"Properties"}` -> `{"id", "properties"}`, and 26.3's `stone_depth` has no
+`add_surface_secondary_depth` flag, so a node whose 1.21.1 flag is false carries
+`secondary_depth_range` 0 (exactly what the flag meant). `tools/gen_surface_data.py` writes
+the authored 26.3 pack files and the flat Rust mirror `src/surface_data.rs`; its `--check`
+also re-evaluates the flat form against the tree over 232,050 contexts, and
+`surface_contract.py --check` verifies the snapshot, the authored rule, the noise settings and
+the mirror against the jar. `check_provenance.py` stays at 0 jar-derived asset bytes.
+
+**Change (product):** `src/lib.rs` asks for the surface stage
+(`VanillaStages { surface: true, .. }`) and registers the bundled pack in
+`add_pack_finders`; `data/the_bumblezone/horizon/block/{porous_honeycomb_block,
+filled_porous_honeycomb_block,beehive_beeswax,carvable_wax}.json` declare the four materials
+(the three plain ones on the `minecraft:honeycomb_block` template; `carvable_wax` adds the jar
+blockstate's `carving` and `facing` enums); `src/runtime.rs` gains the surface mirror module
+(`#[cfg(test)]`, generated) and two tests (the rule's materials, and its answers at exact
+contexts). `horizon-mod.toml`/`Cargo.toml` -> **0.1.15**, README section.
+
+**Deviations recorded:** the authored noise settings use `minecraft:water` as the default
+fluid (the jar's `the_bumblezone:sugar_water_block` is not carried; the surface stage places no
+fluid and the aquifer is disabled) and the router's eight fields are the carried zeros (the
+surface stage samples no router field; `final_density` is the port's Rust terrain). The four
+blocks take the honeycomb template's behaviour (no oracle read the jar's own
+`Block.Properties`); the rule's `carvable_wax[carving=wavy]` state is carried and the block
+declares `carving`, so the state decodes, but a `ctl block` read names only the block id.
+
+**In-game assertion (fail-capable):** in `the_bumblezone:the_bumblezone` (seed 20261105)
+`[28,41,-13]` - a hive-group column, floor top 41 - reads
+`filled_porous_honeycomb_block` on top (the dispatch expected `porous`; the measured answer is
+the filled variant, because the surface-depth noise at that column is >= 2 so the
+`not y_above` branch is false and the filled branch paints - the same porous family), two
+blocks below reads `filled_porous_honeycomb_block` too (the band reaches
+`1 + surface depth + secondary` down), ten below `[28,31,-13]` reads `honeycomb_block` (the
+band's maximum reach is 1 + 5 + 4 = 10, so it cannot); `[64,45,76]` (crystal_canyon, top 45)
+reads `carvable_wax` on top (client state `carving=uncarved,facing=north`) and `[64,35,76]`
+reads `honeycomb_block`; a placed `carvable_wax[carving=wavy]` reads back; an unknown block id
+is refused; the unmodded control refuses the dimension; `SELFTEST=1` (inverted: the top is
+plain honeycomb everywhere) ends `EXIT:1` (`SELFTEST: the surface painted the top block, not
+plain honeycomb`, then the final `FAIL`).
+
+**Red first:** run **50997634389** (`test/github-actions-the_bumblezone`, `ROUTE_DECISION
+backend=github kind=full runner_label=ubuntu-24.04`): fmt `EXIT:0`; exactly the two new
+tests failed - `the_surface_rule_is_the_jars_material_rule` and
+`the_surface_rule_picks_the_jars_materials` (`assertion left == right failed:
+the_bumblezone:hive_pillar at y 41`) - `test result: FAILED. 46 passed; 2 failed; 0 ignored`
+`EXIT:101`; the e2e job was skipped by the `needs: ladder` gate. (An earlier run
+50996862899 was red on `cargo fmt --check` - the mod-declaration order and two asserts -
+before the TDD red; recorded honestly.)
+
+**Intermediate attempts (not the TDD red, recorded honestly):** 51002146045 ladder green
+(48 tests, package 121,677 B `f2c9431a...`), e2e red at the level-open refusal above;
+51004994505 the diagnostics run (game log printed); 51008836891 red on
+`cargo fmt --check` (the lib.rs import wrap).
+
+**Green:** run **51011950759**, branch `test/github-actions-the_bumblezone`
+(`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`). Ladder: fmt `EXIT:0`;
+unit `test result: ok. 48 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0
+warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **130,629 B**,
+SHA-256 `83c0cd64013a255f8df9bb0f37fa919d250f1dd08e5d8e80cbc6a58605492f3c`, `CHECK_EXIT=0`,
+`FITS_EXIT=0` (*7ec3f5b made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS run=51011950759
+mod=the_bumblezone frames=12`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game lines (mirrored `e2e-human.log`):** `surface top [28,41,-13]:
+filled_porous_honeycomb_block; two below [28,39,-13]: filled_porous_honeycomb_block
+(diagnostic); ten below [28,31,-13]: none honeycomb=yes`; `surface top [64,45,76]
+crystal_canyon: carvable_wax; ten below [64,35,76]: none honeycomb=yes`; `placed porous:
+... BZ_PLACED_POROUS`; `placed carvable_wax[carving=wavy]: ... BZ_PLACED_WAVY`; `unknown block:
+{"chat":["Unknown block type 'the_bumblezone:no_such_block'", ...]}`; client reads
+`[28,41,-13] filled_porous_honeycomb_block` and `[64,45,76] carvable_wax[carving=uncarved,
+facing=north]`.
+
+**Registry state (re-measured this dispatch):** `mods/the_bumblezone.toml` on `main` is blob
+`cbaa6a100409559d48e5c9ded42b223b89ea6cb3` (9,284 B) carrying 0.1.0-0.1.2 and 0.1.6-0.1.11;
+open PR **#3572** (`Update the_bumblezone 0.1.12`, branch `submit/the_bumblezone-0.1.12`,
+`mergedAt: null`) is the retained request; 0.1.13 and 0.1.14 are queued for append to it by
+the orchestrator's helpers and were not touched. 0.1.15 is neither on `main` nor carried by an
+open request. Nothing was published or opened here. `licence-gate.py` exit 0;
+`dispatch-gate.py` exit 6 (OURS on `main` -> an Update, never an Add).
+
+**Gaps:** the configured-feature and level-reset gaps are unchanged; carvable_wax's wavy
+variant is written by the rule but a ctl block id read cannot show the property.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 12 frame(s), sha256 49341df7de2a7d55628b59eacfd2c873fba8dfdb24c6c9c4c1a8b633aab0a154 a509ebe188df889a5b23578f4a280b16b598b890a3ac5037aaa823ca874b0f3b ccd9595951e128bbe9eabf106805a87f396c567a8ab5b457e870c06251eb042e 4d89e1eb704b526f6a3a88ea6323e567ad6239d4d245ea926f86f0bdc396c49c 45672256eae7c70600ac70ad3c036fcdd1ecfa2d4b0870be8c1555077965fc80 ffbc720a7893776baa88c4365be447abaf24afae2d31e2901ba72dcb07f3e252 3b3c2b31635fa035c0c423ff650d8fa676606eab712ce3925735eb03871e7093 3cf4b5b2766b0b4e63a4d8c96cd3dfdc71259cbb3f016a1e06d31fc48fa45154 67dbd9104f710a36fcafcb929da5fad120e93f859aed285764d594b787eb0c4d b54a61b7ba63c9a81454d52f0abb43ffee91b7b97684f5d01dd882ac4f071965 f9fe28a6851ffc08a8154f8a4e0c275312aeef989e8eb9875fd9d931973963d0 11be2932fe3dc170e8a4b27c4ebfd59a991302db6b6aef28233f70d949d37682, verdict recorded (pass-visual: surface-chat shows the new BZ_SURFACE line "hive top filled_porous_honeycomb_block band-end none crystal top carvable_wax" plus the placed/unknown replies, floor/ceiling frames show their probe replies and BZ_BIOME_FUNCTION/BZ_BIOME_MOVED, tag frames the three tag replies, maze/layouts frames the cell_maze and ancient_hoops 9-of-9 rows; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51011950759.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full run=51011950759 runner_label=ubuntu-24.04; earlier runs of this slice: 50997634389 github, 51002146045 github, 51004994505 sengi, 51008836891 github); single backend: no other backend tried in the green run
+
+## Surface-rule biome branches in game (2026-12-22, harness-only, no new version)
+
+**Family:** the jar's `surface_rule` branches no in-game leg had read yet: `floral_meadow`
+(`minecraft:grass_block[snowy=false]` on the floor top, `minecraft:dirt` below it) and
+`bumbling_beepartments` (the ceiling run's bottom block is
+`the_bumblezone:filled_porous_honeycomb_block`); `crystal_canyon` was already read in 0.1.15.
+
+**Gap line:** the 0.1.15 section's in-game assertion named the hive column and the crystal
+column only; the rule's other biome branches had no game leg.
+
+**Tier fit:** `deep` worldgen, harness-only (`tools/e2e.sh`): the same server-side `if block`
+probes the surface leg already uses, no package byte.
+
+**Columns derived independently (not assumed):** `tools/terrain_noise.py`'s plain-Python
+reimplementations of the density (both noises + `biome_function`) and the seven-layer
+`biome_index`, plus the surface rule's own evaluator, give at seed 20261105:
+- `(-144,-20)`: floor top **44**; its biome cell is `floral_meadow` at y 41..46, so the top is
+  `grass_block[snowy=false]` and y 42 (top-2) is `dirt`;
+- `(-320,-200)`: ceiling bottom **231**; its biome cell is `bumbling_beepartments` at y
+  229..233, so y 231 is `filled_porous_honeycomb_block` and y 230 (below the run) is air.
+
+**Change (harness only, `tools/e2e.sh`):** two force-loaded columns with bounded waits, the
+server probes `BZ_FLORAL_TOP` (`grass_block[snowy=false]` at 44), `BZ_FLORAL_DIRT` (dirt at 42),
+`BZ_FLORAL_AIR` (air at 45), `BZ_BUMBLE_CEIL` (filled porous at 231), `BZ_BUMBLE_AIR` (air at
+230), a `BZ_SURFACE_BRANCHES floral top grass_block top-2 dirt bumble ceiling filled_porous`
+chat line before the surface frame, and three inverted SELFTEST claims. `tools/e2e.sh` is not
+part of the package, so no package byte changed: the hosted run rebuilt the delivered 0.1.15
+`.hmod` byte-identically.
+
+**Hosted run (Tier G):** **51020056448** on `test/github-actions-the_bumblezone` (branch
+`1cdf23d`), `ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404`
+(availability-aware least-utilization: github at capacity 22/20 active jobs; sengi 7/8;
+groundbox quota-exhausted; circle token invalid; cloudflare platform-ineligible). Ladder
+**success**, e2e **success**: fmt `EXIT:0`; unit `test result: ok. 48 passed; 0 failed`
+`EXIT:0`; clippy `-D warnings` `EXIT:0`, 0 warnings; package **two builds byte-identical**
+(`BUILD_CMP=identical`), **130,629 B**, SHA-256
+`83c0cd64013a255f8df9bb0f37fa919d250f1dd08e5d8e80cbc6a58605492f3c` (the delivered package),
+`CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*); `SHOT_GATE=PASS frames=12`; e2e `PASS` +
+`EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `surface floral top [(-144,44,-20)]: {"chat":["[Player52174] BZ_FLORAL_TOP"],"ok":true}; top-2: {"chat":["[Player52174] BZ_FLORAL_DIRT"],"ok":true}; above: {"chat":["[Player52174] BZ_FLORAL_AIR"],"ok":true}`
+- `surface bumbling ceiling bottom [(-320,231,-200)]: {"chat":["[Player52174] BZ_BUMBLE_CEIL"],"ok":true}; below: {"chat":["[Player52174] BZ_BUMBLE_AIR"],"ok":true}`
+- `[Player52174] BZ_SURFACE_BRANCHES floral top grass_block top-2 dirt bumble ceiling filled_porous`
+- control: `control dimension: {"chat":["Unknown dimension 'the_bumblezone:the_bumblezone'"],"ok":true}`.
+
+**SELFTEST (inverted, must fail):** `SELFTEST: the floral_meadow top painted grass_block, not
+plain honeycomb`; `SELFTEST: the floral_meadow top-2 was dirt, not honeycomb`; `SELFTEST: the
+bumbling_beepartments ceiling bottom was filled porous honeycomb, not plain`; then `FAIL:
+SELFTEST: the inverted claims were false; the package answers real values (selftest, must
+fail)` + `EXIT:1`.
+
+**No red-first run, stated honestly:** the family's product bytes are unchanged and the rule is
+already applied by the delivered package, so the first hosted run was green; a failing ladder
+run cannot be written without rigging it. The fail-capable legs are the unmodded control
+(refuses the dimension) and the inverted SELFTEST inside the same hosted run.
+
+**No version:** harness-only result; the manifest and package stay **0.1.15** (130,629 B
+`83c0cd64…`). The queued 0.1.15 snapshot/changelog
+(`/tmp/opencode/publish-snapshots/the_bumblezone-0.1.15.hmod`,
+`var/autopilot/changelog-the_bumblezone-0.1.15.txt`) were not touched. Registry `main` is blob
+`2b8feecdd7d53b7ed76939fc8c42fb1745ad913c` (11,891 B, carries up to 0.1.14); no open PR for
+the id at this gate. Nothing was published or opened here. `licence-gate.py` exit 0;
+`dispatch-gate.py` exit 6 (OURS on `main` -> an Update, never an Add).
+
+**Gaps:** the configured-feature and level-reset gaps are unchanged; the bumbling
+`beehive_beeswax` floor branch and the hive `porous_honeycomb_block` variant (reachable only at
+surface depth 0) remain unread in game.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 12 frame(s), sha256 64ad76e250d12a11d96d1f9ac1bd726f5cd35661e3844d4a0aebc3bf61db85c0 b4ed28b09d98c80bdfd337ce3b59d7814f72b8da2f79b9ceaa73db89854404ed 22c0c80bed246adb6d7f58f9f3e21c3c0de38185bb280766a2b5d4a312d490c5 91e977319608b3e8dd630905ddb7f4c56dfacd33f183ba1a5f65250e956f616b 1c8491e6352cc4a0958b2631da3550792680c39833f197aeabdbfdbfd3121179 63883d618e042dacd7f1e1d4b4cba3967980f392a1f9206861317499cfebb676 79dc44cd6ae056b5cb006c896244de7783149c70352b18fea694bf3dd1edde37 534256b759f167c6e12080861e9e8b040409f43dc299c96f03bbdf4d186d8347 0a7173577eee99b559e809f053874b01f66509dc2213f534f0f5bca2d1e2bc1a f3513eb8bfa1972a86ece1c6a592a55f6472063377f68d585c22fcaf6c6bbfab d4312ce225cad01f47227672fc2b8a4aa318114b4642f1c0abd1117c55e09784 e0467a751583fd56d8409e6057071c1978ec294428cc39d67c600b0da24d7cf2, verdict recorded (pass-visual: surface-chat shows BZ_SURFACE hive top filled_porous_honeycomb_block band-end none crystal top carvable_wax and BZ_SURFACE_BRANCHES floral top grass_block top-2 dirt bumble ceiling filled_porous, floor/ceiling frames show their probe replies and BZ_BIOME_FUNCTION/BZ_BIOME_MOVED, tag frames the three tag replies and the decoded spawner tail, maze/layouts frames the cell_maze and ancient_hoops 9-of-9 rows; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51020056448.txt), PNGs deleted
+
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=51020056448 runner_label=sengi-basic-4-ubuntu-2404); single backend: no other backend tried
+
+## Last unread surface materials in game: beehive_beeswax and depth-0 porous (2026-12-22, harness-only, no new version)
+
+**Family:** the last two materials of the jar's surface rule no in-game leg had read: `beehive_beeswax`
+on a `bumbling_beepartments` floor top, and the plain `porous_honeycomb_block` on a hive column at
+surface depth 0 (the filled variant was read in 0.1.15).
+
+**Gap line:** the 2026-12-22 surface-branches section's Gaps line - "the bumbling `beehive_beeswax`
+floor branch and the hive `porous_honeycomb_block` variant (reachable only at surface depth 0)
+remain unread in game".
+
+**Tier fit:** `deep` worldgen, harness-only (`tools/e2e.sh` + `tools/terrain_noise.py`): server-side
+`if block` probes, the same offscreen surface frame, no package byte.
+
+**Columns derived independently (not assumed):** `tools/terrain_noise.py --surface X Z` now
+re-implements the material worker's whole column context on top of its existing density/biome
+sampler - the block-to-quart **biome zoom** (`BiomeZoom::quart_at_block`: block-2 shift, eight-corner
+jitter from the obfuscated seed), the two vanilla surface noises (`minecraft:surface` depth and
+`minecraft:surface_secondary`, decoded from the prepared 26.3 values), the positional jitter and the
+carried rule's own evaluator. At seed 20261105:
+- `(-256,46)`: floor top **43**, the zoomed biome at y 43 is `bumbling_beepartments`, depth **2**,
+  secondary **-0.22634831070899963** -> `the_bumblezone:beehive_beeswax` (1 <= 1 + 2 + 1);
+- `(-484,300)`: floor top **94**, zoomed biome `hive_wall`, depth **0**, secondary
+  **-0.281891793012619** -> `the_bumblezone:porous_honeycomb_block` (the filled branch is skipped
+  because y_above(40 + 2 x 0, +stone) holds at the top).
+
+Cross-checked first against already-recorded in-game answers with the same tool: `(28,-13)` top filled
+porous, `(64,76)` carvable wax, `(-144,-20)` grass at 44, `(-320,-200)` ceiling bottom 231 filled
+porous. Evidence log
+`ports/_shared/evidence/the_bumblezone/surface-materials-derivation-20261222.log`.
+
+**Change (harness only):** `tools/e2e.sh` force-loads the two columns, probes `BZ_BEESWAX_FLOOR` and
+`BZ_POROUS_DEPTH0` with bounded waits, asserts the three differentials (plain honeycomb absent at the
+beeswax top; the filled variant and plain honeycomb absent at the depth-0 top), extends the
+`BZ_SURFACE_BRANCHES` frame line with `bumble floor beeswax hive depth0 porous` and adds two inverted
+SELFTEST claims. `tools/e2e.sh` and `tools/terrain_noise.py` are not part of the package, so no
+package byte changed: the hosted run rebuilt the delivered 0.1.15 `.hmod` byte-identically.
+
+**Hosted runs (Tier G, push-triggered `ubuntu-24.04` GitHub-hosted runner):**
+- first attempt **51025198191**: e2e red - the beeswax probe at `(-256,44)` answered neither beeswax
+  nor honeycomb. The raw biome source says bumbling there, but the material worker reads the
+  **zoomed** biome (`BiomeZoom::quart_at_block`), which is floral_meadow. A harness derivation error,
+  fixed by implementing the zoom in the sampler (the porous probe at `(-484,300)` was already green
+  in this run);
+- second attempt **51029413407**: e2e red - both new probes answered correctly, but the
+  plain-honeycomb differential was asserted as an empty reply while `ctl command` always answers a
+  JSON envelope (`{"chat":[],"ok":true}`). Fixed to grep for the marker;
+- green **51034748466**, branch head **74fc7985**: ladder success - fmt `EXIT:0`; unit
+  `test result: ok. 48 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, 0 warnings; package
+  **two builds byte-identical** (`BUILD_CMP=identical`), **130,629 B**, SHA-256
+  `83c0cd64013a255f8df9bb0f37fa919d250f1dd08e5d8e80cbc6a58605492f3c` (the delivered package),
+  `CHECK_EXIT=0`, `FITS_EXIT=0` (*7ec3f5b made for*); `SHOT_GATE=PASS frames=12`; e2e `PASS` +
+  `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `surface bumbling floor top [(-256,43,46)]: {"chat":["[Player42736] BZ_BEESWAX_FLOOR"],"ok":true}; honeycomb: {"chat":[],"ok":true}`
+- `surface hive depth-0 top [(-484,94,300)]: {"chat":["[Player42736] BZ_POROUS_DEPTH0"],"ok":true}; filled: {"chat":[],"ok":true}; honeycomb: {"chat":[],"ok":true}`
+- `[Player42736] BZ_SURFACE_BRANCHES floral top grass_block top-2 dirt bumble ceiling filled_porous bumble floor beeswax hive depth0 porous`
+
+**SELFTEST (inverted, must fail):** `SELFTEST: the bumbling floor top was beehive_beeswax, not plain
+honeycomb`; `SELFTEST: the depth-0 hive top was porous, not the filled variant`; then `FAIL: SELFTEST:
+the inverted claims were false; the package answers real values (selftest, must fail)` + `EXIT:1`.
+
+**No red-first run in the TDD sense, stated honestly:** the product bytes are unchanged (the rule is
+already applied by the delivered package), so the ladder is green by construction; the two reds above
+were harness defects. The fail-capable legs are the unmodded control (the control leg refuses the
+dimension) and the inverted SELFTEST inside the same hosted run.
+
+**No version:** evidence-only result; manifest and package stay **0.1.15** (130,629 B
+`83c0cd64...`). The queued 0.1.15 snapshot/changelog were not touched. Registry `main` blob
+`2b8feecdd7d53b7ed76939fc8c42fb1745ad913c` (carries up to 0.1.14); open PR **#3627**
+(`Update the_bumblezone 0.1.15`) is the retained request. Nothing was published or opened here.
+`licence-gate.py` exit 0; `dispatch-gate.py` exit 6 (OURS on `main` -> an Update, never an Add).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 12 frame(s), sha256 049f04a6bf9f650b4fe09fb4d908a6d56640dc6ad3a3478c1d606d5a76b14cee e36d56908ac2db7ab5e80db636cb854ca74aa2a2f8c7002d95b53d16a8d9bb98 b848519d8737e71c5ed63e7903b048913dd109b4820fe67c4b0e00b854d3a5dd bd8570ccb5974569aa656cd863a3a3e381a4794bde9b0b6b7dbd88a1ee51f0b2 fa787a6974026bdc2a44ac88b67edc54f260b739b0868d243a3722d74ec696d9 5c6839534f03c704783e049caf5786d7719605f716cb286a7d8ee23ec7b582f8 8748fa48eca1d1ef9a3ef4011c781c18251a9f145c5c6169d73e2ae3b9a18fcb 2ee5d3649da0c590208fd406597b8af0398a2a028293ba3511ac7f758fa21076 18e29a50058420fe5bf1f140e7cb9abb5e1cadea0fca633966f8b86cdcd2c061 4fb598b8d0d6d50051f9cd6df501653bb01335a90be2c0a65925c68ffe4489d8 17798565b701133e69e71070b2ad51de5cb107b523702008b0d62e0166c89440 067c0a9e8c6b66be65f39ed52b85c7ca28f2d047135db4129396b0435f0ae722, verdict recorded (pass-visual: surface-chat shows BZ_SURFACE hive top filled_porous_honeycomb_block band-end none crystal top carvable_wax and BZ_SURFACE_BRANCHES floral top grass_block top-2 dirt bumble ceiling filled_porous bumble floor beeswax hive depth0 porous; the floor/ceiling frames show their probe replies and BZ_BIOME_FUNCTION/BZ_BIOME_MOVED; the tag frames show the three tag replies and the decoded spawner tail; the maze and layouts frames show the cell_maze and ancient_hoops 9-of-9 rows; the ship/structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51034748466.txt), PNGs deleted
+
+CI: backend=github (push-triggered runs 51025198191 and 51029413407 red, 51034748466 green, on the ubuntu-24.04 GitHub-hosted runner; no ROUTE_DECISION line was printed because the branch push started them); single backend: no other backend tried
+
+## Slice 0.1.16 - the c666da0 re-cut and the surface-rule ceiling-face material
+
+**Family:** the surface-rule material on the **ceiling face** of the depth-0 hive column `(-484,300)` - the last material outcome the rule can produce that no leg had read. It is the `## Next slice` of the 2026-12-22 "Last unread surface materials" record, executed.
+
+**Gap line:** that record's Gaps line ("the depth-0 porous condition on the ceiling face (`stone_below`) is derived but unread in game").
+
+**Pin re-cut (required before compiling):** `ports/tools/repin-port.sh the_bumblezone --bump patch --apply` moved `[native] horizon` to `c666da0ce8ba97d5542e9d321d40f9df10455e29` and `mixins` to `4b21053b491513f3991272cca1898e39889de06c`, staged `.horizon/sdk/` from the campaign SDK cache and removed the two retired 404 pin caches. Version **0.1.16**: 0.1.15 is already on `main` (blob `7550ccc1...`) and its queued snapshot must not be overwritten, so the re-cut's new package bytes take the next version. The staged `sdk.json`'s migration notes were read: `ChunkAccess` only gains `set_block_entity_nbt`, `ChunkGenerator::create_biomes` has a default, and `DimensionSettings` gains `flat` (covered by `..DimensionSettings::default()`); nothing the port implements breaks.
+
+**In-flight failure diagnosed (run 51231971294, old pin 7ec3f5b, head ceaa2ca5):** the e2e asserted `the_bumblezone:porous_honeycomb_block` at `(-484,112,300)` and the game answered neither porous nor filled, but `minecraft:honeycomb_block`. The assertion was wrong, not the package: the hive porous condition is a **floor-type** `stone_depth`, and the material worker (`material_stage.rs`, `update_y(above, y - bottom + 1, ...)`) reads `stone_above` there - on a ceiling face that is the whole solid run above the face (144 blocks: 112..255), so `144 <= 1 + 0 + 0` is false and the plain honeycomb fallback paints.
+
+**Columns derived independently (not assumed):** `tools/terrain_noise.py --surface -484 300` (the second plain-Python implementation) now models the worker's counters (`stone_above = len(samples) - bottom`, `stone_below = 1`) instead of passing 0: `ceiling bottom 112 biome the_bumblezone:hive_pillar -> minecraft:honeycomb_block`; the already-recorded columns still re-derive their measured materials (`(28,-13)` filled porous, `(64,76)` carvable wax, `(-144,-20)` grass, `(-320,-200)` filled porous, `(-256,46)` beehive beeswax).
+
+**Change (harness only):** `tools/e2e.sh` probes `minecraft:honeycomb_block` as the primary ceiling-face block (`probe_until`) and asserts the porous and filled variants absent; the `BZ_SURFACE_BRANCHES` frame line carries `hive ceil0 plain`; the inverted SELFTEST claim requires the plain face. Neither `tools/e2e.sh` nor `tools/terrain_noise.py` is in the package.
+
+**Hosted run (Tier G):** **51342602536**, branch `test/github-actions-the_bumblezone` at `55d3862`, `ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404`. Ladder **success**, e2e **success**: fmt `EXIT:0`; unit `test result: ok. 48 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **131,378 B**, SHA-256 `85424aafd7e739097b159b90901c7c29c8f63f42b58800ab77a47234cc845048`, `CHECK_EXIT=0`, `FITS_EXIT=0` (*c666da0 made for*); mirrored and deployed to `ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=12`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game line (mirrored `e2e-human.log`):** `surface hive depth-0 ceiling bottom [(-484,112,300)]: {"chat":[],"ok":true}; filled: {"chat":[],"ok":true}; honeycomb: {"chat":["[Player86379] BZ_POROUS_CEIL_PLAIN"],"ok":true}`. Control: `control dimension: {"chat":["Unknown dimension 'the_bumblezone:the_bumblezone'"],"ok":true}` - the unmodded game refuses the dimension.
+
+**SELFTEST (inverted, must fail):** `SELFTEST: the depth-0 hive ceiling face was plain honeycomb, not porous`; then `FAIL: SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)` + `EXIT:1`.
+
+**No red-first run in the TDD sense, stated honestly:** apart from the re-cut the product bytes are unchanged, so the ladder is green by construction; the red 51231971294 was a harness assertion defect, diagnosed above. The fail-capable legs are the unmodded control and the inverted SELFTEST inside the same hosted run.
+
+**Registry state:** `mods/the_bumblezone.toml` on `main` is blob `7550ccc1ad6da90d4c5e6663144ac408e5e69514` (12,683 B, carries up to 0.1.15); no open PR for the id at this gate. Nothing was published or opened here; the 0.1.15 snapshot/changelog were not touched.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 12 frame(s), sha256 f32732fefa46ea6d9daac73990a4b5e1a95a12b98bc8b8c8b50bb1aef94bc702 a94c532026c7a71ce66e9e65b88df4ef80e6a8bc56cc36aeaed188dd60000f4e e8dacb48968755e9000070a495e6b23566f0a4c2ecb5e58b6e5c935db717de42 245d50ee4c272886f542733119de7fdd19f13c8da9ebe7b16376a6ec314c3b50 42c0980c7823441556fd0fadf7ef3d7aa5183bf8a5da61df5dbb4a9919b31c27 d687f9b25324debfec98a1401feadfaf6713fe8ce3df855821bc96b52f0ab6d1 fd582b1e784e4199b30a2eca4a2143b4f86ad4e43e3159c9df86d0e875e082b9 a5c1bbc119896c249f4350a4420611833df34656748ba0ddc5c18ea9b4633ac2 a933bb584db64dc0c96b0379190f0b814d33f9fbbc1da3698184728f15c01800 e5f11b9d0abcdcd7656dd5f29f3d7bb32579fd98d6f1acc481af02326695656e 1051b37d0e05a9fedefe6f56b7280212189bd990029f01575915d53411b1e4eb 56337b7db12cc27237e26de745d425be931a4fa86047f54d91b1927d56ebf47a, verdict recorded (pass-visual: the surface frames carry the BZ_SURFACE and BZ_SURFACE_BRANCHES lines exactly as parsed, including the new `hive ceil0 plain`; the ceiling/floor frames show their probe replies and BZ_BIOME_FUNCTION/BZ_BIOME_MOVED; the tag frames the three tag replies and the decoded spawner tail; the maze and layouts frames the cell_maze and ancient_hoops 9-of-9 rows; the ship and structure frames lagged their own probes and show the maze row - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51342602536.txt), PNGs deleted
+
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=51342602536 runner_label=sengi-basic-4-ubuntu-2404); single backend: no other backend tried
+
+## Next slice
+
+**Family:** the level-reset family re-check at c666da0 - the pin that was `blocked(level_reset:R11)` now has `hook:levels_reset`, `Hooks::levels_reset`, `RuntimeLevels::reset_vanilla` and `LevelResetError` in the staged surface (measured this dispatch: 6 matches each for `levels_reset`/`reset_vanilla`, 0 at 7ec3f5b; `configured_feature` also moved 0 -> 2 with a `place_feature` handle, while `PlacementModifier` stays 0).
+
+**Gap line:** the `blocked(level_reset:R11)` row ("`surface.json` has 0 matches for `levels_reset` and `reset_vanilla`; ... registry rule R11 refuses the required `[native] level_reset` manifest key").
+
+**Tier fit:** `deep` worldgen - first a gate: read `LevelsResetEvent`/`RuntimeLevels` and check whether registry rule R11 still refuses `[native] level_reset`; if it is accepted, decide from the jar's dimension data whether the port carries a reset (a carried vanilla override rewrites a saved world's terrain on reload) and implement the smallest faithful use; if it is still refused, record the fresh evidence and stay blocked (evidence-only, no version).
+
+**Concrete `ctl` assertion (only if the manifest key is accepted):** in the scratch world, set a marker block with `execute in minecraft:overworld run setblock`, invoke the reset with a new seed, and assert `ctl block` at that position no longer reads the marker and a known column reads the new seed's terrain, while a no-reset control keeps the marker; the unmodded control refuses the mod command; `SELFTEST=1` (inverted: the marker survives) ends `EXIT:1`.
+
+## Top-up dispatch 2026-12-23 - the tower, grove and arena layouts re-requested (already delivered at c666da0, no-op)
+
+**Family:** the brief `var/migration/brief-slice-the_bumblezone-next.md` asks for the remaining layout families placed in game - the Tower family on `sempiternal_sanctum_blue`, the Grove family on `cherry_veteran_tree`, the Arena family on `ancient_hoops` - with exact reads `blue_concrete` at [0,75,0], `cherry_log` at [12,42,12] and `polished_blackstone` at [1,39,0].
+
+**Re-verified before acting - the family is already delivered and already proved at this pin:**
+- Delivered 2026-12-21 by the top-up dispatch (hosted green **50830501494** at 7ec3f5b: the three placements, the three exact reads + column scans, the control refusals, the inverted SELFTEST claims and a captured frame).
+- The current c666da0 e2e **re-ran the same legs** in hosted run **51342602536** (package 0.1.16; `ROUTE_DECISION backend=sengi kind=full runner_label=sengi-basic-4-ubuntu-2404`; ladder fmt `EXIT:0`, unit `48 passed`, clippy `EXIT:0`, two builds byte-identical, `CHECK_EXIT=0`, `FITS_EXIT=0`, `SHOT_GATE=PASS frames=12`; e2e `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`):
+  - `sanctum shell at [0,75,0]: {"block":"minecraft:blue_concrete","loaded":true,"pos":[0,75,0],"state":"minecraft:blue_concrete"}; first blue_concrete in column [0,*,0]: 75`
+  - `tree trunk at [12,42,12]: {"block":"minecraft:cherry_log","loaded":true,"pos":[12,42,12],"state":"minecraft:cherry_log[axis=y]"}; first cherry_log in column [12,*,12]: 42`
+  - `hoops wall at [1,39,0]: {"block":"minecraft:polished_blackstone","loaded":true,"pos":[1,39,0],"state":"minecraft:polished_blackstone"}; first polished_blackstone in column [1,*,0]: 39`
+  - control: `There is no structure with type "the_bumblezone:sempiternal_sanctum_blue"`, `... "the_bumblezone:cherry_veteran_tree"`, `... "the_bumblezone:ancient_hoops"`; the SELFTEST legs echo `the tower/grove/arena id was registered, not unknown` and `... placed blocks, not nothing`.
+
+**Expected values re-derived from the product, not the note:** `src/structure_data.rs` rows `sempiternal_sanctum_blue` absolute 74 box [63,74,63], `cherry_veteran_tree` absolute 41 box [25,22,25], `ancient_hoops` absolute 38 box [9,20,5] (all `project_start_to_heightmap: None`); `src/runtime.rs` `LAYOUTS` maps them to `Tower`/`Grove`/`Arena` with primaries `blue_concrete`/`cherry_log`/`polished_blackstone`; `tower` writes the perimeter at every y, `grove` the trunk at [width/2, y, depth/2], `arena` the yard wall at [x, 1.., 0] with the gate at width/2..+1 - hence exactly [0,75,0], [12,42,12] and [1,39,0].
+
+**Pin/package facts:** `horizon-mod.toml` 0.1.16 at `[native] horizon c666da0ce8ba97d5542e9d321d40f9df10455e29` / `mixins 4b21053b491513f3991272cca1898e39889de06c`; delivered `the_bumblezone.hmod` 131,378 B SHA-256 `85424aafd7e739097b159b90901c7c29c8f63f42b58800ab77a47234cc845048` (the hosted run's bytes).
+
+**No version and no new hosted run:** the family's product bytes are unchanged and its assertions are already green at this pin, so the red-first step cannot be written without rigging it (AGENTS.md: do not redo verified work). Evidence-only dispatch; no product byte changed; version stays 0.1.16 (next unused 0.1.17).
+
+**Gate state (this dispatch):** `licence-gate.py` exit 0 (assets-ARR only, code LGPL-3.0-only -> dispatchable); `dispatch-gate.py` exit 6 (registry OURS on main -> an Update, never an Add); `precheck-mod.py` exit 0 but its verdict still says "someone else ported it" from a stale ownership list - `dispatch-gate` is the authority on ownership (the 0.1.14 section records the same discrepancy). Registry `main` newest is 0.1.16 (brief fact); nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (no new e2e in this dispatch: the family was already delivered and its legs re-ran green inside hosted run 51342602536 at c666da0; this dispatch is evidence-only and changes no product bytes), no frames, no visual claim
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=51342602536 runner_label=sengi-basic-4-ubuntu-2404, the delivered evidence run; this dispatch ran no CI because the family is already delivered); single backend: no other backend tried
+
+## Level-reset family re-check at c666da0 (2026-12-23, evidence-only, no new version)
+
+**Family:** the level-reset family - `hook:levels_reset`, `Hooks::levels_reset`,
+`RuntimeLevels::reset_vanilla` and `LevelResetError` - re-checked at the campaign pin c666da0.
+This is the 0.1.16 record's `## Next slice`, executed.
+
+**Gap line:** the `blocked(level_reset:R11)` row ("`surface.json` has 0 matches for `levels_reset`
+and `reset_vanilla`; ... registry rule R11 refuses the required `[native] level_reset` manifest key").
+
+**Measured at c666da0 (fresh, this dispatch):** `ports/_shared/sdk/c666da0/surface.json` carries
+**6** matches each for `levels_reset` and `reset_vanilla` - `hook:levels_reset` (:28933, target
+`Game::native_levels_reset` :28937), `method:Hooks::levels_reset` (:77114, signature
+`fn levels_reset(&self, _: &mut dyn ServerHost, _: &mut LevelsResetEvent)` :77117),
+`method:RuntimeLevels::reset_vanilla` (:87217, `fn reset_vanilla(&mut self, _: i64) -> Result<(), LevelResetError>` :87220) - plus `type:LevelResetError` (:178429, 15 mentions, with a
+`Busy` variant :178482) and `type:LevelsResetEvent` (:178756, 3 mentions).
+
+**R11 is closed, not a refusal:** the pin's manifest schema has `pub level_reset: bool`
+(`crates/horizon-mod-package/src/manifest.rs:256`) and its docs state "Set `level_reset` in the
+`[native]` section (default off) ... `level_reset = true`" (`docs/modding/src/reference/manifest.md:88-96`);
+the game grants it from the loaded package's own declaration (`level_reset.rs:32-37`,
+`native_world_request.rs:245`). The 2026-11-22 note in `var/autopilot/PLAN.md:199-200` was measured
+with the stale installed `cargo-horizon-mod` binary; the 2026-12-09 tectonic re-check
+(`ports/_shared/evidence/tectonic/repin-11cd443/REPORT.md` §3) already measured the pin's own tool
+accepting `[native] level_reset = true`.
+
+**Why nothing is implemented:** `reset_vanilla` regenerates only the Overworld, the Nether and the
+End. The port has no faithful use for it: the jar's `data/minecraft/` is **84 entries of tags only**
+(0 `worldgen`, 0 `dimension` - the one non-tag entry is the directory itself), the upstream source
+has **0** `level_reset|reset_vanilla|LevelReset` matches, and its dimension config has no
+override/reset option. Declaring the key and hook would reset vanilla to vanilla - a footgun with
+no payoff (the tectonic ruling). No product byte changed.
+
+**No version:** evidence-only; manifest and package stay **0.1.16** (131,378 B, SHA-256
+`85424aafd7e739097b159b90901c7c29c8f63f42b58800ab77a47234cc845048`). Registry `main` newest is
+0.1.16 (brief fact; `dispatch-gate.py` exit 6: OURS on main -> an Update). Nothing was published or
+opened here.
+
+**Evidence:** `ports/_shared/evidence/the_bumblezone/level-reset-gate-c666da0.log`.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: headless (evidence-only: no in-game leg ran - the level-reset family has no use in the_bumblezone's artefact, so there is nothing a frame could assert; the hook and the [native] level_reset key exist at c666da0 but the port carries no reset), no frames, no visual claim
+CI: backend=sengi (delivered evidence: ROUTE_DECISION backend=sengi kind=full run=51342602536 runner_label=sengi-basic-4-ubuntu-2404 at c666da0; this evidence-only dispatch ran no CI because no product byte changed); single backend: no other backend tried
+
+## Next slice
+
+**Family:** the configured-feature family re-check at c666da0 - `LevelRef::place_feature` now exists
+(`surface.json:109889`, signature `fn place_feature(self, _: &mut dyn ServerHost, _: &str, _: [i32; 3]) -> Result<bool, PlaceFeatureRefusal>` :109892; `configured_feature` 2 matches,
+`place_feature` 4), while `PlacementModifier` stays **0** and the 21 custom Java feature types the
+nine biomes reference are still unimplemented.
+
+**Gap line:** the coverage row `configured / placed features | blocked(feature-type-not-implemented)`
+and the 0.1.3 record's decision that the steps stay empty.
+
+**Tier fit:** `deep` worldgen, gate first: read the `place_feature`/`PlaceFeatureRefusal` entries and
+decide whether a registrar for a mod's own configured feature exists (the handle PLACES an installed
+feature; it may not REGISTER one); if not, record the fresh evidence and stay blocked (no version).
+If it does, carry one biome's feature data from the jar values with the zero-byte contract pattern
+and extend the `/the_bumblezone features <biome:id>` readout to name a carried placed id in its step
+with its registered type.
+
+**Concrete `ctl` assertion (only if the registrar appears):** `ctl chat "/the_bumblezone features the_bumblezone:hive_pillar"` prints a carried placed id in its decoration step, while the unmodded
+control answers `Unknown or incomplete command` and `SELFTEST=1` (expecting empty steps) ends `EXIT:1`.
+
+## Slice 0.1.17 - the carried feature type: beehive_beeswax_boundaries
+
+**Family:** the configured-feature family re-check at c666da0 and its first carried member. The pin now has a feature-type registrar and a feature-placement handle, so one of the jar's 21 custom feature types is implemented and its placed feature carried into a biome's decoration step.
+
+**Gap line:** the coverage rows `biome carvers / configured features` and `configured / placed features` (both blocked since 0.1.3) and the 0.1.3 decision that the steps stay empty.
+
+**Gate first (fresh at c666da0):** `ports/_shared/sdk/c666da0/surface.json` answers `configured_feature` **2**, `place_feature` **4** (`handle:LevelRef::place_feature` at :109889, `fn place_feature(self, _: &mut dyn ServerHost, _: &str, _: [i32; 3]) -> Result<bool, PlaceFeatureRefusal>` at :109892, and `place_placed_feature`), `PlacementModifier` **0**, `register_feature` 3 (the handle `Registrar::register_feature_type`), `FeatureType` 12 and `FeaturesRegistrar` 6. The registrar is `Registrar::register_feature_type<T: FeatureType>(name, config, ty)` (`horizon-mod-vocab/src/parts/features.rs:20`): a mod registers a type with a config schema, and a data-pack `worldgen/feature/` file whose `"type"` names it is decoded by the game and placed through the mod's code (`world/feature_type.rs:1-12`, `decode_feature_config` :189; the JSON's config fields sit flat next to `type`). So a mod's own configured feature **is** expressible at c666da0: the type is code, the instance is data. `PlacementModifier` stays 0, so a placed feature may use only the game's own modifiers.
+
+**Pick from the jar (measured):** `beehive_beeswax_boundaries` is the one custom type whose Java body needs only content the port carries. `BeehiveBeewaxBoundaries.place` writes `beehive_beeswax` (registered since 0.1.15) at the level's bottom seven and top six layers, thinned by `(diff - 4) / 3f < nextFloat()`; its config is empty and its placement list is empty. The other simple types need unported blocks, entities, NBT templates or a custom placement modifier (`web_wall` nests a feature that needs `random_3d_cluster_placement`, `honeycomb_holes` needs NBT templates, `stone_tipped_spikes` needs jar block tags and mod blocks).
+
+**Carry (values only, zero jar bytes):** `tools/feature_contract.py` now also records every placed feature's placement list; `tools/gen_feature_data.py` writes the authored 26.3 `worldgen/feature/beehive_beeswax_boundaries.json` (`{"type": "the_bumblezone:beehive_beeswax_boundaries"}`) and `worldgen/placed_feature/beehive_beeswax_boundaries.json` (`placement: []`, refused if the jar's list were non-empty) into both data roots; `tools/gen_biomes.py` puts the placed id into hive_pillar's jar step 0 (from the contract; a step past the authored 7 is refused). All `--check` gates green; `check_provenance.py` stays at **0** jar-derived asset bytes.
+
+**Change (product):** `src/lib.rs` gains `BzBeeswaxBoundaries` (the `FeatureType` glue: the wax block resolved once at startup, each row written through `FeatureContext::set_block` with no update flags, the random drawn only on the rows past the fourth edge layer as the jar does) and registers it in `register()`. `src/runtime.rs` gains `wax_boundary_layers` (the 13 rows in the jar's draw order: ceiling top-down, floor bottom-up), `wax_layer_threshold` (the jar's per-row chance) and `CARRIED_TYPES` = the one type; `features_line` now names each carried placed id with its step. Version **0.1.17**.
+
+**Upstream defect fixed:** the jar adds `origin.y` to the absolute layer index (`mutable.set(origin).move(x, y, z)` with `y` from `getMinY()`/`getGenDepth()`): during decoration the origin is `[chunk.x * 16, 0, chunk.z * 16]` (`generator_decoration.rs:381`), so the addition is inert there, and from `/place feature` at any other height it writes out of bounds. The port writes the absolute level layers and records the difference; x/z stay origin-relative as the jar has them.
+
+**In-game assertion (fail-capable):** `place feature the_bumblezone:beehive_beeswax_boundaries 8 0 8` answers `Placed "the_bumblezone:beehive_beeswax_boundaries" at 8, 0, 8`; the server probes read `BZ_WAX_FLOOR` at [8,0,8] (always written, diff 0), `BZ_WAX_CEILING` at [8,255,8] (diff 1) and no wax at [8,100,8]; `ctl chat "/the_bumblezone features the_bumblezone:hive_pillar"` prints `... 14 types (1 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0)`; the unmodded control answers `Unknown or incomplete command` for the readout and `Can't find element 'the_bumblezone:beehive_beeswax_boundaries' in registry 'minecraft:worldgen/feature'` for the place; `SELFTEST=1` ends `EXIT:1`.
+
+**Red first:** run **51411234160** (`test/github-actions-the_bumblezone`): fmt `EXIT:0`; exactly the three new tests failed - `the_carried_types_are_referenced_by_the_biomes` (`left: [] right: ["the_bumblezone:beehive_beeswax_boundaries"]`), `the_features_readout_prints_the_jar_lists` (`(0 carried)` vs `(1 carried); carried ...`), `the_wax_boundaries_follow_the_jars_layers` (`left: 0 right: 13`) - `test result: FAILED. 47 passed; 3 failed`; the e2e job was skipped by the `needs: ladder` gate. (An earlier attempt **51408773844** was red on a test compile error - `[&str; 0]` vs `[&str; 1]` - recorded honestly as not the TDD red.)
+
+**Intermediate attempts (not the green, recorded honestly):** **51413083552** red on `cargo fmt --check` (the one-line register call); **51415021721** ladder green (package 135,812 B `20d18368...`) but e2e red on the control grep wording (`Can't find element ...` did not match `unknown`); **51419575987** ladder + e2e success but the SELFTEST leg aborted early at the wax claim (it grepped the block name from a reply that carries the `BZ_WAX_FLOOR` marker) - fixed in the harness.
+
+**Green:** run **51429130749**, branch `test/github-actions-the_bumblezone` at `2f71b96` (push-triggered, `ubuntu-24.04` GitHub-hosted runner). Ladder: fmt `EXIT:0`; unit `test result: ok. 50 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **135,812 B**, SHA-256 `20d18368c9512cce1088696274522c2c5ddc201ec791f7cba91bd107c5621548`, `CHECK_EXIT=0`, `FITS_EXIT=0` (*c666da0 made for*); mirrored and deployed to `ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=13`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1` (`SELFTEST: the readout carried a placed id, not an empty list`; `SELFTEST: the placed feature wrote its wax, not nothing`; then `FAIL: SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)`). The same package bytes were also built by run 51419575987 (a harness-only difference), so two independent hosted builds agree.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `place feature: {"chat":["Placed \"the_bumblezone:beehive_beeswax_boundaries\" at 8, 0, 8"],"ok":true}`
+- `server floor [8,0,8]: {"chat":["[Player63782] BZ_WAX_FLOOR"],"ok":true}`; `server ceiling [8,255,8]: ... BZ_WAX_CEILING`; `server middle [8,100,8]: {"chat":[],"ok":true}`
+- `the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; carvers 0; 17 placed ids -> 14 types (1 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0)`
+- control: `Can't find element 'the_bumblezone:beehive_beeswax_boundaries' in registry 'minecraft:worldgen/feature'`.
+
+**Registry state (re-measured at the gate):** `mods/the_bumblezone.toml` on `main` is blob `3fb5c592070231bb81cabcfef7d6f8f00910e21d` (13,540 B) carrying up to 0.1.16; no open PR for the id. Nothing was published or opened here. `licence-gate.py` exit 0; `dispatch-gate.py` exit 6 (OURS on `main` -> an Update, never an Add).
+
+**Gaps:** 20 of the jar's 21 custom feature types are still unimplemented (each needs unported blocks/fluids/entities/NBT templates); `PlacementModifier` has no registrar, so a placed feature may use only the game's modifiers; the jar declares no carvers, and the other biomes' references to the carried feature stay uncarried. Step mapping caveat: the entry goes at the jar's step index into the authored 7-step array; only step 0 is carried and it is the first step in both versions (the jar is 1.21.1 with 11 steps).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 13 frame(s), sha256 1317249d15cfd1bec775601dc0d85ad5df437fd09313050696bb4cd5bf5b1880 2fb3adda39aeb1083c1a1d9bb70d8fdcc55332f3143bf354fad1da792c610199 207b4ebef4f340b1c7dfe5515c74f95f9d2ae450c98a431f7be0d3458e397a06 acae51bbe433dbd5b2ba964f6176d3ad050880f3f65285c564a267e7fe02fcec 6a6283b822bcda699cee26086f6a28ac683a36248242967f1eaf5a548e00312a 1bdc7317952c111f8fad6ce485121e4462a6294911cf0e323b479f94e4d96c6d 7f2cfd10ece57e7b8bcb9a796e4354ab196af0bba7d18316366780555381d368 467bad47ef5e5c057fe7ac59aa8b2c3639389754cb48043e391b14ff8d693fe5 dcd3d1ed4ee0e49be20fb5ec561b1e134ae6fbfd4ca8bfbf454da8305c70301e 8274448712622fb915d703ff4110e42b1ab75a318ea54102920c53b19c55b490 0f564035b21af5d5a53af0f2f8eb90cbe1e9ebdee3ac003fd2e919dd81c82d5a 07fa7a7e5afd89747ad89e6ab16e55b154a847cb453841b908ee07daad6f2208 78b5dbcebf31f85277cb68d7f3c96582026bea4274595bc0f930ccf27202b176, verdict recorded (pass-visual: the wax frame shows the place reply, BZ_WAX_FLOOR, BZ_WAX_CEILING and BZ_WAX_BOUNDARIES floor wax ceiling wax middle not-wax; every other frame shows its probe replies as parsed, the ship/structure frames lagging their own probes - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51429130749.txt), PNGs deleted
+
+CI: backend=github (push-triggered run 51429130749 on ubuntu-24.04; the last printed route was ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 for dispatch 51419575987); single backend: no other backend tried
+
+## Next slice
+
+**Family:** the decoration path of the carried feature - prove that hive_pillar's step 0 actually runs the placed feature during chunk generation, not only through `/place feature`. The readout proves the step names the carried id and `/place feature` proves the type; no leg yet proves the biome step executes it in worldgen.
+
+**Gap line:** this section's coverage rows and the 0.1.3 record that the steps were empty.
+
+**Tier fit:** `deep` worldgen, harness-only: in a fresh BZ world, force-load a hive_pillar chunk and read a bottom-layer cell before any `/place`; the wax must already be there from decoration.
+
+**Concrete `ctl` assertion:** in `the_bumblezone:the_bumblezone`, `execute in the_bumblezone:the_bumblezone if block <x> 0 <z> the_bumblezone:beehive_beeswax run say BZ_WAX_DECORATED` answers true in a hive_pillar chunk (the carried placed feature ran from the biome step) while a cell in a biome that does not carry it stays honeycomb; the unmodded control refuses the dimension; `SELFTEST=1` (inverted: the cell is plain honeycomb) ends `EXIT:1`.
+
+## Slice 0.1.18 - the decoration path: hive_pillar step 0 runs the carried placed feature in worldgen
+
+**Family:** the `## Next slice` of 0.1.17 - prove the carried placed feature executes
+from hive_pillar's step 0 during chunk generation, not only through `/place
+feature`. The readout proved the step names the id and `/place feature` proved the
+type; no leg had proved the biome step itself.
+
+**Gap line:** the coverage rows `biome carvers / configured features` and
+`configured / placed features` (partially carried since 0.1.17) and the 0.1.3
+record that the steps were empty.
+
+**Gate first (fresh at c666da0):** `ports/_shared/sdk/c666da0/api-source/crates/
+horizon-mod-vocab/src/world/chunk_generator.rs:97-112` declares `VanillaStages
+{surface, carvers, structures, features}` and documents `features` as "the placed
+features of the level's biomes" (:110-111); the default is none of them. The game
+runs the FEATURES status for a mod generator only when it asks for it:
+`horizon-world/src/worldgen/generator/mod_terrain.rs:307-329` refuses a generator
+that asks for features with no placed-feature data, or one the game cannot place.
+The decoration itself (`horizon-world/src/worldgen/decoration.rs:202-209`,
+:233-257, :285) takes the chunk origin as the feature origin, selects each
+biome's step list from the biomes present in the 3x3 chunk neighborhood, and
+`placement/chain.rs:226-228` calls the feature once at that origin for an empty
+placement list (the carried contract's `placement: []`). The port asked only
+`surface: true`, so the FEATURES status never ran and the step-0 entry was inert
+during generation. Verdict: expressible; the fix is the stage request.
+
+**Change (product, one line):** `src/lib.rs` `terrain_stages()` now returns
+`VanillaStages { surface: true, features: true, .. }` and `BzChunkGenerator::
+vanilla_stages` answers it; the unit test `the_generator_runs_the_biomes_decoration`
+asserts surface + features on and carvers/structures off. Version **0.1.18**.
+
+**Change (harness, `tools/e2e.sh`):** a decoration phase before the `/place
+feature` leg - it searches a chunk whose y=0 quart is hive_pillar with the
+registered source's own readout (`/the_bumblezone dimension <x> 0 <z> 20261105`),
+force-loads it, waits for the generated floor, then reads y 0 for
+`the_bumblezone:beehive_beeswax` and `minecraft:honeycomb_block` before any
+`/place`; it captures a baseline + chat frame pair; the control leg probes the
+same cell on the unmodded game; `SELFTEST=1` inverts the plain-honeycomb claim.
+The two y=250 ceiling probes became material-agnostic (`unless block … air`,
+`settled_solid`), because the feature now writes the level's top six layers
+(250..255) in decorated hive chunks - the run-top claim is unchanged.
+
+**In-game assertion (fail-capable):** `decoration chunk [3712,0,3200] is
+hive_pillar (the source's own readout)`; after `forceload add 3712 3200`,
+`execute in the_bumblezone:the_bumblezone if block 3712 0 3200
+the_bumblezone:beehive_beeswax run say BZ_WAX_DECORATED` answers
+`[Player…] BZ_WAX_DECORATED` and the plain-honeycomb probe answers nothing;
+control `Unknown dimension 'the_bumblezone:the_bumblezone'` (and the wax probe
+refused with `Unknown block type 'the_bumblezone:beehive_beeswax'`);
+`SELFTEST=1` ends `EXIT:1` (`SELFTEST: the decorated cell was wax, not plain
+honeycomb`, then the final inverted-claims fail line).
+
+**Red first:** run **51438512884** (`test/github-actions-the_bumblezone` at
+`4d96833`): `tests::the_generator_runs_the_biomes_decoration ... FAILED` -
+`the biomes' placed features run at the FEATURES status` - `test result: FAILED.
+50 passed; 1 failed` `EXIT:101`; the e2e job was skipped by the `needs: ladder`
+gate. (An earlier push **51435963009** was red on `cargo fmt --check` for the
+macro-argument wrapping - recorded honestly, not the TDD red.)
+
+**Intermediate attempts (not the green, recorded honestly):** **51440691318**
+ladder green (package 136,292 B `fb3b1394…`), e2e red: the decoration leg itself
+passed (`BZ_WAX_DECORATED`, plain probe empty) but the control leg's wax probe
+assertion demanded "unknown dimension" while the unmodded game refuses the
+unknown block id first (`Unknown block type 'the_bumblezone:beehive_beeswax'`);
+**51448183482** ladder green, e2e red on the same control assertion - the
+marker grep matched the refused command's echo text, not an executed `say`.
+
+**Green:** run **51451641321**, branch `test/github-actions-the_bumblezone` at
+`35fd5eb` (push-triggered, `ubuntu-24.04` GitHub-hosted runner). Ladder success:
+fmt `EXIT:0`; unit `test result: ok. 51 passed; 0 failed` `EXIT:0`; clippy
+`-D warnings` `EXIT:0`, **0 warnings**. Package duty: **two builds byte-identical**
+(`BUILD_CMP=identical`), **136,292 B**, SHA-256
+`fb3b1394b07387ddc38e145d80faab71204e2672fc951314f006b0e736317096`,
+`CHECK_EXIT=0`, `FITS_EXIT=0` (*c666da0 made for*); mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=15`). E2E
+`PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `decoration chunk [3712,0,3200] is hive_pillar (the source's own readout)`
+- `generated floor [3712,0,3200]: {"chat":["[Player17453] BZ_DECO_READY"],"ok":true}`
+- `decorated floor [3712,0,3200]: {"chat":["[Player17453] BZ_WAX_DECORATED"],"ok":true}`
+- `decorated floor plain honeycomb [3712,0,3200]: {"chat":[],"ok":true}`
+- control: `Unknown dimension 'the_bumblezone:the_bumblezone'`; `Unknown block type 'the_bumblezone:beehive_beeswax'`
+
+**Coverage rows updated:** `the_bumblezone:chunk_generator id` (the surface stage
+and now the features stage), `biome carvers / configured features` and
+`configured / placed features` (the biome step now executes the carried feature
+during generation). Gaps unchanged otherwise: 20 of the jar's 21 custom feature
+types, no `PlacementModifier` registrar, no carvers in the jar, the other biomes'
+references uncarried. `check_provenance.py`: **0** jar-derived asset bytes.
+
+**Registry state (at the gate):** `mods/the_bumblezone.toml` on `main` is the
+0.1.16 entry (sha256 `85424aaf…`); open PR **#3824** (`Update the_bumblezone
+0.1.17`) is the retained request; this slice's 0.1.18 is for the orchestrator to
+publish. `licence-gate.py` exit 0; `dispatch-gate.py` exit 6 (OURS on main ->
+an Update, never an Add).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 15 frame(s), sha256 551f43364c0b877de36a933fb000643c9ecc059377359fc01976fadd41749d2e 3cdaafccb7eee8cc39ba6593ef88a57873a5fc3914aca3d48b4de968670cbf28 c3be5e25aa5168234a5c8cd2f8fb96e17900cd40c53fd26e71763d943ea35d08 1096641bb1650947327ae3f443d12a237cb55909ff7c42c5551ffc69dd3c5269 38497821dd4afe270e9012323167e7c8953eeffabbdbbf994fd95f6e3cb9bbca 6111dedfcc24033b5f769aa852a6a9006985e2ad67765846c9b8eefb9f5520fb 6d94a5e4de27ae8629dc4aac65c15aee014f113a09ed3383a69ddcd34ddbf922 90a6b0975312d3109ac5b62c2bed0b12c55ed4e928926d180d9a36fea38f1028 7843a8e68bd2497e76ffaf4f9093279a6ad489a2f69cdda3295a9ab0bd921ca6 845392ce0e76e04e21d8f0d66e8b7709207bae7ed189644f56b9d2ac5abc249c 458d2f4c6772cb6c5e372affa1380d252b9d418bfc8351c832e9402b400f8ad1 f199dccba035c59e6fcf672c9c604f352bbc08fa5bb83e0fee995755d929ad3b 4a5bbdd8366d3cb13b266f49b32c2df55aee781985cb4fbe3ea5d7903d8e1c02 e3616546b7d87f7fe03482360b25c12534418334f90c2ce727a5ca9a290aaa67 ff3356e0789d81a6bcbaf511e23ad22cd736eb80464f8d06d44edc5d5115653c, verdict recorded (pass-visual: the decoration frame shows the force-load marker, BZ_DECO_READY, BZ_WAX_DECORATED and BZ_DECORATION hive chunk 232,200 wax yes plain no - the search-match probe line had scrolled out of the chat window, recorded; the floor/ceiling frames show every probe marker and their added BZ_BIOME_FUNCTION/BZ_BIOME_MOVED lines; the surface frame shows the asserted BZ_SURFACE/BZ_SURFACE_BRANCHES words; the tag frame the three tag replies; the wax frame the place reply and floor/ceiling/middle wax reads; the ship/structure/maze/layouts frames lagged their own probes and show the preceding rows - recorded, not hidden; file ports/_shared/evidence/the_bumblezone/visual-verdict-51451641321.txt), PNGs deleted
+
+CI: backend=github (push-triggered run 51451641321 on ubuntu-24.04; the dispatch attempt for the red run printed ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 and was refused at admission on the queue backlog, so branch pushes started every run); single backend: no other backend tried
+
+## Slice 0.1.19 - ee172b7 re-cut and the thinned boundary wax rows in worldgen
+
+**Family:** the decoration path of the carried placed feature `the_bumblezone:beehive_beeswax_boundaries` — its four thinned boundary rows (y 5/6 floor, y 250/251 ceiling) in chunk generation. This is the `## Next slice` of 0.1.18.
+
+**Gap line:** the coverage rows `biome carvers / configured features` and `configured / placed features` (partially carried since 0.1.17, decoration path proved in 0.1.18), and the 0.1.18 `## Next slice` requiring `wax_layer_threshold` (2/3 and 1/3) to be asserted over N columns.
+
+**Pin re-cut (required before compiling):** `ports/tools/repin-port.sh the_bumblezone --bump patch --apply` moved `[native] game` to `26.4.1`, `[native] horizon` to `ee172b7b26ebc080a62d0914363e5e3c4de68c84`, `mixins` stayed `4b21053b491513f3991272cca1898e39889de06c`, staged `.horizon/sdk/` from `ports/_shared/sdk/ee172b7/`, and bumped the manifest/Cargo version to **0.1.19**. `Cargo.toml` version and the manifest description match; 0.1.18 is already on `main` (sha256 `fb3b1394…`, no open PR at the gate).
+
+**Gate first (measured before editing):** `licence-gate.py` exit 0 (`assets-ARR only, code=LGPL-3.0-only`); `dispatch-gate.py` exit 6 (OURS on `main`, an Update never an Add); `precheck-mod.py` exit 3 (precheck's stale registry-owner cache, overridden by the refreshed `registry-owners.json` and direct `main` blob check); `main` newest version 0.1.18, no open PR. At ee172b7 the pin's `horizon-core/src/random/worldgen.rs` and `random.rs` provide the exact stream the decoration path hands a placed feature (`WorldgenRandom<XoroshiroRandom>` wrapped bit adapter, `set_decoration_seed(world_seed, chunk.x*16, chunk.z*16)`, `set_feature_seed(feature_seed, 0, 0)`), and `horizon-world/src/worldgen/decoration.rs:202-209, :281-285` and `generator_decoration.rs:604` show the origin and the shared random. The carried feature is the only entry of hive_pillar's step 0.
+
+**Product:** unchanged apart from the required ee172b7 re-cut (0.1.19 manifest identity + description). Evidence-only slice; no `src/*.rs` change.
+
+**Harness and oracle (the actual work):**
+- `tools/wax_oracle.py` (new): an independent plain-Python derivation of the feature's four thinned rows at a decorated chunk — Xoroshiro128++ with the Stafford-13 seed mix, the wrapped `WorldgenRandom` bit adapter (its `next_long` sign-extends both 32-bit halves), the decoration/feature seeding above, and the feature's draw order (ceiling top-down 255..250, then floor 0..6; one `nextFloat()` per 16x16 cell for rows with `diff > 4`, written when `(diff-4)/3 < draw`). `--selftest` replays the pin's own `next_gaussian` bit vectors (`horizon-core/src/random.rs`) **and** the pinned Java oracle for the wrapped adapter (`random/worldgen/oracle_tests.rs`: `XoroshiroRandom(0)` bound draws 0,2,2 then next_long `2160572957309072155`; wrapped 0,12,4 then `2160572956399813066`; `setDecorationSeed(0,16,-32) = -7422581477381670832`, `setFeatureSeed(..,3,2)` draws 4,9). `--check-e2e` verifies the eight masks hard-coded in `tools/e2e.sh`.
+- `tools/e2e.sh`: (1) fixed the decoration chunk search to read only the *new* chat lines (jq array multiset diff of `ctl messages 20` before/after the probe) instead of grepping a whole 10-line chat window; the 0.1.18 search had matched a stale `hive_pillar` reply from probe #10 and landed on a pollinated_fields chunk (whose 3x3 neighbourhood happened to contain hive_pillar), so its log line calling chunk [3712,0,3200] hive_pillar was false. The fixed search picks chunk (216,264) = [3456,0,4224], whose own quart is `the_bumblezone:hive_pillar (0)`. (2) added the thinned-rows phase: 16-cell `if block the_bumblezone:beehive_beeswax` probes along z=8 (x=0..15) and x=8 (z=0..15) for each of y 5, 6, 250, 251 (128 probes), compared against the oracle's exact 16-bit masks; the always-filled rows y 4 and y 252 must be all wax at z=8; the interior cell [3464,100,4232] must not be wax; `BZ_WAX_THINNED` say line + baseline/chat frame pair in the same default e2e leg. (3) SELFTEST inverted claim: the thinned rows are all wax (no thinning), which is false and ends `EXIT:1`. (4) control leg's `place structure` refusal now accepts both 26.3's `There is no structure with type` and ee172b7/26.4.1's `Can't find element '...' of type 'minecraft:worldgen/structure'`.
+- `tools/carry.py --check`: removed `data/the_bumblezone/worldgen/feature` from the blanket blocked-family list and allow-listed the one carried feature file (pre-existing stale check from 0.1.17, when the feature-type registrar landed); every `--check` tool gate is now green.
+- `check_provenance.py`: **0** jar-derived asset bytes.
+
+**In-game assertion (fail-capable, mirrored `e2e-human.log` of run 51668535537):**
+- `search reply [3456,0,4224]: the_bumblezone:the_bumblezone | ... | layers 7 | biome the_bumblezone:hive_pillar (0)`
+- `decoration chunk [3456,0,4224] is hive_pillar (the source's own readout)`; `BZ_DECO_READY`, `BZ_WAX_DECORATED`, plain-honeycomb probe empty.
+- `thinned rows chunk [216,264]:`
+  `y 4 (z=8, full): 1111111111111111`, `y 252 (z=8, full): 1111111111111111`;
+  `y 5 (z=8, 1/3): 0010011111101111`, `y 6 (z=8, 2/3): 1010010111001000`,
+  `y 250 (z=8, 2/3): 0100000100010100`, `y 251 (z=8, 1/3): 1100110110111100`;
+  `y 5 (x=8, 1/3): 1111011111001111`, `y 6 (x=8, 2/3): 0000001110000011`,
+  `y 250 (x=8, 2/3): 0000000100000011`, `y 251 (x=8, 1/3): 0001100110111011` — all eight got == want;
+  `middle [3464,100,4232]: {"chat":[],"ok":true}`.
+- control: `Unknown dimension 'the_bumblezone:the_bumblezone'`; `Unknown block type 'the_bumblezone:beehive_beeswax'`; `Can't find element 'the_bumblezone:hive_temple' of type 'minecraft:worldgen/structure'`.
+- `SELFTEST=1`: `SELFTEST: the thinned rows were thinned, not all wax (y5 0010011111101111 y6 1010010111001000 y250 0100000100010100 y251 1100110110111100)`, then `FAIL: SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)` + `EXIT:1`.
+
+**Intermediate hosted runs (recorded honestly, all harness defects diagnosed and fixed):**
+- **51654828009** (github, branch `39439dc`): ladder success (51 tests), e2e red — the fixed oracle still had a sign-extension bug in wrapped `next_long`, and the decoration search raced the server (read the previous probe's reply). Its 8 in-game masks for chunk (232,200) became the cross-check that proved the fixed oracle bit-for-bit.
+- **51667003548** (github, branch `c404f68`): ladder success, e2e red only on the control leg's `place structure` refusal wording at 26.4.1; all 8 thinned masks at chunk (216,264) already passed got == want.
+
+**Green hosted run:** **51668535537**, branch `test/github-actions-the_bumblezone` at `9b75cec` (push-triggered, `ubuntu-24.04` GitHub-hosted runner, `ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`). Ladder: fmt `EXIT:0`; unit `test result: ok. 51 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, 0 warnings. Package duty: **two builds byte-identical** (`BUILD_CMP=identical`), **136,577 B**, SHA-256 `004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6`, `CHECK_EXIT=0`, `FITS_EXIT=0` (*ee172b7 made for*, for 26.4.1); mirrored and deployed to `ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=17`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+
+**Coverage rows updated:** `the_bumblezone:chunk_generator id`, `biome carvers / configured features` and `configured / placed features` (the four thinned rows of the carried placed feature are now proved against the game's placed-feature random over 128 server-side cell probes, with the always-filled rows and interior cell as differential). Gaps unchanged otherwise: 20 of the jar's 21 custom feature types, no `PlacementModifier` registrar, no carvers in the jar, the other biomes' references uncarried.
+
+**Registry state (at the gate):** `mods/the_bumblezone.toml` on `main` is blob `3e211111a05a206f0f2f71106f8632b7ed6763f5` (15,605 B, newest version 0.1.18); no open PR for the id. Nothing was published or opened here; the orchestrator owns the 0.1.19 Update and Cloudflare post-publish validation.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 17 frame(s), sha256 d9de1537370b7cf27ee9cfef53e4038d8d301c1333eafec4f8d8afe62c07c5e8 086c5b439e0ddf12eed4f0d35e87c40ef33af912172aae66b80a7faf16ed6192 8be298efcadb8786f4bacd2ad3d1cbd4ad4fccb85ec7755cb592a49fc1dc7fef a1739f1b39965c13f72eb72b1c6ac0fa82c1b9f10ea4cfa5e5f336bfac43e658 a25ba616d271d2706b7a46d63ce47e422ae7265a6f133b822496df2c2ebb2823 dc1425035b23e0166d2218fd634b9f54219e0478f5a50a74f101898eaaf6da21 a6e3a39cae02a47ed65d3fe8557cea98922abcdb2d6ac99c76327b3c30af68a9 878d5d630caabc71c25d3b68be0b76fb2d2fa29771910654b6c75ab0096fa683 2a8da025efd06e31e9668320b0e2515f00a6de9999541e7d061cc4470d315477 f675f1ada7cb3514cbd19c0511df8858990b48fd1a1fb9f9fd851b0ecc19e95c 3334d62d1efc5d1205736e5e988322c108d0eba9e97815774bfda33515780f25 c4de2e3096356b1f524ff450ff41a10270b817b95d582702704e31cb3ef2181f 774f556fe5768df34ce368d1dea65a1104adb4d50ef3ad857688d3a13fa2ba15 ad9627f057e3fedcb5a7d3da0782653f189bd6c6f6a1406a1a11bbc94db07a9a 0ed55d1b0c7986c5ecc2dff07be63b81343392cc7c88a518a4fef6cbb46ddd52 e862034e6132709a596e2b104e2bf1a1a139c438d334804f9a28c2dea2ec0f37 f7491212d32c91865d4676bb8cad9e1c98b6cdb42be8326bbbbe9cd43812f610, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-51668535537.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 for runs 51654828009, 51667003548 and green 51668535537); single backend: no other backend tried
+
+CF: not-applicable (this brief forbids publishing and registry PRs/releases; the orchestrator owns publication and Cloudflare post-publish validation)
+
+## Next slice
+
+**Family:** the carried feature's thinned rows under a second hive_pillar decoration origin — no product change, harness-only extension of the oracle proof.
+
+**Gap line:** the coverage row `configured / placed features` (one of 21 custom feature types carried; the decoration oracle is now proved at one hive_pillar chunk only).
+
+**Tier fit:** `deep` worldgen, harness-only.
+
+**Concrete `ctl` assertion:** at the force-loaded hive_pillar chunk [3712,0,3712] (chunk 232,232), assert the 16-cell masks at y 5/6/250/251 along z=8 and x=8 equal `tools/wax_oracle.py --plan 20261105 232 232`, the always-filled rows y 4/252 are all wax, and `BZ_WAX_CHUNK2` is read back in the captured frame; the unmodded control refuses the dimension; `SELFTEST=1` (inverted: all four thinned rows are all wax) ends `EXIT:1`.

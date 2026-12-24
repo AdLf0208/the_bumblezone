@@ -1,14 +1,36 @@
 #!/usr/bin/env bash
-# In-game proof for The Bumblezone slice 1: the dimension and its two Java ids.
+# In-game proof for The Bumblezone: the dimension, its two Java ids, the nine
+# carried biomes, the spawner lists, the biome feature-step contract, the
+# climate/effects/spawn-cost contract, the game's own decoded view of it
+# (hive_pillar in full, then every one of the nine biomes' own palette and cost
+# overlay), the eight carried biome tags' membership as the game's tag tables
+# answer it, and the structure types placing their regenerated layouts
+# (hive_temple, the tiny_structures ship, the cave room on its own type,
+# the cell maze of the full structure carry, and the last three layout
+# families: the tower on sempiternal_sanctum_blue, the grove on
+# cherry_veteran_tree and the arena on ancient_hoops), and the chunk
+# generator's final_density (the y-only gradients moved per column by the two
+# octave noises: the floor run's top and the ceiling run's bottom), and the
+# carried feature type: beehive_beeswax_boundaries writes the level's bottom
+# seven and top six layers through /place feature, runs in worldgen (the
+# decoration leg), and its four thinned rows (y 5/6 floor, y 250/251 ceiling)
+# follow the jar's per-row chance against the tools/wax_oracle.py oracle.
 #
-# GAME/CTL come from `eval "$(ports/tools/launcher-game.sh env the_bumblezone)"`.
-# CONTROL_GAME is the same Nightly without the package, so the control leg
-# differs in the package alone.
+# GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
+# same Nightly without the package, so the control leg differs in the package
+# alone.
 #
-#   tools/e2e.sh                      # modded: ids + a mod biome in the readout, block in level
-#   GAME=$CONTROL_GAME tools/e2e.sh   # control: ids unknown, command unknown -> FAIL EXIT:1
-#   SELFTEST=1 tools/e2e.sh           # inverted: expects minecraft:plains -> FAIL EXIT:1
-#   BLOCK_SELFTEST=1 tools/e2e.sh     # inverted block assertion   -> FAIL EXIT:1
+#   tools/e2e.sh                      # modded: readouts + block in level -> PASS EXIT:0
+#   GAME=$CONTROL_GAME tools/e2e.sh   # control shell: ids unknown -> FAIL EXIT:1
+#   SELFTEST=1 tools/e2e.sh           # inverted claims -> FAIL EXIT:1 (must fail)
+#   BLOCK_SELFTEST=1 tools/e2e.sh     # inverted block assertion -> FAIL EXIT:1
+#
+# The game runs --offscreen (a window-less renderer under the hosted Xvfb), so
+# the tag leg also captures a baseline and a post-readout frame into SHOT_DIR;
+# the frames are read-open by the agent, hashed, and deleted locally.
+#
+# When CONTROL_GAME is set, the default leg launches it too and asserts the
+# mod commands are unknown there (the differential control), inside this run.
 set -uo pipefail
 export LC_ALL=C
 
@@ -16,16 +38,50 @@ CAMPAIGN=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
 PORT=$CAMPAIGN/ports/the_bumblezone
 CTL=${CTL:-}
 GAME=${GAME:-}
+CONTROL_GAME=${CONTROL_GAME:-}
 RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
 E2E_TMP=${E2E_TMP:-/tmp/opencode}
+SHOT_DIR=${SHOT_DIR:-$E2E_TMP/the_bumblezone-shots}
 SELFTEST=${SELFTEST:-0}
 BLOCK_SELFTEST=${BLOCK_SELFTEST:-0}
 DIMENSION=the_bumblezone:the_bumblezone
 GENERATOR=the_bumblezone:chunk_generator
 BIOME_SOURCE=the_bumblezone:biome_source
 PROBE="/the_bumblezone dimension 0 8 0 20261105"
+SPAWN_PROBE="/the_bumblezone spawners the_bumblezone:hive_pillar"
+FEATURE_PROBE="/the_bumblezone features the_bumblezone:hive_pillar"
+BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
+BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
+SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
+TAG_PROBE="/the_bumblezone biome-tag the_bumblezone:hive_pillar #the_bumblezone:the_bumblezone"
+TAG_FALSE_PROBE="/the_bumblezone biome-tag the_bumblezone:bumbling_beepartments #the_bumblezone:pillars"
+TAG_UNKNOWN_PROBE="/the_bumblezone biome-tag the_bumblezone:no_such_biome #the_bumblezone:the_bumblezone"
+# The game's own decode of the authored natural_mob_spawns, category by
+# category (the decoder sorts categories by name and keeps every declared one,
+# so the five empty ones print too): the jar's hive_pillar values, which the
+# compiled contract above also carries. Range counts keep both bounds.
+SD_EXPECTED="the_bumblezone:hive_pillar spawns decoded: ambient weight=0 (0 entries) axolotls weight=0 (0 entries) creature weight=80 (4 entries) [minecraft:bee weight=50 count=4..=8; the_bumblezone:honey_slime weight=20 count=1..=3; the_bumblezone:beehemoth weight=5 count=1..=1; the_bumblezone:variant_bee weight=5 count=1..=2] misc weight=0 (0 entries) monster weight=26 (5 entries) [minecraft:slime weight=20 count=1..=1; minecraft:spider weight=2 count=1..=1; minecraft:cave_spider weight=1 count=1..=1; minecraft:enderman weight=2 count=1..=1; minecraft:phantom weight=1 count=1..=1] underground_water_creature weight=0 (0 entries) water_ambient weight=0 (0 entries) water_creature weight=0 (0 entries)"
+COSTS_EXPECTED="the_bumblezone:hive_pillar costs: 5 entries; minecraft:cave_spider budget=0.02 charge=8; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2.5; minecraft:slime budget=0.1 charge=1; minecraft:spider budget=0.03 charge=8"
+# Every carried biome's exact readout, independent of the package: values read
+# from the jar by tools/attribute_contract.py, formatted as the readout prints
+# them (f64 Display: 3.0 -> 3, 0.015 -> 0.015). One row per biome:
+#   <biome>|<biome line>|<spawn-cost line>
+BIOME_CASES=(
+    "hive_pillar|the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:hive_pillar costs: 5 entries; minecraft:cave_spider budget=0.02 charge=8; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2.5; minecraft:slime budget=0.1 charge=1; minecraft:spider budget=0.03 charge=8"
+    "hive_wall|the_bumblezone:hive_wall biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:hive_wall costs: 5 entries; minecraft:cave_spider budget=0.02 charge=8; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2.5; minecraft:slime budget=0.1 charge=1; minecraft:spider budget=0.03 charge=8"
+    "pollinated_fields|the_bumblezone:pollinated_fields biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:pollinated_fields costs: 3 entries; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.015 charge=2; minecraft:slime budget=0.1 charge=1"
+    "pollinated_pillar|the_bumblezone:pollinated_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:pollinated_pillar costs: 4 entries; minecraft:cave_spider budget=0.02 charge=8; minecraft:phantom budget=0.01 charge=2.5; minecraft:slime budget=0.1 charge=1; minecraft:spider budget=0.03 charge=8"
+    "sugar_water_floor|the_bumblezone:sugar_water_floor biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:sugar_water_floor costs: 3 entries; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2; minecraft:slime budget=0.1 charge=1"
+    "crystal_canyon|the_bumblezone:crystal_canyon biome: temperature=1.85 downfall=0.5 sky=16757248 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:crystal_canyon costs: 3 entries; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2; minecraft:slime budget=0.1 charge=1"
+    "floral_meadow|the_bumblezone:floral_meadow biome: temperature=1.85 downfall=0.5 sky=16757248 fog=12638463 water=13429759 water_fog=12351267 foliage=2414649 grass=2883417|the_bumblezone:floral_meadow costs: 4 entries; minecraft:enderman budget=0.02 charge=3; minecraft:phantom budget=0.01 charge=2; minecraft:slime budget=0.1 charge=1; the_bumblezone:rootmin budget=0.1 charge=1"
+    "howling_constructs|the_bumblezone:howling_constructs biome: temperature=1.85 downfall=0.5 sky=16757248 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:howling_constructs costs: 3 entries; minecraft:enderman budget=0.01 charge=3; minecraft:phantom budget=0.06 charge=2; minecraft:slime budget=0.1 charge=1"
+    "bumbling_beepartments|the_bumblezone:bumbling_beepartments biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187|the_bumblezone:bumbling_beepartments costs: 0 entries"
+)
+# The six-biome majority values, used only by the inverted SELFTEST claim.
+MAJORITY_SKY=16759808
+MAJORITY_PALETTE="foliage=7593531 grass=7600187"
 
-[ -n "$CTL" ] && [ -n "$GAME" ] || { echo "missing CTL/GAME: eval \"\$(ports/tools/launcher-game.sh env the_bumblezone)\"" >&2; exit 1; }
+[ -n "$CTL" ] && [ -n "$GAME" ] || { echo "missing CTL/GAME: eval \"\$(ports/tools/hosted workflow env (gh-slice.sh) the_bumblezone)\"" >&2; exit 1; }
 [ -x "$CTL" ] || { echo "missing horizon-ctl: $CTL" >&2; exit 1; }
 [ -x "$GAME" ] || { echo "missing horizon-client: $GAME" >&2; exit 1; }
 [ -d "$RES/assets" ] || { echo "missing prepared resources: $RES" >&2; exit 1; }
@@ -41,11 +97,55 @@ export XDG_CONFIG_HOME=$SCRATCH/config
 export HORIZON_NO_AUDIO=1
 export HORIZON_LAUNCHER_NO_SELF_UPDATE=1
 SOCK=$E2E_TMP/the_bumblezone-e2e-$$.sock
-mkdir -p "$SCRATCH" "$(dirname "$SOCK")" "$XDG_CONFIG_HOME"
+mkdir -p "$SCRATCH" "$(dirname "$SOCK")" "$XDG_CONFIG_HOME" "$SHOT_DIR"
 rm -f "$SOCK"
 cd "$SCRATCH"
 
 ctl() { "$CTL" --socket "$SOCK" "$@"; }
+# <x> <y> <z> <block-substring>: the ctl block read once the client world shows
+# it. ctl block reads the client level (agent block_json -> self.world), which
+# applies a big /place's block updates over several ticks; the server-side
+# `if block` is authoritative immediately, so this bounded wait reconciles the
+# two instead of racing them.
+settled_block() {
+    local x=$1 y=$2 z=$3 want=$4 i state=""
+    for i in $(seq 1 60); do
+        state=$(ctl block "$x" "$y" "$z" 2>&1 | tr -d '\n')
+        if grep -Fq "$want" <<<"$state"; then break; fi
+        ctl wait 5 >/dev/null
+    done
+    echo "$state"
+}
+# <x> <y> <z>: the ctl block read once the client world shows a loaded, non-air
+# block. The surface layer may repaint a run top, so the density legs assert
+# solidity here and the surface leg below reads the materials.
+settled_solid() {
+    local x=$1 y=$2 z=$3 i state=""
+    for i in $(seq 1 60); do
+        state=$(ctl block "$x" "$y" "$z" 2>&1 | tr -d '\n')
+        if grep -Fq '"loaded":true' <<<"$state" && ! grep -Fq '"block":"minecraft:air"' <<<"$state"; then break; fi
+        ctl wait 5 >/dev/null
+    done
+    echo "$state"
+}
+# <x> <z> <block> <max>: the lowest y of <block> in the column, coarse (step 4)
+# then fine (+-3) - the temple/ship scans' pattern as one helper. Prints nothing
+# when the block is absent up to <max>.
+find_block_y() {
+    local x=$1 z=$2 block=$3 max=$4 y fine reply found=""
+    for y in $(seq 0 4 "$max"); do
+        reply=$(ctl command "execute in minecraft:overworld if block $x $y $z $block run say BZ_SCAN_$y" 2>&1 | tr -d '\n')
+        if grep -q "BZ_SCAN_$y" <<<"$reply"; then
+            for fine in $(seq $((y - 3)) $((y + 3))); do
+                [ "$fine" -ge 0 ] || continue
+                reply=$(ctl command "execute in minecraft:overworld if block $x $fine $z $block run say BZ_FINE_$fine" 2>&1 | tr -d '\n')
+                if grep -q "BZ_FINE_$fine" <<<"$reply"; then found=$fine; break; fi
+            done
+            break
+        fi
+    done
+    echo "$found"
+}
 cleanup() {
     rc=$?
     ctl quit >/dev/null 2>&1 || true
@@ -56,9 +156,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-say "launch (headless, creative, seed 20261105)"
+say "launch (offscreen, creative, seed 20261105)"
 if ! "$CTL" --socket "$SOCK" launch \
-    --game "$GAME" --world BumblezoneE2E --seed 20261105 --creative --headless --wait \
+    --game "$GAME" --world BumblezoneE2E --seed 20261105 --creative --offscreen --wait \
     --resources "$RES" --game-dir "$SCRATCH/game" \
     > "$SCRATCH/launch.json" 2> "$SCRATCH/launch.err"; then
     echo "launch reply: $(cat "$SCRATCH/launch.json" 2>/dev/null)" >&2
@@ -92,11 +192,27 @@ if grep -qi "unknown dimension" <<<"$reply"; then
 fi
 ready=0
 for i in $(seq 1 60); do
-    reply=$(ctl command "execute in $DIMENSION if block 8 8 8 minecraft:air run say BZ_LOADED_$i" 2>&1 | tr -d '\n')
+    # y=150 sits inside the solid mass at (8,8) now that the biome term fills
+    # the column, so the probe asks whether the chunk is there by reading the
+    # terrain block the generator writes.
+    reply=$(ctl command "execute in $DIMENSION if block 8 150 8 minecraft:honeycomb_block run say BZ_LOADED_$i" 2>&1 | tr -d '\n')
     if grep -q "BZ_LOADED_$i" <<<"$reply"; then ready=1; break; fi
     ctl wait 5 >/dev/null
 done
-[ "$ready" = 1 ] || fail "the $DIMENSION chunk at 8,8 never loaded"
+if [ "$ready" != 1 ]; then
+    # The log says why a level did not open (a refused stem, a pack file it
+    # left out): print it before failing so the evidence carries the reason.
+    echo "--- game log after the $DIMENSION probe ---"
+    ctl logs --lines 300 2>&1 | tail -200 || true
+    fail "the $DIMENSION chunk at 8,8 never loaded"
+fi
+
+# The terrain probes read columns outside the spawn chunks; an unloaded chunk
+# answers `if block` false with no message, so those chunks are force-loaded
+# first (the same ticket the 8,8 forceload above takes) and given a moment.
+ctl command "execute in $DIMENSION run forceload add 52 40" >/dev/null
+ctl command "execute in $DIMENSION run forceload add 28 -13" >/dev/null
+ctl wait 20 >/dev/null
 
 reply=$(ctl command "execute in $DIMENSION run setblock 8 8 8 minecraft:glass" 2>&1 | tr -d '\n')
 echo "execute in $DIMENSION run setblock: $reply"
@@ -106,10 +222,401 @@ reply=$(ctl command "execute in $DIMENSION if block 8 8 8 minecraft:glass run sa
 echo "read back: $reply"
 if [ "$BLOCK_SELFTEST" = 1 ]; then
     grep -q "BZ_GLASS_OK" <<<"$reply" \
-        && fail "BLOCK_SELFTEST: the glass is present; the inverted assertion expected air"
+        && fail "BLOCK_SELFTEST: the glass is present; the inverted assertion expected air (selftest, must fail)"
     echo "BLOCK_SELFTEST: no glass (unexpected)"
 else
     grep -q "BZ_GLASS_OK" <<<"$reply" || fail "the glass written in $DIMENSION does not read back: $reply"
+fi
+
+say "the biome function and the two noises shape every column (terrain layers)"
+# The terrain layers are the jar's final_density (tools/terrain_contract.json
+# carries the six density functions, the two noises' octave config and the
+# Java biome_function's 5x5 depth table; src/runtime.rs the constants): two
+# solid runs per column - the floor run from the bottom and the ceiling run
+# from the top - moved per column by the two noises and by the biome term.
+# The term is a 5x5 weighted average of biome depths / 60, so it is large where
+# one deep biome dominates (hive_pillar 22 -> +2.57) and near zero only where
+# the window averages out. Pinned by tools/terrain_noise.py --probe (an
+# independent Python sampler), not assumed:
+#   (0,0)   term +2.3091: the whole column is solid.
+#   (14,0)  term +2.2438: the noise-only slab (41/231) becomes a cave 102..119.
+#   (52,40) term -0.3721: the floor drops 40 -> 33 and the ceiling rises 236 -> 240.
+#   (28,-13) term -0.0158: both noise-only boundaries 41/232 are kept.
+#
+# The `execute in` probes read the dimension's server world directly. `ctl block`
+# reads the client world, which streams chunks around the player - so the leg
+# steps into the dimension with a console tp (the path a player takes), reads
+# (`simulation blocks` reads the server world of the player's dimension too),
+# and steps back to the saved position.
+solid_probe=$(ctl command "execute in $DIMENSION if block 0 40 0 minecraft:honeycomb_block run say BZ_MASS_SOLID" 2>&1 | tr -d '\n')
+echo "server probe [0,40,0]: $solid_probe"
+cave_floor_probe=$(ctl command "execute in $DIMENSION unless block 14 101 0 minecraft:air run say BZ_CAVE_FLOOR" 2>&1 | tr -d '\n')
+echo "server probe [14,101,0]: $cave_floor_probe"
+cave_air_probe=$(ctl command "execute in $DIMENSION if block 14 102 0 minecraft:air run say BZ_CAVE_AIR" 2>&1 | tr -d '\n')
+echo "server probe [14,102,0]: $cave_air_probe"
+cave_ceiling_probe=$(ctl command "execute in $DIMENSION if block 14 120 0 minecraft:honeycomb_block run say BZ_CAVE_CEILING" 2>&1 | tr -d '\n')
+echo "server probe [14,120,0]: $cave_ceiling_probe"
+moved_floor_probe=$(ctl command "execute in $DIMENSION unless block 52 33 40 minecraft:air run say BZ_MOVED_FLOOR" 2>&1 | tr -d '\n')
+echo "server probe [52,33,40]: $moved_floor_probe"
+moved_air_probe=$(ctl command "execute in $DIMENSION if block 52 34 40 minecraft:air run say BZ_MOVED_AIR" 2>&1 | tr -d '\n')
+echo "server probe [52,34,40]: $moved_air_probe"
+kept_floor_probe=$(ctl command "execute in $DIMENSION unless block 28 41 -13 minecraft:air run say BZ_KEPT_FLOOR" 2>&1 | tr -d '\n')
+echo "server probe [28,41,-13]: $kept_floor_probe"
+# The ceiling probes are material-agnostic on purpose: the carried
+# beehive_beeswax_boundaries feature now runs during decoration of hive_pillar
+# chunks and writes the level's top six layers (250..255), so y 250 may hold wax
+# (its per-row chance thins 250 and 251) instead of the terrain's honeycomb.
+# What these legs claim is that the ceiling run reaches y 250 and is solid.
+ceiling_top_probe=$(ctl command "execute in $DIMENSION unless block 0 250 0 minecraft:air run say BZ_CEILING_TOP_SOLID" 2>&1 | tr -d '\n')
+echo "server probe [0,250,0]: $ceiling_top_probe"
+before=$(ctl state)
+home_dim=$(jq -r '.dimension' <<<"$before")
+home_pos=$(jq -r '.player.position | join(" ")' <<<"$before")
+enter=$(ctl command "execute as @p at @p in $DIMENSION run tp @s 8 100 8" 2>&1 | tr -d '\n')
+echo "enter $DIMENSION: $enter"
+ctl wait 20 >/dev/null
+solid_server=$(ctl simulation blocks 0 30 0 0 60 0 2>&1 | tr -d '\n')
+echo "solid column [0,30..60,0] (server): $solid_server"
+cave_floor_server=$(ctl simulation blocks 14 95 0 14 105 0 2>&1 | tr -d '\n')
+echo "cave floor column [14,95..105,0] (server): $cave_floor_server"
+cave_ceiling_server=$(ctl simulation blocks 14 115 0 14 125 0 2>&1 | tr -d '\n')
+echo "cave ceiling column [14,115..125,0] (server): $cave_ceiling_server"
+moved_floor_server=$(ctl simulation blocks 52 30 40 52 60 40 2>&1 | tr -d '\n')
+echo "moved floor column [52,30..60,40] (server): $moved_floor_server"
+kept_floor_server=$(ctl simulation blocks 28 30 -13 28 60 -13 2>&1 | tr -d '\n')
+echo "kept floor column [28,30..60,-13] (server): $kept_floor_server"
+ceiling_top_server=$(ctl simulation blocks 0 254 0 0 255 0 2>&1 | tr -d '\n')
+echo "ceiling top [0,254..255,0] (server): $ceiling_top_server"
+solid_state=$(settled_block 0 40 0 '"block":"minecraft:honeycomb_block"')
+cave_floor_state=$(settled_solid 14 101 0)
+cave_air_state=$(ctl block 14 102 0 2>&1 | tr -d '\n')
+cave_ceiling_state=$(settled_block 14 120 0 '"block":"minecraft:honeycomb_block"')
+moved_floor_state=$(settled_solid 52 33 40)
+moved_air_state=$(ctl block 52 34 40 2>&1 | tr -d '\n')
+ceiling_state=$(settled_solid 0 250 0)
+echo "solid [0,40,0] (client): $solid_state"
+echo "cave floor [14,101,0] (client): $cave_floor_state"
+echo "cave air [14,102,0] (client): $cave_air_state"
+echo "cave ceiling [14,120,0] (client): $cave_ceiling_state"
+echo "moved floor [52,33,40] (client): $moved_floor_state"
+echo "moved air [52,34,40] (client): $moved_air_state"
+echo "ceiling [0,250,0] (client): $ceiling_state"
+ctl screenshot "$SHOT_DIR/floor-baseline.png" || fail "ctl screenshot failed (floor baseline)"
+ctl command "execute in $DIMENSION run say BZ_BIOME_FUNCTION (0,0) solid (14,0) cave 102..119" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/floor-chat.png" || fail "ctl screenshot failed (floor frame)"
+[ -s "$SHOT_DIR/floor-chat.png" ] || fail "the floor frame was not written"
+cmp -s "$SHOT_DIR/floor-baseline.png" "$SHOT_DIR/floor-chat.png" \
+    && fail "the floor frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/floor-chat.png $(sha256sum "$SHOT_DIR/floor-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/floor-chat.png") B"
+ctl screenshot "$SHOT_DIR/ceiling-baseline.png" || fail "ctl screenshot failed (ceiling baseline)"
+ctl command "execute in $DIMENSION run say BZ_BIOME_MOVED 52,40 floor 33 noise-only 40 kept 28,-13 floor 41" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/ceiling-chat.png" || fail "ctl screenshot failed (ceiling frame)"
+[ -s "$SHOT_DIR/ceiling-chat.png" ] || fail "the ceiling frame was not written"
+cmp -s "$SHOT_DIR/ceiling-baseline.png" "$SHOT_DIR/ceiling-chat.png" \
+    && fail "the ceiling frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/ceiling-chat.png $(sha256sum "$SHOT_DIR/ceiling-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/ceiling-chat.png") B"
+leave=$(ctl command "execute as @p at @p in $home_dim run tp @s $home_pos" 2>&1 | tr -d '\n')
+echo "leave to $home_dim: $leave"
+ctl wait 20 >/dev/null
+# The number of solid blocks a `simulation blocks` reply holds. The surface
+# layer repaints run tops, so the runs are counted by total, not by one material.
+solid_count() { jq -r '[.counts[]] | add // 0' <<<"$1"; }
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'BZ_MASS_SOLID' <<<"$solid_probe" \
+        || fail "the server does not read the solid column at [0,40,0]: $solid_probe"
+    grep -q 'BZ_CAVE_FLOOR' <<<"$cave_floor_probe" \
+        || fail "the server does not read the cave floor at [14,101,0]: $cave_floor_probe"
+    grep -q 'BZ_CAVE_AIR' <<<"$cave_air_probe" \
+        || fail "the server does not read the cave air at [14,102,0]: $cave_air_probe"
+    grep -q 'BZ_CAVE_CEILING' <<<"$cave_ceiling_probe" \
+        || fail "the server does not read the cave ceiling at [14,120,0]: $cave_ceiling_probe"
+    grep -q 'BZ_MOVED_FLOOR' <<<"$moved_floor_probe" \
+        || fail "the server does not read the moved floor at [52,33,40]: $moved_floor_probe"
+    grep -q 'BZ_MOVED_AIR' <<<"$moved_air_probe" \
+        || fail "the server does not read air above the moved floor at [52,34,40]: $moved_air_probe"
+    grep -q 'BZ_KEPT_FLOOR' <<<"$kept_floor_probe" \
+        || fail "the server does not read the kept floor at [28,41,-13]: $kept_floor_probe"
+    grep -q 'BZ_CEILING_TOP_SOLID' <<<"$ceiling_top_probe" \
+        || fail "the server does not read the ceiling block at [0,250,0]: $ceiling_top_probe"
+    [ "$(solid_count "$solid_server")" -eq 31 ] \
+        || fail "the positive biome term did not fill [0,30..60,0]: $solid_server"
+    [ "$(jq -r '[.blocks[][1]] | max' <<<"$cave_floor_server")" = 101 ] \
+        || fail "the biome term did not pin the cave floor top at 101 in [14,*,0]: $cave_floor_server"
+    [ "$(solid_count "$cave_floor_server")" -eq 7 ] \
+        || fail "the cave floor run is not 95..101: $cave_floor_server"
+    [ "$(jq -r '[.blocks[][1]] | min' <<<"$cave_ceiling_server")" = 120 ] \
+        || fail "the biome term did not pin the cave ceiling bottom at 120 in [14,*,0]: $cave_ceiling_server"
+    [ "$(solid_count "$cave_ceiling_server")" -eq 6 ] \
+        || fail "the cave ceiling run is not 120..125: $cave_ceiling_server"
+    [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 33 ] \
+        || fail "the negative biome term did not drop the floor top to 33 in [52,*,40]: $moved_floor_server"
+    [ "$(solid_count "$moved_floor_server")" -eq 4 ] \
+        || fail "the moved floor run is not 30..33: $moved_floor_server"
+    [ "$(jq -r '[.blocks[][1]] | max' <<<"$kept_floor_server")" = 41 ] \
+        || fail "the small term moved the kept column [28,*,-13] off the noise-only 41: $kept_floor_server"
+    [ "$(solid_count "$kept_floor_server")" -eq 12 ] \
+        || fail "the kept floor run is not 30..41: $kept_floor_server"
+    [ "$(solid_count "$ceiling_top_server")" -eq 2 ] \
+        || fail "the ceiling layer did not reach the top y 255: $ceiling_top_server"
+    grep -Fq '"block":"minecraft:honeycomb_block"' <<<"$solid_state" \
+        || fail "ctl block [0,40,0] did not read the mass block: $solid_state"
+    grep -Fq '"block":"minecraft:air"' <<<"$cave_floor_state" \
+        && fail "ctl block [14,101,0] read air at the cave floor: $cave_floor_state"
+    grep -Fq '"loaded":true' <<<"$cave_floor_state" \
+        || fail "ctl block [14,101,0] did not load: $cave_floor_state"
+    grep -Fq '"block":"minecraft:air"' <<<"$cave_air_state" \
+        || fail "ctl block [14,102,0] did not read cave air: $cave_air_state"
+    grep -Fq '"block":"minecraft:honeycomb_block"' <<<"$cave_ceiling_state" \
+        || fail "ctl block [14,120,0] did not read the cave ceiling: $cave_ceiling_state"
+    grep -Fq '"block":"minecraft:air"' <<<"$moved_floor_state" \
+        && fail "ctl block [52,33,40] read air at the moved floor: $moved_floor_state"
+    grep -Fq '"loaded":true' <<<"$moved_floor_state" \
+        || fail "ctl block [52,33,40] did not load: $moved_floor_state"
+    grep -Fq '"block":"minecraft:air"' <<<"$moved_air_state" \
+        || fail "ctl block [52,34,40] did not read air above the moved floor: $moved_air_state"
+    grep -Fq '"loaded":true' <<<"$ceiling_state" \
+        || fail "ctl block [0,250,0] did not load the ceiling block: $ceiling_state"
+    grep -Fq '"block":"minecraft:air"' <<<"$ceiling_state" \
+        && fail "ctl block [0,250,0] read air at the ceiling: $ceiling_state"
+fi
+
+say "the jar's surface rule paints the terrain (surface layer)"
+# The package carries the jar's surface_rule as the 26.3 material rule
+# `the_bumblezone:bz_surface_rule` (tools/surface_contract.py reads the values)
+# and bz_noise_settings names it, so VanillaStages.surface runs the vanilla
+# surface stage over this terrain. The materials depend on the biome cell and
+# the surface-depth noise, so these legs read the rule's families:
+#  - [28,41,-13], the kept floor column (top 41), is in the hive group
+#    (pollinated_pillar at y 41): its top is a porous honeycomb block;
+#  - the band reaches at most 1 + surface depth (5) + secondary (4) blocks, so
+#    ten below the top, [28,31,-13], is the untouched plain fill;
+#  - [64,45,76] is a crystal_canyon column (top 45): its top is carvable wax.
+ctl command "execute in $DIMENSION run forceload add 64 76" >/dev/null
+ctl wait 10 >/dev/null
+surface_block() { # <x> <y> <z>: the first the_bumblezone surface block there, or none
+    local x=$1 y=$2 z=$3 bid reply
+    for bid in porous_honeycomb_block filled_porous_honeycomb_block carvable_wax beehive_beeswax; do
+        reply=$(ctl command "execute in $DIMENSION if block $x $y $z the_bumblezone:$bid run say BZ_SURFACE_$bid" 2>&1 | tr -d '\n')
+        if grep -q "BZ_SURFACE_$bid" <<<"$reply"; then echo "$bid"; return 0; fi
+    done
+    echo "none"
+}
+surf_top=$(surface_block 28 41 -13)
+surf_two_below=$(surface_block 28 39 -13)
+surf_deep=$(surface_block 28 31 -13)
+surf_cc_top=$(surface_block 64 45 76)
+surf_cc_deep=$(surface_block 64 35 76)
+deep_honey=$(ctl command "execute in $DIMENSION if block 28 31 -13 minecraft:honeycomb_block run say BZ_DEEP_HONEY" 2>&1 | tr -d '\n')
+cc_deep_honey=$(ctl command "execute in $DIMENSION if block 64 35 76 minecraft:honeycomb_block run say BZ_CC_DEEP_HONEY" 2>&1 | tr -d '\n')
+echo "surface top [28,41,-13]: $surf_top; two below [28,39,-13]: $surf_two_below (diagnostic); ten below [28,31,-13]: $surf_deep honeycomb=$([ -n "$deep_honey" ] && echo yes || echo no)"
+echo "surface top [64,45,76] crystal_canyon: $surf_cc_top; ten below [64,35,76]: $surf_cc_deep honeycomb=$([ -n "$cc_deep_honey" ] && echo yes || echo no)"
+
+# The rule's remaining biome branches. The columns are derived independently
+# from the carried rule and the terrain sampler (tools/terrain_noise.py, a
+# second plain-Python implementation of the density and the seven-layer biome
+# source, plus the rule's own evaluator): at seed 20261105 (-144,-20) has floor
+# top 44 and its biome cell is floral_meadow at y 41..46, so the rule's floral
+# branch paints grass_block on the top and dirt below it; (-320,-200) has
+# ceiling bottom 231 with bumbling_beepartments at y 229..233, so the ceiling
+# run's bottom block is filled porous honeycomb. The bounded waits cover a
+# freshly force-loaded chunk's generation.
+ctl command "execute in $DIMENSION run forceload add -144 -20" >/dev/null
+ctl command "execute in $DIMENSION run forceload add -320 -200" >/dev/null
+ctl wait 20 >/dev/null
+probe_until() { # <x> <y> <z> <block> <marker>: bounded wait for a server-side block
+    local i reply=""
+    for i in $(seq 1 30); do
+        reply=$(ctl command "execute in $DIMENSION if block $1 $2 $3 $4 run say $5" 2>&1 | tr -d '\n')
+        if grep -q "$5" <<<"$reply"; then break; fi
+        ctl wait 5 >/dev/null
+    done
+    echo "$reply"
+}
+floral_top=$(probe_until -144 44 -20 'minecraft:grass_block[snowy=false]' BZ_FLORAL_TOP)
+floral_dirt=$(probe_until -144 42 -20 minecraft:dirt BZ_FLORAL_DIRT)
+bumble_ceil=$(probe_until -320 231 -200 the_bumblezone:filled_porous_honeycomb_block BZ_BUMBLE_CEIL)
+floral_air=$(ctl command "execute in $DIMENSION if block -144 45 -20 minecraft:air run say BZ_FLORAL_AIR" 2>&1 | tr -d '\n')
+bumble_air=$(ctl command "execute in $DIMENSION if block -320 230 -200 minecraft:air run say BZ_BUMBLE_AIR" 2>&1 | tr -d '\n')
+echo "surface floral top [(-144,44,-20)]: $floral_top; top-2: $floral_dirt; above: $floral_air"
+echo "surface bumbling ceiling bottom [(-320,231,-200)]: $bumble_ceil; below: $bumble_air"
+
+# The last two unread materials. Columns derived independently by
+# `tools/terrain_noise.py --surface` (a second plain-Python implementation of
+# the density, the seven-layer biome source, the block-to-quart biome zoom, the
+# two vanilla surface noises and the rule's own evaluator - the same tool that
+# re-derives the columns above):
+#  - (-256,46): floor top 43, the zoomed biome at y 43 is bumbling_beepartments,
+#    surface depth 2, secondary -0.226: the bumbling floor branch's stone_depth
+#    (secondary 4) holds (1 <= 1 + 2 + 1), so the top is beehive_beeswax and
+#    never the honeycomb fallback;
+#  - (-484,300): floor top 94, the zoomed biome is hive_wall, surface depth 0,
+#    secondary -0.282: the hive branch's first condition (not y_above 40 with
+#    the depth multiplier) is false at depth 0, so the porous condition paints
+#    porous_honeycomb_block - not the filled variant;
+#  - (-484,300) ceiling face: ceiling bottom 112, the zoomed biome at y 112 is
+#    hive_pillar, surface depth 0, secondary -0.282. The hive porous condition
+#    is a *floor-type* stone_depth (surface_type floor), so it reads the
+#    worker's stone_above counter - and on a ceiling face that counter is the
+#    whole solid run above the face (144 blocks here: 112..255), never 0 -
+#    while stone_below is 1. 144 <= 1 + 0 + 0 is false, so the face is the
+#    plain honeycomb fallback, not the porous variant. Measured in game by
+#    run 51231971294: the face answered minecraft:honeycomb_block and neither
+#    porous nor filled; that run's assertion wrongly demanded porous and is
+#    what this slice corrects.
+ctl command "execute in $DIMENSION run forceload add -256 46" >/dev/null
+ctl command "execute in $DIMENSION run forceload add -484 300" >/dev/null
+ctl wait 20 >/dev/null
+wax_floor=$(probe_until -256 43 46 the_bumblezone:beehive_beeswax BZ_BEESWAX_FLOOR)
+wax_plain=$(ctl command "execute in $DIMENSION if block -256 43 46 minecraft:honeycomb_block run say BZ_BEESWAX_PLAIN" 2>&1 | tr -d '\n')
+porous_top=$(probe_until -484 94 300 the_bumblezone:porous_honeycomb_block BZ_POROUS_DEPTH0)
+porous_filled=$(ctl command "execute in $DIMENSION if block -484 94 300 the_bumblezone:filled_porous_honeycomb_block run say BZ_POROUS_FILLED" 2>&1 | tr -d '\n')
+porous_plain=$(ctl command "execute in $DIMENSION if block -484 94 300 minecraft:honeycomb_block run say BZ_POROUS_PLAIN" 2>&1 | tr -d '\n')
+echo "surface bumbling floor top [(-256,43,46)]: $wax_floor; honeycomb: $wax_plain"
+echo "surface hive depth-0 top [(-484,94,300)]: $porous_top; filled: $porous_filled; honeycomb: $porous_plain"
+porous_ceil=$(ctl command "execute in $DIMENSION if block -484 112 300 the_bumblezone:porous_honeycomb_block run say BZ_POROUS_CEIL" 2>&1 | tr -d '\n')
+porous_ceil_filled=$(ctl command "execute in $DIMENSION if block -484 112 300 the_bumblezone:filled_porous_honeycomb_block run say BZ_POROUS_CEIL_FILLED" 2>&1 | tr -d '\n')
+porous_ceil_plain=$(probe_until -484 112 300 minecraft:honeycomb_block BZ_POROUS_CEIL_PLAIN)
+echo "surface hive depth-0 ceiling bottom [(-484,112,300)]: $porous_ceil; filled: $porous_ceil_filled; honeycomb: $porous_ceil_plain"
+# The carried surface blocks are real registry entries: place them (including
+# carvable_wax's wavy state, the one the rule names) and read them back; an
+# unknown id is refused.
+ctl command "execute in $DIMENSION run setblock 8 60 8 the_bumblezone:porous_honeycomb_block" >/dev/null
+ctl command "execute in $DIMENSION run setblock 8 61 8 the_bumblezone:carvable_wax[carving=wavy]" >/dev/null
+ctl wait 4 >/dev/null
+placed_porous=$(ctl command "execute in $DIMENSION if block 8 60 8 the_bumblezone:porous_honeycomb_block run say BZ_PLACED_POROUS" 2>&1 | tr -d '\n')
+placed_wavy=$(ctl command "execute in $DIMENSION if block 8 61 8 the_bumblezone:carvable_wax[carving=wavy] run say BZ_PLACED_WAVY" 2>&1 | tr -d '\n')
+unknown_block=$(ctl command "execute in $DIMENSION run setblock 8 62 8 the_bumblezone:no_such_block" 2>&1 | tr -d '\n')
+echo "placed porous: $placed_porous"
+echo "placed carvable_wax[carving=wavy]: $placed_wavy"
+echo "unknown block: $unknown_block"
+# Client reads (ctl block reads the client level): step in, read, step out.
+surface_enter=$(ctl command "execute as @p at @p in $DIMENSION run tp @s 8 100 8" 2>&1 | tr -d '\n')
+echo "enter $DIMENSION (surface): $surface_enter"
+ctl wait 20 >/dev/null
+surf_client=$(settled_block 28 41 -13 '"block":"the_bumblezone:')
+deep_client=$(ctl block 28 31 -13 2>&1 | tr -d '\n')
+echo "surface [28,41,-13] (client): $surf_client"
+echo "ten below [28,31,-13] (client): $deep_client"
+ctl command "execute as @p at @p in $DIMENSION run tp @s 64 100 76" >/dev/null
+ctl wait 20 >/dev/null
+cc_client=$(settled_block 64 45 76 '"block":"the_bumblezone:carvable_wax"')
+echo "surface [64,45,76] (client): $cc_client"
+ctl screenshot "$SHOT_DIR/surface-baseline.png" || fail "ctl screenshot failed (surface baseline)"
+ctl command "execute in $DIMENSION run say BZ_SURFACE hive top $surf_top band-end $surf_deep crystal top $surf_cc_top" >/dev/null
+# The remaining branches' frame line: the words come from the probes above,
+# so the frame shows asserted content, not an echo of the expectation.
+floral_top_word=$(grep -q BZ_FLORAL_TOP <<<"$floral_top" && echo grass_block || echo not-grass)
+floral_dirt_word=$(grep -q BZ_FLORAL_DIRT <<<"$floral_dirt" && echo dirt || echo not-dirt)
+bumble_ceil_word=$(grep -q BZ_BUMBLE_CEIL <<<"$bumble_ceil" && echo filled_porous || echo not-filled)
+bumble_floor_word=$(grep -q BZ_BEESWAX_FLOOR <<<"$wax_floor" && echo beeswax || echo not-beeswax)
+porous_word=$(grep -q BZ_POROUS_DEPTH0 <<<"$porous_top" && echo porous || echo not-porous)
+porous_ceil_word=$(grep -q BZ_POROUS_CEIL_PLAIN <<<"$porous_ceil_plain" && echo plain || echo not-plain)
+ctl command "execute in $DIMENSION run say BZ_SURFACE_BRANCHES floral top $floral_top_word top-2 $floral_dirt_word bumble ceiling $bumble_ceil_word bumble floor $bumble_floor_word hive depth0 $porous_word hive ceil0 $porous_ceil_word" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/surface-chat.png" || fail "ctl screenshot failed (surface frame)"
+[ -s "$SHOT_DIR/surface-chat.png" ] || fail "the surface frame was not written"
+cmp -s "$SHOT_DIR/surface-baseline.png" "$SHOT_DIR/surface-chat.png" \
+    && fail "the surface frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/surface-chat.png $(sha256sum "$SHOT_DIR/surface-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/surface-chat.png") B"
+surface_leave=$(ctl command "execute as @p at @p in $home_dim run tp @s $home_pos" 2>&1 | tr -d '\n')
+echo "leave to $home_dim (surface): $surface_leave"
+ctl wait 20 >/dev/null
+if [ "$SELFTEST" != 1 ]; then
+    case "$surf_top" in
+        porous_honeycomb_block|filled_porous_honeycomb_block) ;;
+        *) fail "the hive column [28,41,-13] top is not a porous honeycomb block: $surf_top" ;;
+    esac
+    [ -n "$deep_honey" ] \
+        || fail "ten blocks below the top [28,31,-13] was repainted beyond the band: $surf_deep"
+    [ "$surf_cc_top" = carvable_wax ] \
+        || fail "the crystal_canyon column [64,45,76] top is not carvable_wax: $surf_cc_top"
+    [ -n "$cc_deep_honey" ] \
+        || fail "ten blocks below the crystal column [64,35,76] was repainted: $surf_cc_deep"
+    grep -q BZ_FLORAL_TOP <<<"$floral_top" \
+        || fail "the floral_meadow column [(-144,44,-20)] top is not grass_block[snowy=false]: $floral_top"
+    grep -q BZ_FLORAL_DIRT <<<"$floral_dirt" \
+        || fail "the floral_meadow column [(-144,42,-20)] top-2 is not dirt: $floral_dirt"
+    grep -q BZ_FLORAL_AIR <<<"$floral_air" \
+        || fail "the floral_meadow floor top has no air above it: $floral_air"
+    grep -q BZ_BUMBLE_CEIL <<<"$bumble_ceil" \
+        || fail "the bumbling_beepartments ceiling bottom [(-320,231,-200)] is not filled porous honeycomb: $bumble_ceil"
+    grep -q BZ_BUMBLE_AIR <<<"$bumble_air" \
+        || fail "the bumbling_beepartments ceiling bottom has no cave below it: $bumble_air"
+    grep -q BZ_BEESWAX_FLOOR <<<"$wax_floor" \
+        || fail "the bumbling_beepartments floor top [(-256,43,46)] is not beehive_beeswax: $wax_floor"
+    if grep -q BZ_BEESWAX_PLAIN <<<"$wax_plain"; then
+        fail "the bumbling_beepartments floor top is plain honeycomb as well: $wax_plain"
+    fi
+    grep -q BZ_POROUS_DEPTH0 <<<"$porous_top" \
+        || fail "the depth-0 hive column top [(-484,94,300)] is not porous_honeycomb_block: $porous_top"
+    if grep -q BZ_POROUS_FILLED <<<"$porous_filled"; then
+        fail "the depth-0 hive column top is the filled variant: $porous_filled"
+    fi
+    if grep -q BZ_POROUS_PLAIN <<<"$porous_plain"; then
+        fail "the depth-0 hive column top is plain honeycomb: $porous_plain"
+    fi
+    grep -q BZ_POROUS_CEIL_PLAIN <<<"$porous_ceil_plain" \
+        || fail "the depth-0 hive column ceiling face [(-484,112,300)] is not plain honeycomb: $porous_ceil_plain"
+    if grep -q BZ_POROUS_CEIL <<<"$porous_ceil"; then
+        fail "the depth-0 hive ceiling face is porous, not the fallback: $porous_ceil"
+    fi
+    if grep -q BZ_POROUS_CEIL_FILLED <<<"$porous_ceil_filled"; then
+        fail "the depth-0 hive ceiling face is the filled variant: $porous_ceil_filled"
+    fi
+    grep -Fq '"block":"the_bumblezone:' <<<"$surf_client" \
+        || fail "ctl block did not read a surface material at [28,41,-13]: $surf_client"
+    grep -Fq '"block":"the_bumblezone:carvable_wax"' <<<"$cc_client" \
+        || fail "ctl block did not read carvable_wax at [64,45,76]: $cc_client"
+    grep -q BZ_PLACED_POROUS <<<"$placed_porous" \
+        || fail "the placed porous_honeycomb_block did not read back: $placed_porous"
+    grep -q BZ_PLACED_WAVY <<<"$placed_wavy" \
+        || fail "the placed carvable_wax[carving=wavy] did not read back: $placed_wavy"
+    if grep -q 'Changed the block' <<<"$unknown_block"; then
+        fail "an unknown block id was accepted: $unknown_block"
+    fi
+fi
+if [ "$SELFTEST" = 1 ]; then
+    # Inverted claim: the surface leaves the top plain honeycomb everywhere.
+    # It is false for this package (the hive top is a porous honeycomb block).
+    if [ "$surf_top" = none ]; then
+        fail "SELFTEST: the surface left the top plain honeycomb (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the surface painted the top block, not plain honeycomb"
+    # The remaining branches' inverted claims: the floral top is plain
+    # honeycomb (not grass) and the bumbling ceiling bottom is plain honeycomb
+    # (not filled porous). Both are false for this package.
+    if ! grep -q BZ_FLORAL_TOP <<<"$floral_top"; then
+        fail "SELFTEST: the floral_meadow top was plain honeycomb (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the floral_meadow top painted grass_block, not plain honeycomb"
+    if ! grep -q BZ_FLORAL_DIRT <<<"$floral_dirt"; then
+        fail "SELFTEST: the floral_meadow top-2 was not dirt (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the floral_meadow top-2 was dirt, not honeycomb"
+    if ! grep -q BZ_BUMBLE_CEIL <<<"$bumble_ceil"; then
+        fail "SELFTEST: the bumbling_beepartments ceiling bottom was plain honeycomb (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the bumbling_beepartments ceiling bottom was filled porous honeycomb, not plain"
+    # The last two materials' inverted claims: the bumbling floor top is plain
+    # honeycomb (not beeswax) and the depth-0 hive top is the filled variant
+    # (not porous). Both are false for this package.
+    if ! grep -q BZ_BEESWAX_FLOOR <<<"$wax_floor"; then
+        fail "SELFTEST: the bumbling floor top was plain honeycomb (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the bumbling floor top was beehive_beeswax, not plain honeycomb"
+    if ! grep -q BZ_POROUS_DEPTH0 <<<"$porous_top"; then
+        fail "SELFTEST: the depth-0 hive top was the filled variant (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the depth-0 hive top was porous, not the filled variant"
+    # The ceiling face's inverted claim: it is porous (not the fallback). It is
+    # false for this package (the face is plain honeycomb), so the real value
+    # must be present.
+    if ! grep -q BZ_POROUS_CEIL_PLAIN <<<"$porous_ceil_plain"; then
+        fail "SELFTEST: the depth-0 hive ceiling face was porous (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the depth-0 hive ceiling face was plain honeycomb, not porous"
 fi
 
 say "the readout prints all three registered ids"
@@ -133,25 +640,12 @@ for i in $(seq 1 40); do
     ctl wait 2 >/dev/null
 done
 echo "biome readout: $biome_lines"
-if [ "$SELFTEST" = 1 ]; then
-    # Inverted: the old/four-stand-in source answered minecraft:plains here.
-    grep -q 'biome minecraft:plains' <<<"$biome_lines" \
-        || fail "SELFTEST: the probed cell named a mod biome, not minecraft:plains: $biome_lines"
-    echo "SELFTEST: minecraft:plains present (unexpected)"
-else
+if [ "$SELFTEST" != 1 ]; then
     grep -q 'biome the_bumblezone:' <<<"$biome_lines" \
         || fail "the probed cell did not name a mod biome: $biome_lines"
     if grep -q 'biome minecraft:' <<<"$biome_lines"; then
         fail "the probed cell named a vanilla stand-in: $biome_lines"
     fi
-fi
-
-if [ "$SELFTEST" = 1 ]; then
-    # Inverted: the package's own ids must NOT be printed. They are, so this leg fails.
-    grep -q "the_bumblezone:no_such_dimension" <<<"$lines" \
-        || fail "SELFTEST: the readout named the real ids instead of the fake one: $lines"
-    echo "SELFTEST: fake id present (unexpected)"
-else
     grep -q "$DIMENSION" <<<"$lines" || fail "the readout did not name the dimension: $lines"
     grep -q "$GENERATOR" <<<"$lines" || fail "the readout did not name the generator: $lines"
     grep -q "$BIOME_SOURCE" <<<"$lines" || fail "the readout did not name the biome source: $lines"
@@ -163,4 +657,1035 @@ reply=$(ctl command "execute in the_bumblezone:no_such_dimension run setblock 8 
 echo "unknown dimension: $reply"
 grep -qi "unknown dimension" <<<"$reply" || fail "an unknown dimension id was accepted: $reply"
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, and the probed cell names a mod biome"
+say "the spawner readout prints the parsed category weights"
+ctl chat "$SPAWN_PROBE" >/dev/null
+spawn_lines=""
+for i in $(seq 1 40); do
+    spawn_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'hive_pillar spawns:' <<<"$spawn_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "probe $SPAWN_PROBE"
+echo "reply: $spawn_lines"
+grep -q 'the_bumblezone:hive_pillar spawns:' <<<"$spawn_lines" \
+    || fail "the reply did not name the probed biome: $spawn_lines"
+grep -q "creature weight=80" <<<"$spawn_lines" \
+    || fail "creature weight 80 missing from the readout: $spawn_lines"
+grep -q "monster weight=26" <<<"$spawn_lines" \
+    || fail "monster weight 26 missing from the readout: $spawn_lines"
+
+say "the feature readout prints the jar's step contract"
+ctl chat "$FEATURE_PROBE" >/dev/null
+feature_lines=""
+for i in $(seq 1 40); do
+    feature_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'hive_pillar features:' <<<"$feature_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "probe $FEATURE_PROBE"
+echo "reply: $feature_lines"
+grep -q 'the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; carvers 0; 17 placed ids -> 14 types (1 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0)' <<<"$feature_lines" \
+    || fail "the feature readout did not print the jar's hive_pillar counts: $feature_lines"
+
+say "the biome readout prints the climate, effects and spawn-cost contract"
+ctl chat "$BIOME_PROBE" >/dev/null
+biome_attr_lines=""
+for i in $(seq 1 40); do
+    biome_attr_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'hive_pillar biome:' <<<"$biome_attr_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "probe $BIOME_PROBE"
+echo "reply: $biome_attr_lines"
+grep -Fq "$BIOME_EXPECTED" <<<"$biome_attr_lines" \
+    || fail "the biome readout did not print the jar's climate line: $biome_attr_lines"
+grep -Fq "$COSTS_EXPECTED" <<<"$biome_attr_lines" \
+    || fail "the biome readout did not print the jar's spawn costs: $biome_attr_lines"
+
+say "every carried biome prints its own palette and cost overlay"
+probe_biome() { # <probe> <marker>: send the probe, keep the last chat window
+    ctl chat "$1" >/dev/null
+    PROBE_LINES=""
+    for i in $(seq 1 40); do
+        PROBE_LINES=$(ctl messages 10 | jq -r '.chat[]?')
+        if grep -q "$2" <<<"$PROBE_LINES"; then break; fi
+        ctl wait 2 >/dev/null
+    done
+}
+CC_LINES=""
+FM_LINES=""
+for row in "${BIOME_CASES[@]}"; do
+    IFS='|' read -r bname bwant cwant <<<"$row"
+    probe_biome "/the_bumblezone biome the_bumblezone:$bname" "$bname biome:"
+    echo "probe the_bumblezone:$bname"
+    echo "reply: $PROBE_LINES"
+    grep -Fq "$bwant" <<<"$PROBE_LINES" \
+        || fail "the_bumblezone:$bname did not print the jar's climate/effects contract: $PROBE_LINES"
+    grep -Fq "$cwant" <<<"$PROBE_LINES" \
+        || fail "the_bumblezone:$bname did not print the jar's spawn-cost overlay: $PROBE_LINES"
+    case "$bname" in
+        crystal_canyon) CC_LINES=$PROBE_LINES ;;
+        floral_meadow) FM_LINES=$PROBE_LINES ;;
+    esac
+done
+
+say "differential: an unknown biome is refused by both readouts"
+ctl chat "/the_bumblezone spawners the_bumblezone:no_such_biome" >/dev/null
+unknown=""
+for i in $(seq 1 20); do
+    unknown=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_biome spawns: unknown biome' <<<"$unknown"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-biome reply: $unknown"
+grep -q 'no_such_biome spawns: unknown biome' <<<"$unknown" \
+    || fail "an unknown biome was not refused by the spawner readout: $unknown"
+ctl chat "/the_bumblezone features the_bumblezone:no_such_biome" >/dev/null
+unknown_features=""
+for i in $(seq 1 20); do
+    unknown_features=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_biome features: unknown biome' <<<"$unknown_features"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-biome feature reply: $unknown_features"
+grep -q 'no_such_biome features: unknown biome' <<<"$unknown_features" \
+    || fail "an unknown biome was not refused by the feature readout: $unknown_features"
+ctl chat "/the_bumblezone biome the_bumblezone:no_such_biome" >/dev/null
+unknown_attrs=""
+for i in $(seq 1 20); do
+    unknown_attrs=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_biome biome: unknown biome' <<<"$unknown_attrs"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-biome attribute reply: $unknown_attrs"
+grep -q 'no_such_biome biome: unknown biome' <<<"$unknown_attrs" \
+    || fail "an unknown biome was not refused by the biome readout: $unknown_attrs"
+
+say "the decoded biome view prints the game's own values"
+# The same numbers as the contract above, but read from the level's decoded
+# biome table through LevelRef::biome_properties/biome_effects: this proves the
+# 26.3 decoder itself holds the authored JSON's climate and effect colours
+# (the compiled contract proves only what the port believes it wrote).
+DECODED_CASES=(
+    "floral_meadow|the_bumblezone:floral_meadow decoded: temperature=1.85 downfall=0.5 sky=16757248 fog=12638463 water=13429759 water_fog=12351267 precipitation=false frozen=false"
+    "hive_pillar|the_bumblezone:hive_pillar decoded: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 precipitation=false frozen=false"
+)
+DECODED_LINES=""
+for row in "${DECODED_CASES[@]}"; do
+    IFS='|' read -r bname bwant <<<"$row"
+    probe_biome "/the_bumblezone biome-decoded the_bumblezone:$bname" "$bname decoded:"
+    echo "probe the_bumblezone:$bname decoded"
+    echo "reply: $PROBE_LINES"
+    grep -Fq "$bwant" <<<"$PROBE_LINES" \
+        || fail "the_bumblezone:$bname decoded view did not print the game's values: $PROBE_LINES"
+    DECODED_LINES+="$PROBE_LINES"$'\n'
+done
+
+say "differential: an unknown biome is refused by the decoded readout"
+ctl chat "/the_bumblezone biome-decoded the_bumblezone:no_such_biome" >/dev/null
+unknown_decoded=""
+for i in $(seq 1 20); do
+    unknown_decoded=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_biome decoded: unknown biome' <<<"$unknown_decoded"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-biome decoded reply: $unknown_decoded"
+grep -q 'no_such_biome decoded: unknown biome' <<<"$unknown_decoded" \
+    || fail "an unknown biome was not refused by the decoded readout: $unknown_decoded"
+
+say "the decoded spawner table prints the game's own spawner view"
+# The same numbers as /the_bumblezone spawners, but read from the level's
+# decoded biome table through LevelRef::biome_spawners: this proves the 26.3
+# decoder holds the authored natural_mob_spawns (the compiled contract proves
+# only what the port believes it wrote).
+ctl chat "$SD_PROBE" >/dev/null
+SD_LINES=""
+for i in $(seq 1 40); do
+    SD_LINES=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'hive_pillar spawns decoded:' <<<"$SD_LINES"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "probe $SD_PROBE"
+echo "reply: $SD_LINES"
+grep -Fq "$SD_EXPECTED" <<<"$SD_LINES" \
+    || fail "the decoded spawner table did not print the game's hive_pillar spawners: $SD_LINES"
+
+say "differential: an unknown biome is refused by the decoded spawner readout"
+ctl chat "/the_bumblezone spawners-decoded the_bumblezone:no_such_biome" >/dev/null
+unknown_spawners=""
+for i in $(seq 1 20); do
+    unknown_spawners=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_biome spawns decoded: unknown biome' <<<"$unknown_spawners"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-biome decoded spawner reply: $unknown_spawners"
+grep -q 'no_such_biome spawns decoded: unknown biome' <<<"$unknown_spawners" \
+    || fail "an unknown biome was not refused by the decoded spawner readout: $unknown_spawners"
+
+say "the biome-tag readout answers the game's tag tables"
+# The eight tag files are carried in the package, but the answer comes from the
+# level's tag tables through LevelRef::biome_in_tag, not from this port's
+# compiled contract: a member is true, a non-member false, an unknown biome and
+# an undefined tag are refused/empty as the game does.
+ctl screenshot "$SHOT_DIR/tag-baseline.png" || fail "ctl screenshot failed (baseline)"
+[ -s "$SHOT_DIR/tag-baseline.png" ] || fail "the baseline frame was not written"
+probe_biome "$TAG_PROBE" "hive_pillar in #the_bumblezone:the_bumblezone: true"
+echo "probe $TAG_PROBE"
+echo "reply: $PROBE_LINES"
+TAG_LINES=$PROBE_LINES
+grep -Fq "the_bumblezone:hive_pillar in #the_bumblezone:the_bumblezone: true" <<<"$PROBE_LINES" \
+    || fail "the biome-tag readout did not answer the main tag true: $PROBE_LINES"
+probe_biome "$TAG_FALSE_PROBE" "bumbling_beepartments in #the_bumblezone:pillars:"
+echo "probe $TAG_FALSE_PROBE"
+echo "reply: $PROBE_LINES"
+grep -Fq "the_bumblezone:bumbling_beepartments in #the_bumblezone:pillars: false" <<<"$PROBE_LINES" \
+    || fail "the biome-tag readout did not answer a non-member false: $PROBE_LINES"
+probe_biome "$TAG_UNKNOWN_PROBE" "no_such_biome in #the_bumblezone:the_bumblezone: unknown biome"
+echo "probe $TAG_UNKNOWN_PROBE"
+echo "reply: $PROBE_LINES"
+grep -Fq "the_bumblezone:no_such_biome in #the_bumblezone:the_bumblezone: unknown biome" <<<"$PROBE_LINES" \
+    || fail "an unknown biome was not refused by the biome-tag readout: $PROBE_LINES"
+
+say "the tag readout is on screen (offscreen frame)"
+# The frame is the visual evidence: the agent read-opens it and records what it
+# shows (the three reply lines in the chat HUD) against the parsed assertions.
+ctl screenshot "$SHOT_DIR/tag-chat.png" || fail "ctl screenshot failed (tag frame)"
+[ -s "$SHOT_DIR/tag-chat.png" ] || fail "the tag frame was not written"
+cmp -s "$SHOT_DIR/tag-baseline.png" "$SHOT_DIR/tag-chat.png" \
+    && fail "the tag frame is identical to the baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/tag-chat.png $(sha256sum "$SHOT_DIR/tag-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/tag-chat.png") B"
+
+say "the carried structure is registered and its type places the hive temple"
+# The BZ level's generator is a mod terrain with no vanilla stages, so the
+# level has no structure locator and /place structure refuses there with
+# command.failed: a measured pin limit, recorded, not a port defect.
+bz_place=$(ctl command "execute in $DIMENSION run place structure the_bumblezone:hive_temple 8 8 8" 2>&1 | tr -d '\n')
+echo "place in $DIMENSION: $bz_place"
+# The Overworld has the structure locator, so the same structure places
+# there; /place structure sets vanilla's `biome -> true`, so the structure's
+# own biomes tag does not restrict a manual placement. The centre column's
+# first honeycomb block is the temple floor: the scan finds the start height
+# the type computed from the surface instead of assuming it.
+place_reply=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:hive_temple 8 8 8" 2>&1 | tr -d '\n')
+echo "place structure: $place_reply"
+temple_y=""
+if grep -q 'Generated structure' <<<"$place_reply"; then
+    for y in $(seq 0 4 160); do
+        reply=$(ctl command "execute in minecraft:overworld if block 6 $y 6 minecraft:honeycomb_block run say BZ_TEMPLE_$y" 2>&1 | tr -d '\n')
+        if grep -q "BZ_TEMPLE_$y" <<<"$reply"; then
+            for fine in $(seq $((y - 3)) $((y + 3))); do
+                [ "$fine" -ge 0 ] || continue
+                reply=$(ctl command "execute in minecraft:overworld if block 6 $fine 6 minecraft:honeycomb_block run say BZ_FINE_$fine" 2>&1 | tr -d '\n')
+                if grep -q "BZ_FINE_$fine" <<<"$reply"; then temple_y=$fine; break; fi
+            done
+            break
+        fi
+    done
+else
+    echo "--- the game log after the failed place ---"
+    ctl logs --lines 150 2>&1 | tail -80 || true
+fi
+echo "temple floor y: ${temple_y:-none}"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$place_reply" \
+        || fail "the carried structure did not place: $place_reply"
+    grep -q 'the_bumblezone:hive_temple' <<<"$place_reply" \
+        || fail "the placed structure is not the carried one: $place_reply"
+    [ -n "$temple_y" ] || fail "no temple block was found in the placed structure"
+    wall_y=$((temple_y + 1))
+    roof_y=$((temple_y + 4))
+    pillar_y=$((temple_y + 3))
+    reply=$(ctl command "execute in minecraft:overworld if block 0 $wall_y 0 minecraft:honey_block run say BZ_WALL_OK" 2>&1 | tr -d '\n')
+    echo "temple wall: $reply"
+    grep -q BZ_WALL_OK <<<"$reply" || fail "the temple's honey wall is missing at 0 $wall_y 0: $reply"
+    reply=$(ctl command "execute in minecraft:overworld if block 0 $roof_y 0 minecraft:honey_block run say BZ_ROOF_OK" 2>&1 | tr -d '\n')
+    echo "temple roof: $reply"
+    grep -q BZ_ROOF_OK <<<"$reply" || fail "the temple's honey roof is missing at 0 $roof_y 0: $reply"
+    reply=$(ctl command "execute in minecraft:overworld if block 6 $pillar_y 6 minecraft:honeycomb_block run say BZ_PILLAR_OK" 2>&1 | tr -d '\n')
+    echo "temple pillar: $reply"
+    grep -q BZ_PILLAR_OK <<<"$reply" || fail "the temple's red-marker pillar is missing at 6 $pillar_y 6: $reply"
+fi
+
+say "the tiny_structures ship places its regenerated layout"
+# The mast is the layout's only oak_log column (mast y 7..=28 at rel [6, *, 14]).
+# The scan finds that run from below - the first oak_log upward, then down to
+# the run's bottom - instead of assuming where the origin landed, and derives
+# the origin from it: the mast bottom is rel y 7, so the origin is bottom - 7.
+ship_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:pirate_ship 40 8 40" 2>&1 | tr -d '\n')
+echo "place ship: $ship_place"
+mast_bottom=""
+if grep -q 'Generated structure' <<<"$ship_place"; then
+    for y in $(seq 0 4 80); do
+        reply=$(ctl command "execute in minecraft:overworld if block 38 $y 46 minecraft:oak_log run say BZ_MAST_$y" 2>&1 | tr -d '\n')
+        if grep -q "BZ_MAST_$y" <<<"$reply"; then
+            mast_bottom=$y
+            while [ "$mast_bottom" -gt 0 ]; do
+                prev=$((mast_bottom - 1))
+                reply=$(ctl command "execute in minecraft:overworld if block 38 $prev 46 minecraft:oak_log run say BZ_MPREV_$prev" 2>&1 | tr -d '\n')
+                if grep -q "BZ_MPREV_$prev" <<<"$reply"; then
+                    mast_bottom=$prev
+                else
+                    break
+                fi
+            done
+            break
+        fi
+    done
+else
+    echo "--- the game log after the failed ship place ---"
+    ctl logs --lines 150 2>&1 | tail -80 || true
+fi
+echo "ship mast bottom y: ${mast_bottom:-none}"
+# Diagnostic only: if the start height were read as 0 (not the jar's absolute
+# 34) the mast would sit at y 7..=28 instead, and this probe would hit.
+reply=$(ctl command "execute in minecraft:overworld if block 38 20 46 minecraft:oak_log run say BZ_ALT_OK" 2>&1 | tr -d '\n')
+echo "ship alt probe at y=20 (origin 0 hypothesis): $reply"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$ship_place" \
+        || fail "the carried ship did not place: $ship_place"
+    grep -q 'the_bumblezone:pirate_ship' <<<"$ship_place" \
+        || fail "the placed structure is not the ship: $ship_place"
+    [ -n "$mast_bottom" ] || fail "no ship block was found in the placed structure"
+    [ "$mast_bottom" = 41 ] \
+        || fail "the ship's mast starts at y=$mast_bottom, not 41 (origin 34 + rel 7): the start height was not the jar's absolute 34"
+    ship_y=$((mast_bottom - 7))
+    reply=$(ctl command "execute in minecraft:overworld if block 38 $((ship_y + 5)) 38 minecraft:honey_block run say BZ_DECK_OK" 2>&1 | tr -d '\n')
+    echo "ship deck: $reply"
+    grep -q BZ_DECK_OK <<<"$reply" || fail "the ship's deck is missing at 38 $((ship_y + 5)) 38: $reply"
+    reply=$(ctl command "execute in minecraft:overworld if block 32 $((ship_y + 1)) 32 minecraft:honeycomb_block run say BZ_HULL_OK" 2>&1 | tr -d '\n')
+    echo "ship hull: $reply"
+    grep -q BZ_HULL_OK <<<"$reply" || fail "the ship's hull is missing at 32 $((ship_y + 1)) 32: $reply"
+fi
+
+say "the cave room's own structure type places its regenerated room"
+# Its start height is absolute 0 and its box is 48x29x48: force-load the three
+# chunk columns the box spans so /place can write every chunk of it.
+cave_forceload=$(ctl command "execute in minecraft:overworld run forceload add 32 32 79 79" 2>&1 | tr -d '\n')
+echo "cave forceload: $cave_forceload"
+cave_ready=0
+for i in $(seq 1 30); do
+    reply=$(ctl command "execute in minecraft:overworld if block 40 200 40 minecraft:air run say BZ_CAVE_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_CAVE_READY <<<"$reply"; then cave_ready=1; break; fi
+    ctl wait 2 >/dev/null
+done
+[ "$cave_ready" = 1 ] || fail "the cave room's chunks 32..79 never loaded"
+cave_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:honey_cave_room 40 8 40" 2>&1 | tr -d '\n')
+echo "place cave room: $cave_place"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$cave_place" \
+        || fail "the cave room did not place: $cave_place"
+    reply=$(ctl command "execute in minecraft:overworld if block 32 15 32 minecraft:honeycomb_block run say BZ_CAVE_WALL_OK" 2>&1 | tr -d '\n')
+    echo "cave wall: $reply"
+    grep -q BZ_CAVE_WALL_OK <<<"$reply" || fail "the cave room's wall is missing at 32 15 32: $reply"
+    reply=$(ctl command "execute in minecraft:overworld if block 40 28 40 minecraft:honeycomb_block run say BZ_CAVE_CEILING_OK" 2>&1 | tr -d '\n')
+    echo "cave ceiling: $reply"
+    grep -q BZ_CAVE_CEILING_OK <<<"$reply" || fail "the cave room's ceiling is missing at 40 28 40: $reply"
+fi
+
+say "the cell maze places its regenerated layout"
+# The 18x18 box spans four chunks at chunk (0,0): force-load them, then
+# /place writes the start at the declaration's own absolute start height 40,
+# so the layout's origin is [0, 40, 0] and its perimeter wall is at rel y 1.
+maze_forceload=$(ctl command "execute in minecraft:overworld run forceload add 0 0 31 31" 2>&1 | tr -d '\n')
+echo "maze forceload: $maze_forceload"
+maze_ready=0
+for i in $(seq 1 30); do
+    reply=$(ctl command "execute in minecraft:overworld if block 16 200 16 minecraft:air run say BZ_MAZE_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_MAZE_READY <<<"$reply"; then maze_ready=1; break; fi
+    ctl wait 2 >/dev/null
+done
+[ "$maze_ready" = 1 ] || fail "the cell maze's chunks never loaded"
+maze_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:cell_maze 8 8 8" 2>&1 | tr -d '\n')
+echo "place maze: $maze_place"
+maze_wall=""
+maze_wall_state=""
+if grep -q 'Generated structure' <<<"$maze_place"; then
+    for y in $(seq 40 1 50); do
+        state=$(ctl block 0 "$y" 0 2>&1 | tr -d '\n')
+        if grep -q 'polished_blackstone_bricks' <<<"$state"; then
+            maze_wall=$y
+            maze_wall_state=$state
+            break
+        fi
+    done
+fi
+echo "maze wall y: ${maze_wall:-none} state: ${maze_wall_state:-none}"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$maze_place" \
+        || fail "the cell maze did not place: $maze_place"
+    grep -q 'the_bumblezone:cell_maze' <<<"$maze_place" \
+        || fail "the placed structure is not the maze: $maze_place"
+    [ "$maze_wall" = 41 ] \
+        || fail "the maze wall is at y=${maze_wall:-none}, not 41 (origin 40 + rel 1): the start height was not the jar's absolute 40"
+fi
+
+say "the tower family places its perimeter shell"
+# sempiternal_sanctum_blue: the declaration's start height is absolute 74 and
+# its primary template box is [63, 74, 63] (structure_data.rs), so a placement
+# at 8 8 8 (chunk 0,0) puts the origin at [0, 74, 0]. The tower shape writes the
+# perimeter shell as its primary block on every level, so rel [0, 1, 0] reads
+# at [0, 75, 0] as blue_concrete. The 63-wide box spans chunks 0..3 in x and z:
+# force-load them so /place can write every chunk of the piece.
+sanctum_forceload=$(ctl command "execute in minecraft:overworld run forceload add 0 0 63 63" 2>&1 | tr -d '\n')
+echo "sanctum forceload: $sanctum_forceload"
+sanctum_ready=0
+for i in $(seq 1 30); do
+    reply=$(ctl command "execute in minecraft:overworld if block 31 200 31 minecraft:air run say BZ_SANCTUM_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_SANCTUM_READY <<<"$reply"; then sanctum_ready=1; break; fi
+    ctl wait 2 >/dev/null
+done
+[ "$sanctum_ready" = 1 ] || fail "the sanctum's chunks 0..3 never loaded"
+sanctum_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:sempiternal_sanctum_blue 8 8 8" 2>&1 | tr -d '\n')
+echo "place sanctum: $sanctum_place"
+sanctum_state=""
+sanctum_shell=""
+if grep -q 'Generated structure' <<<"$sanctum_place"; then
+    sanctum_state=$(settled_block 0 75 0 '"block":"minecraft:blue_concrete"')
+    sanctum_shell=$(find_block_y 0 0 minecraft:blue_concrete 160)
+fi
+# Diagnostics only: what the floor and the shaft read at the two candidate origins.
+echo "sanctum [0,74,0]: $(ctl block 0 74 0 2>&1 | tr -d '\n')"
+echo "sanctum [0,1,0]: $(ctl block 0 1 0 2>&1 | tr -d '\n')"
+echo "sanctum [31,75,31]: $(ctl block 31 75 31 2>&1 | tr -d '\n')"
+echo "sanctum shell at [0,75,0]: ${sanctum_state:-none}; first blue_concrete in column [0,*,0]: ${sanctum_shell:-none}"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$sanctum_place" \
+        || fail "the tower family did not place: $sanctum_place"
+    grep -q 'the_bumblezone:sempiternal_sanctum_blue' <<<"$sanctum_place" \
+        || fail "the placed structure is not the blue sanctum: $sanctum_place"
+    [ "$sanctum_shell" = 75 ] \
+        || fail "the tower's first shell block is at y=${sanctum_shell:-none}, not 75 (origin 74 + rel 1)"
+    grep -Fq '"block":"minecraft:blue_concrete"' <<<"$sanctum_state" \
+        || fail "the sanctum's perimeter shell is not blue_concrete at [0,75,0] (origin 74 + rel 1): $sanctum_state"
+fi
+
+say "the grove family places its trunk"
+# cherry_veteran_tree: start height absolute 41, box [25, 22, 25]; the grove
+# shape writes its trunk as the primary block at the box centre [12, *, 12],
+# so rel y 1 reads at [12, 42, 12] as cherry_log. The 25-wide box spans chunks
+# 0..1 (the maze leg loaded them; restated so this leg stands on its own).
+tree_forceload=$(ctl command "execute in minecraft:overworld run forceload add 0 0 31 31" 2>&1 | tr -d '\n')
+echo "tree forceload: $tree_forceload"
+tree_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:cherry_veteran_tree 8 8 8" 2>&1 | tr -d '\n')
+echo "place tree: $tree_place"
+tree_state=""
+tree_trunk=""
+if grep -q 'Generated structure' <<<"$tree_place"; then
+    tree_state=$(settled_block 12 42 12 '"block":"minecraft:cherry_log"')
+    tree_trunk=$(find_block_y 12 12 minecraft:cherry_log 160)
+fi
+echo "tree trunk at [12,42,12]: ${tree_state:-none}; first cherry_log in column [12,*,12]: ${tree_trunk:-none}"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$tree_place" \
+        || fail "the grove family did not place: $tree_place"
+    grep -q 'the_bumblezone:cherry_veteran_tree' <<<"$tree_place" \
+        || fail "the placed structure is not the cherry veteran tree: $tree_place"
+    [ "$tree_trunk" = 42 ] \
+        || fail "the grove's trunk starts at y=${tree_trunk:-none}, not 42 (origin 41 + rel 1)"
+    grep -Fq '"block":"minecraft:cherry_log"' <<<"$tree_state" \
+        || fail "the grove's trunk is not cherry_log at [12,42,12] (origin 41 + rel 1): $tree_state"
+fi
+
+say "the arena family places its yard wall"
+# ancient_hoops: start height absolute 38, box [9, 20, 5] (one chunk); the
+# arena shape writes its perimeter wall as the primary block at rel y 1, so
+# [1, 1, 0] reads at [1, 39, 0] as polished_blackstone (x=1 is not the gate at
+# width/2..width/2+1).
+hoops_place=$(ctl command "execute in minecraft:overworld run place structure the_bumblezone:ancient_hoops 8 8 8" 2>&1 | tr -d '\n')
+echo "place hoops: $hoops_place"
+hoops_state=""
+hoops_wall=""
+if grep -q 'Generated structure' <<<"$hoops_place"; then
+    hoops_state=$(settled_block 1 39 0 '"block":"minecraft:polished_blackstone"')
+    hoops_wall=$(find_block_y 1 0 minecraft:polished_blackstone 160)
+fi
+echo "hoops wall at [1,39,0]: ${hoops_state:-none}; first polished_blackstone in column [1,*,0]: ${hoops_wall:-none}"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'Generated structure' <<<"$hoops_place" \
+        || fail "the arena family did not place: $hoops_place"
+    grep -q 'the_bumblezone:ancient_hoops' <<<"$hoops_place" \
+        || fail "the placed structure is not the ancient hoops: $hoops_place"
+    [ "$hoops_wall" = 39 ] \
+        || fail "the arena's yard wall starts at y=${hoops_wall:-none}, not 39 (origin 38 + rel 1)"
+    grep -Fq '"block":"minecraft:polished_blackstone"' <<<"$hoops_state" \
+        || fail "the arena's yard wall is not polished_blackstone at [1,39,0] (origin 38 + rel 1): $hoops_state"
+fi
+
+say "the structure readout prints the declaration and the game's tag row"
+ctl chat "/the_bumblezone structure the_bumblezone:hive_temple" >/dev/null
+structure_lines=""
+for i in $(seq 1 40); do
+    structure_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'structure: type the_bumblezone:generic_optimized_structure' <<<"$structure_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "structure readout: $structure_lines"
+STRUCTURE_EXPECTED='the_bumblezone:hive_temple structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:hive_temple | biomes #the_bumblezone:has_structure/hive_temple | size 6 | step surface_structures | start_height absolute -8'
+TAG_ROW_EXPECTED='#the_bumblezone:has_structure/hive_temple: the_bumblezone:hive_pillar=true the_bumblezone:hive_wall=true the_bumblezone:pollinated_fields=true the_bumblezone:pollinated_pillar=true the_bumblezone:sugar_water_floor=true the_bumblezone:crystal_canyon=true the_bumblezone:floral_meadow=true the_bumblezone:howling_constructs=true the_bumblezone:bumbling_beepartments=true (9 of 9)'
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$STRUCTURE_EXPECTED" <<<"$structure_lines" \
+        || fail "the structure readout did not print the jar's declaration: $structure_lines"
+    grep -Fq "$TAG_ROW_EXPECTED" <<<"$structure_lines" \
+        || fail "the structure readout did not print the game's biome tag row: $structure_lines"
+fi
+ctl chat "/the_bumblezone structure the_bumblezone:no_such_structure" >/dev/null
+unknown_structure=""
+for i in $(seq 1 20); do
+    unknown_structure=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'no_such_structure structure: unknown structure' <<<"$unknown_structure"; then break; fi
+    ctl wait 1 >/dev/null
+done
+echo "unknown-structure reply: $unknown_structure"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q 'the_bumblezone:no_such_structure structure: unknown structure' <<<"$unknown_structure" \
+        || fail "an unknown structure was not refused: $unknown_structure"
+fi
+
+say "the ship and cave room readouts print their declarations and the game's tag rows"
+ctl chat "/the_bumblezone structure the_bumblezone:pirate_ship" >/dev/null
+ship_lines=""
+for i in $(seq 1 40); do
+    ship_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'pirate_ship structure: type' <<<"$ship_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "ship readout: $ship_lines"
+SHIP_EXPECTED='the_bumblezone:pirate_ship structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:pirate_ship/main | biomes #the_bumblezone:has_structure/pirate_ship | size 6 | step surface_structures | start_height absolute 34'
+SHIP_TAG_ROW='#the_bumblezone:has_structure/pirate_ship: the_bumblezone:hive_pillar=false the_bumblezone:hive_wall=false the_bumblezone:pollinated_fields=false the_bumblezone:pollinated_pillar=false the_bumblezone:sugar_water_floor=true the_bumblezone:crystal_canyon=false the_bumblezone:floral_meadow=false the_bumblezone:howling_constructs=false the_bumblezone:bumbling_beepartments=false (9 of 9)'
+ctl chat "/the_bumblezone structure the_bumblezone:honey_cave_room" >/dev/null
+cave_lines=""
+for i in $(seq 1 40); do
+    cave_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'honey_cave_room structure: type' <<<"$cave_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "cave readout: $cave_lines"
+CAVE_EXPECTED='the_bumblezone:honey_cave_room structure: type the_bumblezone:honey_cave_room | start_pool the_bumblezone:honey_cave_room | biomes #the_bumblezone:has_structure/honey_cave_room | size 6 | step underground_structures | start_height absolute 0'
+CAVE_TAG_ROW='#the_bumblezone:has_structure/honey_cave_room: the_bumblezone:hive_pillar=true the_bumblezone:hive_wall=false the_bumblezone:pollinated_fields=false the_bumblezone:pollinated_pillar=true the_bumblezone:sugar_water_floor=false the_bumblezone:crystal_canyon=false the_bumblezone:floral_meadow=false the_bumblezone:howling_constructs=false the_bumblezone:bumbling_beepartments=false (9 of 9)'
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$SHIP_EXPECTED" <<<"$ship_lines" \
+        || fail "the ship readout did not print the jar's declaration: $ship_lines"
+    grep -Fq "$SHIP_TAG_ROW" <<<"$ship_lines" \
+        || fail "the ship readout did not print the game's tag row: $ship_lines"
+    grep -Fq "$CAVE_EXPECTED" <<<"$cave_lines" \
+        || fail "the cave room readout did not print the jar's declaration: $cave_lines"
+    grep -Fq "$CAVE_TAG_ROW" <<<"$cave_lines" \
+        || fail "the cave room readout did not print the game's tag row: $cave_lines"
+fi
+
+say "the cell maze readout prints its declaration and the game's tag row"
+ctl chat "/the_bumblezone structure the_bumblezone:cell_maze" >/dev/null
+maze_lines=""
+for i in $(seq 1 40); do
+    maze_lines=$(ctl messages 10 | jq -r '.chat[]?')
+    if grep -q 'cell_maze structure: type' <<<"$maze_lines" \
+        && grep -q 'has_structure/cell_maze:' <<<"$maze_lines"; then break; fi
+    ctl wait 2 >/dev/null
+done
+echo "maze readout: $maze_lines"
+MAZE_EXPECTED='the_bumblezone:cell_maze structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:cell_maze/start_pool | biomes #the_bumblezone:has_structure/cell_maze | size 7 | step surface_structures | start_height absolute 40'
+MAZE_TAG_ROW='#the_bumblezone:has_structure/cell_maze: the_bumblezone:hive_pillar=true the_bumblezone:hive_wall=true the_bumblezone:pollinated_fields=true the_bumblezone:pollinated_pillar=true the_bumblezone:sugar_water_floor=false the_bumblezone:crystal_canyon=false the_bumblezone:floral_meadow=true the_bumblezone:howling_constructs=false the_bumblezone:bumbling_beepartments=false (9 of 9)'
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$MAZE_EXPECTED" <<<"$maze_lines" \
+        || fail "the maze readout did not print the jar's declaration: $maze_lines"
+    grep -Fq "$MAZE_TAG_ROW" <<<"$maze_lines" \
+        || fail "the maze readout did not print the game's tag row: $maze_lines"
+fi
+
+say "the ship readout is on screen (offscreen frame)"
+ctl screenshot "$SHOT_DIR/ship-chat.png" || fail "ctl screenshot failed (ship frame)"
+[ -s "$SHOT_DIR/ship-chat.png" ] || fail "the ship frame was not written"
+cmp -s "$SHOT_DIR/tag-chat.png" "$SHOT_DIR/ship-chat.png" \
+    && fail "the ship frame is identical to the tag frame (nothing drawn)"
+echo "frame: $SHOT_DIR/ship-chat.png $(sha256sum "$SHOT_DIR/ship-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/ship-chat.png") B"
+
+say "the structure readout is on screen (offscreen frame)"
+ctl screenshot "$SHOT_DIR/structure-chat.png" || fail "ctl screenshot failed (structure frame)"
+[ -s "$SHOT_DIR/structure-chat.png" ] || fail "the structure frame was not written"
+cmp -s "$SHOT_DIR/tag-chat.png" "$SHOT_DIR/structure-chat.png" \
+    && fail "the structure frame is identical to the tag frame (nothing drawn)"
+echo "frame: $SHOT_DIR/structure-chat.png $(sha256sum "$SHOT_DIR/structure-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/structure-chat.png") B"
+
+say "the maze readout is on screen (offscreen frame)"
+ctl screenshot "$SHOT_DIR/maze-chat.png" || fail "ctl screenshot failed (maze frame)"
+[ -s "$SHOT_DIR/maze-chat.png" ] || fail "the maze frame was not written"
+cmp -s "$SHOT_DIR/structure-chat.png" "$SHOT_DIR/maze-chat.png" \
+    && fail "the maze frame is identical to the structure frame (nothing drawn)"
+echo "frame: $SHOT_DIR/maze-chat.png $(sha256sum "$SHOT_DIR/maze-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/maze-chat.png") B"
+
+say "the new layout families' declarations read out"
+# Each readout prints the declaration line and the game's tag row; the
+# declaration is asserted here so the frame below shows asserted content.
+# This runs after every older readout leg: those legs' readiness markers are
+# chat-window greps, and these lines would satisfy a generic one early.
+SANCTUM_DECL='the_bumblezone:sempiternal_sanctum_blue structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:sempiternal_sanctum/blue/start_pool | biomes #the_bumblezone:has_structure/sempiternal_sanctums | size 10 | step surface_structures | start_height absolute 74'
+TREE_DECL='the_bumblezone:cherry_veteran_tree structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:cherry_veteran_tree/main | biomes #the_bumblezone:has_structure/cherry_veteran_tree | size 7 | step local_modifications | start_height absolute 41'
+HOOPS_DECL='the_bumblezone:ancient_hoops structure: type the_bumblezone:generic_optimized_structure | start_pool the_bumblezone:ancient_hoops/start_pool | biomes #the_bumblezone:has_structure/ancient_hoops | size 6 | step surface_structures | start_height absolute 38'
+for row in "sempiternal_sanctum_blue|$SANCTUM_DECL" "cherry_veteran_tree|$TREE_DECL" "ancient_hoops|$HOOPS_DECL"; do
+    IFS='|' read -r sname swant <<<"$row"
+    probe_biome "/the_bumblezone structure the_bumblezone:$sname" "$sname structure: type"
+    echo "probe the_bumblezone:$sname"
+    echo "reply: $PROBE_LINES"
+    if [ "$SELFTEST" != 1 ]; then
+        grep -Fq "$swant" <<<"$PROBE_LINES" \
+            || fail "the_bumblezone:$sname did not print the jar's declaration: $PROBE_LINES"
+    fi
+done
+
+say "the new layout families are on screen (offscreen frame)"
+ctl screenshot "$SHOT_DIR/layouts-chat.png" || fail "ctl screenshot failed (layouts frame)"
+[ -s "$SHOT_DIR/layouts-chat.png" ] || fail "the layouts frame was not written"
+cmp -s "$SHOT_DIR/tag-chat.png" "$SHOT_DIR/layouts-chat.png" \
+    && fail "the layouts frame is identical to the tag frame (nothing drawn)"
+echo "frame: $SHOT_DIR/layouts-chat.png $(sha256sum "$SHOT_DIR/layouts-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/layouts-chat.png") B"
+
+say "the decoration path runs the carried placed feature during chunk generation"
+# The placed feature sits in hive_pillar's step 0. The FEATURES status runs only
+# when the generator asks for it (VanillaStages.features; the unit test asserts
+# the port's answer), and this leg proves the game side: pick a chunk whose y=0
+# quart is hive_pillar from the registered source's own readout, force-load it
+# (so chunk generation, not a command, produces it), then read the level's
+# bottom layer BEFORE any /place feature. The jar's feature writes its diff-0
+# row (y = min_y) unconditionally, so y 0 is the deterministic read.
+# The chunk search reads only the reply to the probe it just sent (the newest
+# chat line): a whole-window grep once matched a stale `hive_pillar` reply
+# from an earlier probe (the 0.1.18 run landed on a pollinated_fields chunk
+# whose 3x3 neighbourhood happened to hold a hive_pillar chunk). This leg
+# requires the chunk's own quart to be hive_pillar.
+dimension_biome_at() { # <x> <z>: the biome the registered source answers there
+    # The reply to THIS probe only: the chat lines present before the send are
+    # subtracted from the window after it (jq array subtraction is a multiset
+    # diff), so an earlier probe's reply can never be matched - reading the
+    # newest line alone raced the server and once returned the previous
+    # probe's reply.
+    local before after reply=""
+    before=$(ctl messages 20 | jq -c '.chat // []')
+    ctl chat "/the_bumblezone dimension $1 0 $2 20261105" >/dev/null
+    local i
+    for i in $(seq 1 40); do
+        after=$(ctl messages 20 | jq -c '.chat // []')
+        reply=$(jq -rn --argjson a "$before" --argjson b "$after" \
+            '($b - $a) | map(select(test("\\| biome the_bumblezone:"))) | last // empty' 2>/dev/null)
+        if [ -n "$reply" ]; then break; fi
+        ctl wait 2 >/dev/null
+    done
+    echo "$reply"
+}
+DECO_X=""
+DECO_Z=""
+for cx in 200 216 232 248 264; do
+    for cz in 200 216 232 248 264; do
+        deco_reply=$(dimension_biome_at $((cx * 16)) $((cz * 16)))
+        if grep -q '| biome the_bumblezone:hive_pillar (' <<<"$deco_reply"; then
+            DECO_X=$((cx * 16))
+            DECO_Z=$((cz * 16))
+            echo "search reply [$((cx * 16)),0,$((cz * 16))]: $deco_reply"
+            break 2
+        fi
+    done
+done
+[ -n "$DECO_X" ] || fail "no hive_pillar chunk was found in the probed grid"
+echo "decoration chunk [$DECO_X,0,$DECO_Z] is hive_pillar (the source's own readout)"
+ctl command "execute in $DIMENSION run forceload add $DECO_X $DECO_Z" >/dev/null
+deco_ready=""
+for i in $(seq 1 40); do
+    deco_ready=$(ctl command "execute in $DIMENSION unless block $DECO_X 0 $DECO_Z minecraft:air run say BZ_DECO_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_DECO_READY <<<"$deco_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$DECO_X,0,$DECO_Z]: $deco_ready"
+deco_wax=$(ctl command "execute in $DIMENSION if block $DECO_X 0 $DECO_Z the_bumblezone:beehive_beeswax run say BZ_WAX_DECORATED" 2>&1 | tr -d '\n')
+echo "decorated floor [$DECO_X,0,$DECO_Z]: $deco_wax"
+deco_plain=$(ctl command "execute in $DIMENSION if block $DECO_X 0 $DECO_Z minecraft:honeycomb_block run say BZ_WAX_PLAIN" 2>&1 | tr -d '\n')
+echo "decorated floor plain honeycomb [$DECO_X,0,$DECO_Z]: $deco_plain"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q BZ_WAX_DECORATED <<<"$deco_wax" \
+        || fail "the carried placed feature did not run from the biome step during chunk generation: $deco_wax"
+fi
+ctl screenshot "$SHOT_DIR/decoration-baseline.png" || fail "ctl screenshot failed (decoration baseline)"
+ctl command "execute in $DIMENSION run say BZ_DECORATION hive chunk $((DECO_X / 16)),$((DECO_Z / 16)) wax $(grep -q BZ_WAX_DECORATED <<<"$deco_wax" && echo yes || echo no) plain $(grep -q BZ_WAX_PLAIN <<<"$deco_plain" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/decoration-chat.png" || fail "ctl screenshot failed (decoration frame)"
+[ -s "$SHOT_DIR/decoration-chat.png" ] || fail "the decoration frame was not written"
+cmp -s "$SHOT_DIR/decoration-baseline.png" "$SHOT_DIR/decoration-chat.png" \
+    && fail "the decoration frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/decoration-chat.png $(sha256sum "$SHOT_DIR/decoration-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/decoration-chat.png") B"
+
+say "the thinned boundary rows follow the jar's per-row chance (decoration oracle)"
+# The four thinned rows of beehive_beeswax_boundaries: y 5 and y 6 on the floor
+# (diff 5 and 6 from min_y 0), y 250 and y 251 on the ceiling (diff 6 and 5
+# from max_y 255). wax_layer_threshold(diff) = (diff - 4) / 3: 1/3 at diff 5
+# and 2/3 at diff 6; a cell is written only when the threshold is below the
+# nextFloat() draw. The draws come from the game's placed-feature random,
+# seeded set_decoration_seed(seed, chunk.x*16, chunk.z*16) then
+# set_feature_seed(feature_seed, 0, 0) (the carried feature is the first entry
+# of hive_pillar's step 0). tools/wax_oracle.py re-derives them in plain
+# Python -- its --selftest replays the pin's XoroshiroRandom next_gaussian
+# bit vectors -- and its --plan 20261105 216 264 prints the masks below for
+# the decorated chunk (216,264): z=8 -> cells (x=0..15, z=8), x=8 -> cells
+# (x=8, z=0..15). Every cell is a server-side `if block` probe of
+# the_bumblezone:beehive_beeswax, so each bit is a fail-capable assertion.
+THIN_Z8_5="0010011111101111"
+THIN_Z8_6="1010010111001000"
+THIN_Z8_250="0100000100010100"
+THIN_Z8_251="1100110110111100"
+THIN_X8_5="1111011111001111"
+THIN_X8_6="0000001110000011"
+THIN_X8_250="0000000100000011"
+THIN_X8_251="0001100110111011"
+thin_mask_z() { # <y> <fixed_z> <marker>: cells x=0..15 at z=fixed_z -> 16-char mask
+    local y=$1 fz=$2 marker=$3 x reply mask=""
+    for x in $(seq 0 15); do
+        reply=$(ctl command "execute in $DIMENSION if block $((DECO_X + x)) $y $((DECO_Z + fz)) the_bumblezone:beehive_beeswax run say ${marker}_${x}" 2>&1 | tr -d '\n')
+        if grep -Fq "${marker}_${x}\"" <<<"$reply"; then mask="${mask}1"; else mask="${mask}0"; fi
+    done
+    echo "$mask"
+}
+thin_mask_x() { # <y> <fixed_x> <marker>: cells z=0..15 at x=fixed_x -> 16-char mask
+    local y=$1 fx=$2 marker=$3 z reply mask=""
+    for z in $(seq 0 15); do
+        reply=$(ctl command "execute in $DIMENSION if block $((DECO_X + fx)) $y $((DECO_Z + z)) the_bumblezone:beehive_beeswax run say ${marker}_${z}" 2>&1 | tr -d '\n')
+        if grep -Fq "${marker}_${z}\"" <<<"$reply"; then mask="${mask}1"; else mask="${mask}0"; fi
+    done
+    echo "$mask"
+}
+# The rows the jar always fills (diff <= 4) and an interior cell: the wax is
+# only on the boundary layers, so the thinning is not a whole-column artifact.
+THIN_FULL_Z4=$(thin_mask_z 4 8 BZ_THINZ4)
+THIN_FULL_Z252=$(thin_mask_z 252 8 BZ_THINZ252)
+THIN_MIDDLE=$(ctl command "execute in $DIMENSION if block $((DECO_X + 8)) 100 $((DECO_Z + 8)) the_bumblezone:beehive_beeswax run say BZ_THIN_MIDDLE" 2>&1 | tr -d '\n')
+THIN_Z8_5_GOT=$(thin_mask_z 5 8 BZ_THINZ5)
+THIN_Z8_6_GOT=$(thin_mask_z 6 8 BZ_THINZ6)
+THIN_Z8_250_GOT=$(thin_mask_z 250 8 BZ_THINZ250)
+THIN_Z8_251_GOT=$(thin_mask_z 251 8 BZ_THINZ251)
+THIN_X8_5_GOT=$(thin_mask_x 5 8 BZ_THINX5)
+THIN_X8_6_GOT=$(thin_mask_x 6 8 BZ_THINX6)
+THIN_X8_250_GOT=$(thin_mask_x 250 8 BZ_THINX250)
+THIN_X8_251_GOT=$(thin_mask_x 251 8 BZ_THINX251)
+echo "thinned rows chunk [$((DECO_X / 16)),$((DECO_Z / 16))]:"
+echo "  y 4   (z=8, full):     got $THIN_FULL_Z4"
+echo "  y 252 (z=8, full):     got $THIN_FULL_Z252"
+echo "  y 5   (z=8, 1/3):      got $THIN_Z8_5_GOT want $THIN_Z8_5"
+echo "  y 6   (z=8, 2/3):      got $THIN_Z8_6_GOT want $THIN_Z8_6"
+echo "  y 250 (z=8, 2/3):      got $THIN_Z8_250_GOT want $THIN_Z8_250"
+echo "  y 251 (z=8, 1/3):      got $THIN_Z8_251_GOT want $THIN_Z8_251"
+echo "  y 5   (x=8, 1/3):      got $THIN_X8_5_GOT want $THIN_X8_5"
+echo "  y 6   (x=8, 2/3):      got $THIN_X8_6_GOT want $THIN_X8_6"
+echo "  y 250 (x=8, 2/3):      got $THIN_X8_250_GOT want $THIN_X8_250"
+echo "  y 251 (x=8, 1/3):      got $THIN_X8_251_GOT want $THIN_X8_251"
+echo "  middle [$(($DECO_X + 8)),100,$((DECO_Z + 8))]: $THIN_MIDDLE"
+if [ "$SELFTEST" != 1 ]; then
+    [ "$THIN_FULL_Z4" = "1111111111111111" ] \
+        || fail "the always-filled row y 4 is not all wax at z=8: $THIN_FULL_Z4"
+    [ "$THIN_FULL_Z252" = "1111111111111111" ] \
+        || fail "the always-filled row y 252 is not all wax at z=8: $THIN_FULL_Z252"
+    if grep -Fq '] BZ_THIN_MIDDLE' <<<"$THIN_MIDDLE"; then
+        fail "the feature wrote wax at the interior cell [$(($DECO_X + 8)),100,$((DECO_Z + 8))]: $THIN_MIDDLE"
+    fi
+    [ "$THIN_Z8_5_GOT" = "$THIN_Z8_5" ] \
+        || fail "y 5 (diff 5, 1/3) at z=8 is $THIN_Z8_5_GOT, the oracle says $THIN_Z8_5"
+    [ "$THIN_Z8_6_GOT" = "$THIN_Z8_6" ] \
+        || fail "y 6 (diff 6, 2/3) at z=8 is $THIN_Z8_6_GOT, the oracle says $THIN_Z8_6"
+    [ "$THIN_Z8_250_GOT" = "$THIN_Z8_250" ] \
+        || fail "y 250 (diff 6, 2/3) at z=8 is $THIN_Z8_250_GOT, the oracle says $THIN_Z8_250"
+    [ "$THIN_Z8_251_GOT" = "$THIN_Z8_251" ] \
+        || fail "y 251 (diff 5, 1/3) at z=8 is $THIN_Z8_251_GOT, the oracle says $THIN_Z8_251"
+    [ "$THIN_X8_5_GOT" = "$THIN_X8_5" ] \
+        || fail "y 5 (diff 5, 1/3) at x=8 is $THIN_X8_5_GOT, the oracle says $THIN_X8_5"
+    [ "$THIN_X8_6_GOT" = "$THIN_X8_6" ] \
+        || fail "y 6 (diff 6, 2/3) at x=8 is $THIN_X8_6_GOT, the oracle says $THIN_X8_6"
+    [ "$THIN_X8_250_GOT" = "$THIN_X8_250" ] \
+        || fail "y 250 (diff 6, 2/3) at x=8 is $THIN_X8_250_GOT, the oracle says $THIN_X8_250"
+    [ "$THIN_X8_251_GOT" = "$THIN_X8_251" ] \
+        || fail "y 251 (diff 5, 1/3) at x=8 is $THIN_X8_251_GOT, the oracle says $THIN_X8_251"
+fi
+ctl screenshot "$SHOT_DIR/thinned-baseline.png" || fail "ctl screenshot failed (thinned baseline)"
+ctl command "execute in $DIMENSION run say BZ_WAX_THINNED chunk $((DECO_X / 16)),$((DECO_Z / 16)) y5 $(grep -o '1' <<<"$THIN_Z8_5_GOT" | wc -l) y6 $(grep -o '1' <<<"$THIN_Z8_6_GOT" | wc -l) y250 $(grep -o '1' <<<"$THIN_Z8_250_GOT" | wc -l) y251 $(grep -o '1' <<<"$THIN_Z8_251_GOT" | wc -l) of 16" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/thinned-chat.png" || fail "ctl screenshot failed (thinned frame)"
+[ -s "$SHOT_DIR/thinned-chat.png" ] || fail "the thinned frame was not written"
+cmp -s "$SHOT_DIR/thinned-baseline.png" "$SHOT_DIR/thinned-chat.png" \
+    && fail "the thinned frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/thinned-chat.png $(sha256sum "$SHOT_DIR/thinned-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/thinned-chat.png") B"
+
+say "the carried feature type writes the jar's boundary layers"
+# /place feature runs a configured feature through LevelRef::place_feature at
+# this pin; the jar's beehive_beeswax_boundaries writes the level's bottom
+# seven and top six layers as beehive beeswax over the 16x16 area of the
+# origin. The server-side probes are authoritative; the wax is the port's own
+# registered block.
+ctl command "execute in $DIMENSION run forceload add -16 -16 31 31" >/dev/null
+wax_place=$(ctl command "execute in $DIMENSION run place feature the_bumblezone:beehive_beeswax_boundaries 8 0 8" 2>&1 | tr -d '\n')
+echo "place feature: $wax_place"
+wax_floor_probe=$(ctl command "execute in $DIMENSION if block 8 0 8 the_bumblezone:beehive_beeswax run say BZ_WAX_FLOOR" 2>&1 | tr -d '\n')
+echo "server floor [8,0,8]: $wax_floor_probe"
+grep -q 'BZ_WAX_FLOOR' <<<"$wax_floor_probe" || fail "the feature wrote no wax at the floor: $wax_floor_probe"
+wax_ceiling_probe=$(ctl command "execute in $DIMENSION if block 8 255 8 the_bumblezone:beehive_beeswax run say BZ_WAX_CEILING" 2>&1 | tr -d '\n')
+echo "server ceiling [8,255,8]: $wax_ceiling_probe"
+grep -q 'BZ_WAX_CEILING' <<<"$wax_ceiling_probe" || fail "the feature wrote no wax at the ceiling: $wax_ceiling_probe"
+wax_middle_probe=$(ctl command "execute in $DIMENSION if block 8 100 8 the_bumblezone:beehive_beeswax run say BZ_WAX_MIDDLE" 2>&1 | tr -d '\n')
+echo "server middle [8,100,8]: $wax_middle_probe"
+if grep -q 'BZ_WAX_MIDDLE' <<<"$wax_middle_probe"; then
+    fail "the feature wrote outside its layers: $wax_middle_probe"
+fi
+ctl command "execute in $DIMENSION run say BZ_WAX_BOUNDARIES floor wax ceiling wax middle not-wax" >/dev/null
+
+say "the carried feature is on screen (offscreen frame)"
+ctl screenshot "$SHOT_DIR/wax-chat.png" || fail "ctl screenshot failed (wax frame)"
+[ -s "$SHOT_DIR/wax-chat.png" ] || fail "the wax frame was not written"
+cmp -s "$SHOT_DIR/layouts-chat.png" "$SHOT_DIR/wax-chat.png" \
+    && fail "the wax frame is identical to the layouts frame (nothing drawn)"
+echo "frame: $SHOT_DIR/wax-chat.png $(sha256sum "$SHOT_DIR/wax-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/wax-chat.png") B"
+
+# Differential control, inside this run: the same probes on the Nightly
+# without the package. It must answer Unknown or incomplete command.
+if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; then
+    say "control: the unmodded game refuses the mod readouts"
+    MOD_SOCK=$SOCK
+    CSCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-control.XXXXXX")
+    export HORIZON_HOME=$CSCRATCH/game
+    export HORIZON_LAUNCHER_HOME=$CSCRATCH/launcher
+    export XDG_DATA_HOME=$CSCRATCH/data
+    export XDG_CONFIG_HOME=$CSCRATCH/config
+    SOCK=$E2E_TMP/the_bumblezone-control-$$.sock
+    mkdir -p "$CSCRATCH" "$XDG_CONFIG_HOME"
+    rm -f "$SOCK"
+    if ! "$CTL" --socket "$SOCK" launch \
+        --game "$CONTROL_GAME" --world BumblezoneControlE2E --seed 20261105 --creative --offscreen --wait \
+        --resources "$RES" --game-dir "$CSCRATCH/game" \
+        > "$CSCRATCH/launch.json" 2> "$CSCRATCH/launch.err"; then
+        echo "control launch reply: $(cat "$CSCRATCH/launch.json" 2>/dev/null)" >&2
+        tail -25 "$CSCRATCH/game/logs/latest.log" >&2 || true
+        fail "the control game did not launch"
+    fi
+    ctl wait-ready 180 >/dev/null || fail "the control game did not become ready"
+    control_dim=$(ctl command "execute in $DIMENSION run say BZ_CONTROL" 2>&1 | tr -d '\n')
+    echo "control dimension: $control_dim"
+    grep -qi "unknown dimension" <<<"$control_dim" \
+        || fail "control: the unmodded game accepted the BZ dimension: $control_dim"
+    control_wax=$(ctl command "execute in $DIMENSION if block $DECO_X 0 $DECO_Z the_bumblezone:beehive_beeswax run say BZ_WAX_CONTROL" 2>&1 | tr -d '\n')
+    echo "control decoration floor: $control_wax"
+    # The unmodded game refuses the probe on its unknown block id (the argument
+    # is parsed before the dimension), so either refusal proves the control.
+    grep -Eqi "unknown dimension|unknown block type" <<<"$control_wax" \
+        || fail "control: the unmodded game accepted the BZ wax probe: $control_wax"
+    # The reply echoes the refused command (it contains the marker text), so the
+    # executed-say form `] BZ_WAX_CONTROL` is what must be absent.
+    if grep -q '] BZ_WAX_CONTROL' <<<"$control_wax"; then
+        fail "control: the unmodded game ran the BZ wax probe: $control_wax"
+    fi
+    ctl chat "$BIOME_PROBE" >/dev/null
+    ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
+    ctl chat "$SD_PROBE" >/dev/null
+    ctl chat "$TAG_PROBE" >/dev/null
+    ctl chat "/the_bumblezone structure the_bumblezone:hive_temple" >/dev/null
+    # Five chat probes: each refusal is two chat lines ("Unknown or incomplete
+    # command. See below for error" + the underlined echo), so ten lines is the
+    # whole window `ctl messages 10` returns; a sixth probe would push the first
+    # refusal out. The ship is covered by the place refusal below.
+    control_lines=""
+    for i in $(seq 1 40); do
+        control_lines=$(ctl messages 10 | jq -r '.chat[]?')
+        if [ "$(grep -ci 'Unknown or incomplete command' <<<"$control_lines")" -ge 5 ]; then break; fi
+        ctl wait 2 >/dev/null
+    done
+    echo "control reply: $control_lines"
+    control_place=$(ctl command "place structure the_bumblezone:hive_temple 8 8 8" 2>&1 | tr -d '\n')
+    echo "control place structure: $control_place"
+    # ee172b7 (26.4.1) says "Can't find element '...' of type
+    # 'minecraft:worldgen/structure'" where 26.3 said "There is no structure
+    # with type"; accept either refusal spelling, and never a `] ...` say echo.
+    control_refused_structure() { # <reply> <label>
+        grep -Eq "There is no structure with type|Can't find element .* of type 'minecraft:worldgen/structure'" <<<"$1" \
+            || fail "control: the unmodded game accepted the mod $2: $1"
+        if grep -q '] BZ_CONTROL_' <<<"$1"; then
+            fail "control: the unmodded game ran the mod $2 probe: $1"
+        fi
+    }
+    control_refused_structure "$control_place" "structure"
+    control_ship=$(ctl command "place structure the_bumblezone:pirate_ship 40 8 40" 2>&1 | tr -d '\n')
+    echo "control place ship: $control_ship"
+    control_refused_structure "$control_ship" "ship"
+    control_maze=$(ctl command "place structure the_bumblezone:cell_maze 8 8 8" 2>&1 | tr -d '\n')
+    echo "control place maze: $control_maze"
+    control_refused_structure "$control_maze" "maze"
+    control_sanctum=$(ctl command "place structure the_bumblezone:sempiternal_sanctum_blue 8 8 8" 2>&1 | tr -d '\n')
+    echo "control place sanctum: $control_sanctum"
+    control_refused_structure "$control_sanctum" "sanctum"
+    control_tree=$(ctl command "place structure the_bumblezone:cherry_veteran_tree 8 8 8" 2>&1 | tr -d '\n')
+    echo "control place tree: $control_tree"
+    control_refused_structure "$control_tree" "tree"
+    control_hoops=$(ctl command "place structure the_bumblezone:ancient_hoops 8 8 8" 2>&1 | tr -d '\n')
+    echo "control place hoops: $control_hoops"
+    control_refused_structure "$control_hoops" "hoops"
+    control_wax=$(ctl command "place feature the_bumblezone:beehive_beeswax_boundaries 8 0 8" 2>&1 | tr -d '\n')
+    echo "control place feature: $control_wax"
+    grep -Eqi "unknown|can't find element" <<<"$control_wax" \
+        || fail "control: the unmodded game accepted the mod feature: $control_wax"
+    ctl quit >/dev/null 2>&1 || true
+    rm -rf "$CSCRATCH" || true
+    rm -f "$SOCK"
+    SOCK=$MOD_SOCK
+    [ "$(grep -ci 'Unknown or incomplete command' <<<"$control_lines")" -ge 5 ] \
+        || fail "control: the unmodded game accepted a mod readout: $control_lines"
+else
+    [ "$SELFTEST" != 1 ] && echo "control: CONTROL_GAME not set; control leg skipped"
+fi
+
+if [ "$SELFTEST" = 1 ]; then
+    # Inverted claims: the probed cell is a vanilla stand-in and the feature
+    # list is empty. Both are false for this package, so this leg must fail.
+    if grep -q 'biome minecraft:plains' <<<"$biome_lines"; then
+        fail "SELFTEST: the probed cell named minecraft:plains (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the probed cell named a mod biome, not minecraft:plains"
+    if grep -q 'features: 0 entries' <<<"$feature_lines"; then
+        fail "SELFTEST: the feature readout was empty (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the feature readout named entries, not an empty list"
+    # The carried-feature leg's inverted claims: nothing was carried and the
+    # placed feature wrote nothing. Both are false for this package.
+    if ! grep -q 'carried the_bumblezone:beehive_beeswax_boundaries' <<<"$feature_lines"; then
+        fail "SELFTEST: the feature readout carried nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the readout carried a placed id, not an empty list"
+    if grep -q 'BZ_WAX_FLOOR' <<<"$wax_floor_probe"; then
+        echo "SELFTEST: the placed feature wrote its wax, not nothing"
+    else
+        fail "SELFTEST: the placed feature wrote nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    # The decoration leg's inverted claim: the decorated cell is plain honeycomb
+    # (the placed feature never ran during generation). False for this package.
+    if grep -q BZ_WAX_PLAIN <<<"$deco_plain"; then
+        fail "SELFTEST: the decorated cell was plain honeycomb (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the decorated cell was wax, not plain honeycomb"
+    # The thinned-rows leg's inverted claim: every thinned row is all wax (no
+    # per-row thinning). False for this package: the four rows are thinned
+    # (0/1 masks, never all 1s), so this leg must fail.
+    if [ "$THIN_Z8_5_GOT" = "1111111111111111" ] || [ "$THIN_Z8_6_GOT" = "1111111111111111" ] \
+        || [ "$THIN_Z8_250_GOT" = "1111111111111111" ] || [ "$THIN_Z8_251_GOT" = "1111111111111111" ]; then
+        fail "SELFTEST: the thinned rows were all wax (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the thinned rows were thinned, not all wax (y5 $THIN_Z8_5_GOT y6 $THIN_Z8_6_GOT y250 $THIN_Z8_250_GOT y251 $THIN_Z8_251_GOT)"
+    if grep -q 'biome: temperature=0.5 downfall=0.5' <<<"$biome_attr_lines"; then
+        fail "SELFTEST: the biome readout printed the decoder defaults (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the biome readout named the jar's climate, not the decoder defaults"
+    # The per-biome leg's inverted claim: every biome uses the majority palette
+    # (sky 16759808, foliage 7593531 / grass 7600187). It is false for
+    # crystal_canyon and floral_meadow, so this leg must fail.
+    if grep -q "crystal_canyon biome: .*sky=$MAJORITY_SKY" <<<"$CC_LINES"; then
+        fail "SELFTEST: crystal_canyon printed the majority sky (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: crystal_canyon printed its own sky, not the majority one"
+    if grep -q "floral_meadow biome: .*$MAJORITY_PALETTE" <<<"$FM_LINES"; then
+        fail "SELFTEST: floral_meadow printed the majority palette (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: floral_meadow printed its own foliage/grass, not the majority palette"
+    # The decoded-view leg's inverted claim: the game's decoder printed its
+    # defaults (temperature 0.5) instead of the authored JSON. It is false for
+    # this package, so this leg must fail.
+    if grep -q 'decoded: temperature=0.5 downfall=0.5' <<<"$DECODED_LINES"; then
+        fail "SELFTEST: the decoded readout printed the decoder defaults (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the decoded readout named the game's decoded values, not the decoder defaults"
+    # The decoded-spawner leg's inverted claim: the decoded table is empty (a
+    # vanilla list with no spawns). It is false for this package, so this leg
+    # must fail.
+    if ! grep -q 'weight=[1-9]' <<<"$SD_LINES"; then
+        fail "SELFTEST: the decoded spawner table was empty (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the decoded spawner table named entries, not an empty vanilla list"
+    # The biome-tag leg's inverted claim: every membership is false (the tags
+    # are empty). It is false for #the_bumblezone:the_bumblezone, so this leg
+    # must fail.
+    if ! grep -q ': true' <<<"$TAG_LINES"; then
+        fail "SELFTEST: every tag membership was false (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the tag readout named a membership, not an empty tag"
+    # The structure leg's inverted claims: the carried structure id is unknown
+    # and the temple places nothing. Both are false for this package.
+    if grep -q 'Generated structure' <<<"$place_reply"; then
+        echo "SELFTEST: the structure id was registered, not unknown"
+    else
+        fail "SELFTEST: the structure id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if [ -n "$temple_y" ]; then
+        echo "SELFTEST: the temple placed blocks, not nothing"
+    else
+        fail "SELFTEST: the temple placed nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    # The ship leg's inverted claim: the ship id is unknown. It is false for
+    # this package (the ship leg above already checks the placed blocks).
+    if grep -q 'Generated structure' <<<"$ship_place"; then
+        echo "SELFTEST: the ship id was registered, not unknown"
+    else
+        fail "SELFTEST: the ship id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    # The cell-maze leg's inverted claims: the maze id is unknown and it placed
+    # nothing. Both are false for this package.
+    if grep -q 'Generated structure' <<<"$maze_place"; then
+        echo "SELFTEST: the maze id was registered, not unknown"
+    else
+        fail "SELFTEST: the maze id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if [ -n "$maze_wall" ]; then
+        echo "SELFTEST: the maze placed blocks, not nothing"
+    else
+        fail "SELFTEST: the maze placed nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    # The three new layout families' inverted claims: each id is unknown and
+    # placed nothing. Both are false for this package.
+    if grep -q 'Generated structure' <<<"$sanctum_place"; then
+        echo "SELFTEST: the tower id was registered, not unknown"
+    else
+        fail "SELFTEST: the tower id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if [ -n "$sanctum_state" ]; then
+        echo "SELFTEST: the tower placed blocks, not nothing"
+    else
+        fail "SELFTEST: the tower placed nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q 'Generated structure' <<<"$tree_place"; then
+        echo "SELFTEST: the grove id was registered, not unknown"
+    else
+        fail "SELFTEST: the grove id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if [ -n "$tree_state" ]; then
+        echo "SELFTEST: the grove placed blocks, not nothing"
+    else
+        fail "SELFTEST: the grove placed nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q 'Generated structure' <<<"$hoops_place"; then
+        echo "SELFTEST: the arena id was registered, not unknown"
+    else
+        fail "SELFTEST: the arena id was unknown (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if [ -n "$hoops_state" ]; then
+        echo "SELFTEST: the arena placed blocks, not nothing"
+    else
+        fail "SELFTEST: the arena placed nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    # The biome function's inverted claim: the term is zero, so the moved
+    # column keeps the noise-only floor top 40. It is false for this package.
+    if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
+        fail "SELFTEST: the biome term left the floor at the noise-only 40 (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the biome term moved the floor off the noise-only 40"
+    # The solid column's inverted claim: the positive term still leaves air.
+    # It is false for this package.
+    if [ "$(jq -r '.counts["minecraft:honeycomb_block"] // 0' <<<"$solid_server")" -eq 0 ]; then
+        fail "SELFTEST: the positive biome term left the column air (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the positive biome term filled the column, not air"
+    # The kept column's inverted claim: the small term moves it anyway. It is
+    # false for this package.
+    if [ "$(jq -r '[.blocks[][1]] | max' <<<"$kept_floor_server")" != 41 ]; then
+        fail "SELFTEST: the small term moved the kept column (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the small term left the kept column at the noise-only 41"
+    fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
+fi
+
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), and the decorated hive_pillar chunk's thinned boundary rows match the wax oracle"

@@ -132,7 +132,17 @@ def check_tree() -> int:
 
     # The blocked families must not be present as data: the pin cannot apply
     # them without a level reset or a configured-feature registrar.
-    for banned in ("data/minecraft", "data/the_bumblezone/worldgen/feature",
+    # Since 0.1.17 the pin DOES have a feature-type registrar, and the port
+    # carries exactly one configured feature (worldgen/feature/
+    # beehive_beeswax_boundaries.json, its own authored data); any other
+    # configured feature is still blocked.
+    allowed_features = {"beehive_beeswax_boundaries.json"}
+    feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
+    if feature_dir.is_dir():
+        extra = sorted(p.name for p in feature_dir.iterdir() if p.name not in allowed_features)
+        if extra:
+            problems.append(f"data/the_bumblezone/worldgen/feature: blocked families packed: {extra}")
+    for banned in ("data/minecraft",
                    "data/the_bumblezone/dimension_type", "data/the_bumblezone/dimension"):
         if (ROOT / banned).exists():
             problems.append(f"{banned}: packed but blocked at this pin")

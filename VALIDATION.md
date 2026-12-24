@@ -1,5 +1,9 @@
 # The Bumblezone — validation record
 
+> This page is the **0.1.2** record, kept as history. Slices 0.1.3–0.1.7 and their hosted runs are
+> recorded in [`notes.md`](notes.md) (each section quotes its run id and gates); the delivered
+> package is the latest hosted build there.
+
 Pin **`0a875da91dbb0fdcb7ba8c42c11341aa229af51a`**, mixins
 `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`.
 No registry/ledger/PR edit was made by this job.
