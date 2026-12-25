@@ -14,7 +14,9 @@
 # carried feature type: beehive_beeswax_boundaries writes the level's bottom
 # seven and top six layers through /place feature, runs in worldgen (the
 # decoration leg), and its four thinned rows (y 5/6 floor, y 250/251 ceiling)
-# follow the jar's per-row chance against the tools/wax_oracle.py oracle.
+# follow the jar's per-row chance against the tools/wax_oracle.py oracle at three
+# independent hive_pillar decoration origins: chunks (216,264), (232,232) and
+# (248,216) (the last on a mixed 3x3 biome neighbourhood).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -34,8 +36,8 @@
 set -uo pipefail
 export LC_ALL=C
 
-CAMPAIGN=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CAMPAIGN/ports/the_bumblezone
+CAMPAIGN=${CAMPAIGN:-$PWD}
+PORT=${PORT:-$CAMPAIGN}
 CTL=${CTL:-}
 GAME=${GAME:-}
 CONTROL_GAME=${CONTROL_GAME:-}
@@ -88,6 +90,12 @@ MAJORITY_PALETTE="foliage=7593531 grass=7600187"
 
 say() { echo "== $* =="; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# The thinned-row masks this harness asserts must agree with the independent
+# Python oracle for all three decorated hive_pillar chunks: (216,264),
+# (232,232) and (248,232).
+python3 "$(dirname "$0")/wax_oracle.py" --check-e2e "$0" \
+    || fail "the thinned-row harness masks disagree with tools/wax_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -1253,20 +1261,25 @@ say "the decoration path runs the carried placed feature during chunk generation
 # whose 3x3 neighbourhood happened to hold a hive_pillar chunk). This leg
 # requires the chunk's own quart to be hive_pillar.
 dimension_biome_at() { # <x> <z>: the biome the registered source answers there
-    # The reply to THIS probe only: the chat lines present before the send are
-    # subtracted from the window after it (jq array subtraction is a multiset
-    # diff), so an earlier probe's reply can never be matched - reading the
-    # newest line alone raced the server and once returned the previous
-    # probe's reply.
-    local before after reply=""
-    before=$(ctl messages 20 | jq -c '.chat // []')
+    # Anchor to a unique /say marker emitted just before this probe in the
+    # ordered chat window, then read the first biome reply after it. The old
+    # before/after multiset diff (jq array subtraction) removed ALL copies of
+    # a repeated identical reply once the 20-line window slid, so consecutive
+    # probes in the same biome lost their reply; slash-command echoes are not
+    # recorded in .chat[] either. A unique say marker is always recorded.
+    local marker="BZQ_${1}_${2}"
+    local lines reply="" i idx
+    ctl command "say $marker" >/dev/null
     ctl chat "/the_bumblezone dimension $1 0 $2 20261105" >/dev/null
-    local i
     for i in $(seq 1 40); do
-        after=$(ctl messages 20 | jq -c '.chat // []')
-        reply=$(jq -rn --argjson a "$before" --argjson b "$after" \
-            '($b - $a) | map(select(test("\\| biome the_bumblezone:"))) | last // empty' 2>/dev/null)
-        if [ -n "$reply" ]; then break; fi
+        lines=$(ctl messages 20 | jq -r '.chat[]?' 2>/dev/null)
+        idx=$(grep -n -F "$marker" <<<"$lines" | tail -1 | cut -d: -f1)
+        if [ -n "$idx" ]; then
+            # `.chat[]` is newest-first: this probe's reply (sent after the
+            # marker) sits ABOVE the marker (smaller line numbers).
+            reply=$(head -n "$((idx - 1))" <<<"$lines" | grep '| biome the_bumblezone:' | tail -1)
+            [ -n "$reply" ] && break
+        fi
         ctl wait 2 >/dev/null
     done
     echo "$reply"
@@ -1333,22 +1346,47 @@ THIN_X8_5="1111011111001111"
 THIN_X8_6="0000001110000011"
 THIN_X8_250="0000000100000011"
 THIN_X8_251="0001100110111011"
-thin_mask_z() { # <y> <fixed_z> <marker>: cells x=0..15 at z=fixed_z -> 16-char mask
-    local y=$1 fz=$2 marker=$3 x reply mask=""
+# The second hive_pillar decoration origin, chunk (232,232) at [3712,0,3712],
+# has its own decoration seed and therefore its own eight masks:
+# tools/wax_oracle.py --plan 20261105 232 232 (verified by --check-e2e).
+CHUNK2_Z8_5="1101111101111111"
+CHUNK2_Z8_6="1000010100001000"
+CHUNK2_Z8_250="1000011101000010"
+CHUNK2_Z8_251="1110001110110011"
+CHUNK2_X8_5="1100011101111110"
+CHUNK2_X8_6="0010010001011110"
+CHUNK2_X8_250="1100001100111110"
+CHUNK2_X8_251="1010110110111111"
+# The third hive_pillar decoration origin, chunk (248,216) at [3968,0,3456],
+# whose 3x3 quart neighbourhood is mixed (six non-hive_pillar neighbours).
+# Its eight masks come from tools/wax_oracle.py --plan 20261105 248 216
+# (verified by --check-e2e).
+CHUNK3_Z8_5="1111111110111111"
+CHUNK3_Z8_6="0000010000011010"
+CHUNK3_Z8_250="0011100010100000"
+CHUNK3_Z8_251="1100001110111111"
+CHUNK3_X8_5="0011011010010100"
+CHUNK3_X8_6="1010100001100100"
+CHUNK3_X8_250="0100000111010000"
+CHUNK3_X8_251="1011101111111110"
+thin_mask_z_at() { # <origin_x> <origin_z> <y> <fixed_z> <marker>: cells x=0..15 -> 16-char mask
+    local ox=$1 oz=$2 y=$3 fz=$4 marker=$5 x reply mask=""
     for x in $(seq 0 15); do
-        reply=$(ctl command "execute in $DIMENSION if block $((DECO_X + x)) $y $((DECO_Z + fz)) the_bumblezone:beehive_beeswax run say ${marker}_${x}" 2>&1 | tr -d '\n')
+        reply=$(ctl command "execute in $DIMENSION if block $((ox + x)) $y $((oz + fz)) the_bumblezone:beehive_beeswax run say ${marker}_${x}" 2>&1 | tr -d '\n')
         if grep -Fq "${marker}_${x}\"" <<<"$reply"; then mask="${mask}1"; else mask="${mask}0"; fi
     done
     echo "$mask"
 }
-thin_mask_x() { # <y> <fixed_x> <marker>: cells z=0..15 at x=fixed_x -> 16-char mask
-    local y=$1 fx=$2 marker=$3 z reply mask=""
+thin_mask_x_at() { # <origin_x> <origin_z> <y> <fixed_x> <marker>: cells z=0..15 -> 16-char mask
+    local ox=$1 oz=$2 y=$3 fx=$4 marker=$5 z reply mask=""
     for z in $(seq 0 15); do
-        reply=$(ctl command "execute in $DIMENSION if block $((DECO_X + fx)) $y $((DECO_Z + z)) the_bumblezone:beehive_beeswax run say ${marker}_${z}" 2>&1 | tr -d '\n')
+        reply=$(ctl command "execute in $DIMENSION if block $((ox + fx)) $y $((oz + z)) the_bumblezone:beehive_beeswax run say ${marker}_${z}" 2>&1 | tr -d '\n')
         if grep -Fq "${marker}_${z}\"" <<<"$reply"; then mask="${mask}1"; else mask="${mask}0"; fi
     done
     echo "$mask"
 }
+thin_mask_z() { thin_mask_z_at "$DECO_X" "$DECO_Z" "$1" "$2" "$3"; }
+thin_mask_x() { thin_mask_x_at "$DECO_X" "$DECO_Z" "$1" "$2" "$3"; }
 # The rows the jar always fills (diff <= 4) and an interior cell: the wax is
 # only on the boundary layers, so the thinning is not a whole-column artifact.
 THIN_FULL_Z4=$(thin_mask_z 4 8 BZ_THINZ4)
@@ -1407,6 +1445,195 @@ ctl screenshot "$SHOT_DIR/thinned-chat.png" || fail "ctl screenshot failed (thin
 cmp -s "$SHOT_DIR/thinned-baseline.png" "$SHOT_DIR/thinned-chat.png" \
     && fail "the thinned frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/thinned-chat.png $(sha256sum "$SHOT_DIR/thinned-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/thinned-chat.png") B"
+
+say "the decoration oracle holds at a second hive_pillar chunk (232,232)"
+# A second, independent hive_pillar decoration origin at the same seed: chunk
+# (232,232) [3712,0,3712], whose set_decoration_seed differs from (216,264),
+# so every thinned mask must differ and match tools/wax_oracle.py --plan
+# 20261105 232 232. The source's own readout proves the chunk's biome.
+SECOND_X=3712
+SECOND_Z=3712
+CHUNK2_REPLY=$(dimension_biome_at "$SECOND_X" "$SECOND_Z")
+echo "chunk2 search reply [$SECOND_X,0,$SECOND_Z]: $CHUNK2_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '| biome the_bumblezone:hive_pillar (' <<<"$CHUNK2_REPLY" \
+        || fail "chunk (232,232) is not hive_pillar: $CHUNK2_REPLY"
+fi
+ctl command "execute in $DIMENSION run forceload add $SECOND_X $SECOND_Z" >/dev/null
+deco2_ready=""
+for i in $(seq 1 40); do
+    deco2_ready=$(ctl command "execute in $DIMENSION unless block $SECOND_X 0 $SECOND_Z minecraft:air run say BZ_DECO2_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_DECO2_READY <<<"$deco2_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$SECOND_X,0,$SECOND_Z]: $deco2_ready"
+deco2_wax=$(ctl command "execute in $DIMENSION if block $SECOND_X 0 $SECOND_Z the_bumblezone:beehive_beeswax run say BZ_DECO2_WAX" 2>&1 | tr -d '\n')
+echo "decorated floor [$SECOND_X,0,$SECOND_Z]: $deco2_wax"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_DECO2_WAX' <<<"$deco2_wax" \
+        || fail "the carried placed feature did not run in chunk (232,232): $deco2_wax"
+fi
+CHUNK2_FULL_Z4=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 4 8 BZ_C2Z4)
+CHUNK2_FULL_Z252=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 252 8 BZ_C2Z252)
+CHUNK2_MIDDLE=$(ctl command "execute in $DIMENSION if block $((SECOND_X + 8)) 100 $((SECOND_Z + 8)) the_bumblezone:beehive_beeswax run say BZ_C2_MIDDLE" 2>&1 | tr -d '\n')
+CHUNK2_Z8_5_GOT=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 5 8 BZ_C2Z5)
+CHUNK2_Z8_6_GOT=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 6 8 BZ_C2Z6)
+CHUNK2_Z8_250_GOT=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 250 8 BZ_C2Z250)
+CHUNK2_Z8_251_GOT=$(thin_mask_z_at "$SECOND_X" "$SECOND_Z" 251 8 BZ_C2Z251)
+CHUNK2_X8_5_GOT=$(thin_mask_x_at "$SECOND_X" "$SECOND_Z" 5 8 BZ_C2X5)
+CHUNK2_X8_6_GOT=$(thin_mask_x_at "$SECOND_X" "$SECOND_Z" 6 8 BZ_C2X6)
+CHUNK2_X8_250_GOT=$(thin_mask_x_at "$SECOND_X" "$SECOND_Z" 250 8 BZ_C2X250)
+CHUNK2_X8_251_GOT=$(thin_mask_x_at "$SECOND_X" "$SECOND_Z" 251 8 BZ_C2X251)
+echo "thinned rows chunk [232,232]:"
+echo "  y 4   (z=8, full):     got $CHUNK2_FULL_Z4"
+echo "  y 252 (z=8, full):     got $CHUNK2_FULL_Z252"
+echo "  y 5   (z=8, 1/3):      got $CHUNK2_Z8_5_GOT want $CHUNK2_Z8_5"
+echo "  y 6   (z=8, 2/3):      got $CHUNK2_Z8_6_GOT want $CHUNK2_Z8_6"
+echo "  y 250 (z=8, 2/3):      got $CHUNK2_Z8_250_GOT want $CHUNK2_Z8_250"
+echo "  y 251 (z=8, 1/3):      got $CHUNK2_Z8_251_GOT want $CHUNK2_Z8_251"
+echo "  y 5   (x=8, 1/3):      got $CHUNK2_X8_5_GOT want $CHUNK2_X8_5"
+echo "  y 6   (x=8, 2/3):      got $CHUNK2_X8_6_GOT want $CHUNK2_X8_6"
+echo "  y 250 (x=8, 2/3):      got $CHUNK2_X8_250_GOT want $CHUNK2_X8_250"
+echo "  y 251 (x=8, 1/3):      got $CHUNK2_X8_251_GOT want $CHUNK2_X8_251"
+echo "  middle [$(($SECOND_X + 8)),100,$(($SECOND_Z + 8))]: $CHUNK2_MIDDLE"
+if [ "$SELFTEST" != 1 ]; then
+    [ "$CHUNK2_FULL_Z4" = "1111111111111111" ] \
+        || fail "chunk2 always-filled row y 4 is not all wax at z=8: $CHUNK2_FULL_Z4"
+    [ "$CHUNK2_FULL_Z252" = "1111111111111111" ] \
+        || fail "chunk2 always-filled row y 252 is not all wax at z=8: $CHUNK2_FULL_Z252"
+    if grep -Fq '] BZ_C2_MIDDLE' <<<"$CHUNK2_MIDDLE"; then
+        fail "chunk2 feature wrote wax at the interior cell: $CHUNK2_MIDDLE"
+    fi
+    [ "$CHUNK2_Z8_5_GOT" = "$CHUNK2_Z8_5" ] \
+        || fail "chunk2 y 5 (z=8) is $CHUNK2_Z8_5_GOT, the oracle says $CHUNK2_Z8_5"
+    [ "$CHUNK2_Z8_6_GOT" = "$CHUNK2_Z8_6" ] \
+        || fail "chunk2 y 6 (z=8) is $CHUNK2_Z8_6_GOT, the oracle says $CHUNK2_Z8_6"
+    [ "$CHUNK2_Z8_250_GOT" = "$CHUNK2_Z8_250" ] \
+        || fail "chunk2 y 250 (z=8) is $CHUNK2_Z8_250_GOT, the oracle says $CHUNK2_Z8_250"
+    [ "$CHUNK2_Z8_251_GOT" = "$CHUNK2_Z8_251" ] \
+        || fail "chunk2 y 251 (z=8) is $CHUNK2_Z8_251_GOT, the oracle says $CHUNK2_Z8_251"
+    [ "$CHUNK2_X8_5_GOT" = "$CHUNK2_X8_5" ] \
+        || fail "chunk2 y 5 (x=8) is $CHUNK2_X8_5_GOT, the oracle says $CHUNK2_X8_5"
+    [ "$CHUNK2_X8_6_GOT" = "$CHUNK2_X8_6" ] \
+        || fail "chunk2 y 6 (x=8) is $CHUNK2_X8_6_GOT, the oracle says $CHUNK2_X8_6"
+    [ "$CHUNK2_X8_250_GOT" = "$CHUNK2_X8_250" ] \
+        || fail "chunk2 y 250 (x=8) is $CHUNK2_X8_250_GOT, the oracle says $CHUNK2_X8_250"
+    [ "$CHUNK2_X8_251_GOT" = "$CHUNK2_X8_251" ] \
+        || fail "chunk2 y 251 (x=8) is $CHUNK2_X8_251_GOT, the oracle says $CHUNK2_X8_251"
+fi
+ctl screenshot "$SHOT_DIR/chunk2-baseline.png" || fail "ctl screenshot failed (chunk2 baseline)"
+ctl command "execute in $DIMENSION run say BZ_WAX_CHUNK2 chunk 232,232 y5 $(grep -o '1' <<<"$CHUNK2_Z8_5_GOT" | wc -l) y6 $(grep -o '1' <<<"$CHUNK2_Z8_6_GOT" | wc -l) y250 $(grep -o '1' <<<"$CHUNK2_Z8_250_GOT" | wc -l) y251 $(grep -o '1' <<<"$CHUNK2_Z8_251_GOT" | wc -l) of 16" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/chunk2-chat.png" || fail "ctl screenshot failed (chunk2 frame)"
+[ -s "$SHOT_DIR/chunk2-chat.png" ] || fail "the chunk2 frame was not written"
+cmp -s "$SHOT_DIR/chunk2-baseline.png" "$SHOT_DIR/chunk2-chat.png" \
+    && fail "the chunk2 frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/chunk2-chat.png $(sha256sum "$SHOT_DIR/chunk2-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/chunk2-chat.png") B"
+
+say "the decoration oracle holds at a third hive_pillar chunk on a mixed 3x3 neighbourhood"
+# The third origin, chunk (248,216) [3968,0,3456]: a hive_pillar quart whose
+# 3x3 neighbourhood holds non-hive_pillar quarts (the decoration path selects
+# features over that 3x3 biome step). The source's own readout proves both the
+# centre quart and the mixed neighbourhood; the eight thinned masks must equal
+# tools/wax_oracle.py --plan 20261105 248 216, which re-derives the game's
+# placed-feature random for this origin.
+THIRD_X=3968
+THIRD_Z=3456
+CHUNK3_NEIGHBOURS=""
+CHUNK3_MIXED=0
+for dx in -1 0 1; do
+    for dz in -1 0 1; do
+        nx=$((THIRD_X + dx * 16))
+        nz=$((THIRD_Z + dz * 16))
+        nb_reply=$(dimension_biome_at "$nx" "$nz")
+        echo "chunk3 3x3 [$nx,0,$nz]: $nb_reply"
+        CHUNK3_NEIGHBOURS="$CHUNK3_NEIGHBOURS$nb_reply"$'\n'
+        if [ "$dx" = 0 ] && [ "$dz" = 0 ]; then
+            if [ "$SELFTEST" != 1 ]; then
+                grep -q '| biome the_bumblezone:hive_pillar (' <<<"$nb_reply" \
+                    || fail "chunk (248,216) is not hive_pillar: $nb_reply"
+            fi
+        elif ! grep -q '| biome the_bumblezone:hive_pillar (' <<<"$nb_reply"; then
+            CHUNK3_MIXED=$((CHUNK3_MIXED + 1))
+        fi
+    done
+done
+echo "chunk3 3x3 mixed non-hive_pillar neighbours: $CHUNK3_MIXED of 8"
+if [ "$SELFTEST" != 1 ] && [ "$CHUNK3_MIXED" -lt 1 ]; then
+    fail "chunk (248,216)'s 3x3 neighbourhood is uniform hive_pillar, not mixed"
+fi
+ctl command "execute in $DIMENSION run forceload add $THIRD_X $THIRD_Z" >/dev/null
+deco3_ready=""
+for i in $(seq 1 40); do
+    deco3_ready=$(ctl command "execute in $DIMENSION unless block $THIRD_X 0 $THIRD_Z minecraft:air run say BZ_DECO3_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_DECO3_READY <<<"$deco3_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$THIRD_X,0,$THIRD_Z]: $deco3_ready"
+deco3_wax=$(ctl command "execute in $DIMENSION if block $THIRD_X 0 $THIRD_Z the_bumblezone:beehive_beeswax run say BZ_DECO3_WAX" 2>&1 | tr -d '\n')
+echo "decorated floor [$THIRD_X,0,$THIRD_Z]: $deco3_wax"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_DECO3_READY' <<<"$deco3_ready" \
+        || fail "chunk (248,232) did not generate a solid floor: $deco3_ready"
+    grep -q '] BZ_DECO3_WAX' <<<"$deco3_wax" \
+        || fail "the carried placed feature did not run in chunk (248,232): $deco3_wax"
+fi
+CHUNK3_FULL_Z4=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 4 8 BZ_C3Z4)
+CHUNK3_FULL_Z252=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 252 8 BZ_C3Z252)
+CHUNK3_MIDDLE=$(ctl command "execute in $DIMENSION if block $((THIRD_X + 8)) 100 $((THIRD_Z + 8)) the_bumblezone:beehive_beeswax run say BZ_C3_MIDDLE" 2>&1 | tr -d '\n')
+CHUNK3_Z8_5_GOT=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 5 8 BZ_C3Z5)
+CHUNK3_Z8_6_GOT=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 6 8 BZ_C3Z6)
+CHUNK3_Z8_250_GOT=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 250 8 BZ_C3Z250)
+CHUNK3_Z8_251_GOT=$(thin_mask_z_at "$THIRD_X" "$THIRD_Z" 251 8 BZ_C3Z251)
+CHUNK3_X8_5_GOT=$(thin_mask_x_at "$THIRD_X" "$THIRD_Z" 5 8 BZ_C3X5)
+CHUNK3_X8_6_GOT=$(thin_mask_x_at "$THIRD_X" "$THIRD_Z" 6 8 BZ_C3X6)
+CHUNK3_X8_250_GOT=$(thin_mask_x_at "$THIRD_X" "$THIRD_Z" 250 8 BZ_C3X250)
+CHUNK3_X8_251_GOT=$(thin_mask_x_at "$THIRD_X" "$THIRD_Z" 251 8 BZ_C3X251)
+echo "thinned rows chunk [248,216]:"
+echo "  y 4   (z=8, full):     got $CHUNK3_FULL_Z4"
+echo "  y 252 (z=8, full):     got $CHUNK3_FULL_Z252"
+echo "  y 5   (z=8, 1/3):      got $CHUNK3_Z8_5_GOT want $CHUNK3_Z8_5"
+echo "  y 6   (z=8, 2/3):      got $CHUNK3_Z8_6_GOT want $CHUNK3_Z8_6"
+echo "  y 250 (z=8, 2/3):      got $CHUNK3_Z8_250_GOT want $CHUNK3_Z8_250"
+echo "  y 251 (z=8, 1/3):      got $CHUNK3_Z8_251_GOT want $CHUNK3_Z8_251"
+echo "  y 5   (x=8, 1/3):      got $CHUNK3_X8_5_GOT want $CHUNK3_X8_5"
+echo "  y 6   (x=8, 2/3):      got $CHUNK3_X8_6_GOT want $CHUNK3_X8_6"
+echo "  y 250 (x=8, 2/3):      got $CHUNK3_X8_250_GOT want $CHUNK3_X8_250"
+echo "  y 251 (x=8, 1/3):      got $CHUNK3_X8_251_GOT want $CHUNK3_X8_251"
+echo "  middle [$(($THIRD_X + 8)),100,$(($THIRD_Z + 8))]: $CHUNK3_MIDDLE"
+if [ "$SELFTEST" != 1 ]; then
+    [ "$CHUNK3_FULL_Z4" = "1111111111111111" ] \
+        || fail "chunk3 always-filled row y 4 is not all wax at z=8: $CHUNK3_FULL_Z4"
+    [ "$CHUNK3_FULL_Z252" = "1111111111111111" ] \
+        || fail "chunk3 always-filled row y 252 is not all wax at z=8: $CHUNK3_FULL_Z252"
+    if grep -Fq '] BZ_C3_MIDDLE' <<<"$CHUNK3_MIDDLE"; then
+        fail "chunk3 feature wrote wax at the interior cell: $CHUNK3_MIDDLE"
+    fi
+    [ "$CHUNK3_Z8_5_GOT" = "$CHUNK3_Z8_5" ] \
+        || fail "chunk3 y 5 (z=8) is $CHUNK3_Z8_5_GOT, the oracle says $CHUNK3_Z8_5"
+    [ "$CHUNK3_Z8_6_GOT" = "$CHUNK3_Z8_6" ] \
+        || fail "chunk3 y 6 (z=8) is $CHUNK3_Z8_6_GOT, the oracle says $CHUNK3_Z8_6"
+    [ "$CHUNK3_Z8_250_GOT" = "$CHUNK3_Z8_250" ] \
+        || fail "chunk3 y 250 (z=8) is $CHUNK3_Z8_250_GOT, the oracle says $CHUNK3_Z8_250"
+    [ "$CHUNK3_Z8_251_GOT" = "$CHUNK3_Z8_251" ] \
+        || fail "chunk3 y 251 (z=8) is $CHUNK3_Z8_251_GOT, the oracle says $CHUNK3_Z8_251"
+    [ "$CHUNK3_X8_5_GOT" = "$CHUNK3_X8_5" ] \
+        || fail "chunk3 y 5 (x=8) is $CHUNK3_X8_5_GOT, the oracle says $CHUNK3_X8_5"
+    [ "$CHUNK3_X8_6_GOT" = "$CHUNK3_X8_6" ] \
+        || fail "chunk3 y 6 (x=8) is $CHUNK3_X8_6_GOT, the oracle says $CHUNK3_X8_6"
+    [ "$CHUNK3_X8_250_GOT" = "$CHUNK3_X8_250" ] \
+        || fail "chunk3 y 250 (x=8) is $CHUNK3_X8_250_GOT, the oracle says $CHUNK3_X8_250"
+    [ "$CHUNK3_X8_251_GOT" = "$CHUNK3_X8_251" ] \
+        || fail "chunk3 y 251 (x=8) is $CHUNK3_X8_251_GOT, the oracle says $CHUNK3_X8_251"
+fi
+ctl screenshot "$SHOT_DIR/chunk3-baseline.png" || fail "ctl screenshot failed (chunk3 baseline)"
+ctl command "execute in $DIMENSION run say BZ_WAX_CHUNK3 chunk 248,216 y5 $(grep -o '1' <<<"$CHUNK3_Z8_5_GOT" | wc -l) y6 $(grep -o '1' <<<"$CHUNK3_Z8_6_GOT" | wc -l) y250 $(grep -o '1' <<<"$CHUNK3_Z8_250_GOT" | wc -l) y251 $(grep -o '1' <<<"$CHUNK3_Z8_251_GOT" | wc -l) of 16" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/chunk3-chat.png" || fail "ctl screenshot failed (chunk3 frame)"
+[ -s "$SHOT_DIR/chunk3-chat.png" ] || fail "the chunk3 frame was not written"
+cmp -s "$SHOT_DIR/chunk3-baseline.png" "$SHOT_DIR/chunk3-chat.png" \
+    && fail "the chunk3 frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/chunk3-chat.png $(sha256sum "$SHOT_DIR/chunk3-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/chunk3-chat.png") B"
 
 say "the carried feature type writes the jar's boundary layers"
 # /place feature runs a configured feature through LevelRef::place_feature at
@@ -1568,6 +1795,20 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the thinned rows were all wax (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the thinned rows were thinned, not all wax (y5 $THIN_Z8_5_GOT y6 $THIN_Z8_6_GOT y250 $THIN_Z8_250_GOT y251 $THIN_Z8_251_GOT)"
+    # The second origin's inverted claim: all four thinned rows at chunk
+    # (232,232) are all wax (no thinning). False for this package.
+    if [ "$CHUNK2_Z8_5_GOT" = "1111111111111111" ] || [ "$CHUNK2_Z8_6_GOT" = "1111111111111111" ] \
+        || [ "$CHUNK2_Z8_250_GOT" = "1111111111111111" ] || [ "$CHUNK2_Z8_251_GOT" = "1111111111111111" ]; then
+        fail "SELFTEST: the chunk2 thinned rows were all wax (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the chunk2 thinned rows were thinned, not all wax (y5 $CHUNK2_Z8_5_GOT y6 $CHUNK2_Z8_6_GOT y250 $CHUNK2_Z8_250_GOT y251 $CHUNK2_Z8_251_GOT)"
+    # The third origin's inverted claim: all four thinned rows at chunk
+    # (248,216) are all wax (no thinning). False for this package.
+    if [ "$CHUNK3_Z8_5_GOT" = "1111111111111111" ] || [ "$CHUNK3_Z8_6_GOT" = "1111111111111111" ] \
+        || [ "$CHUNK3_Z8_250_GOT" = "1111111111111111" ] || [ "$CHUNK3_Z8_251_GOT" = "1111111111111111" ]; then
+        fail "SELFTEST: the chunk3 thinned rows were all wax (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the chunk3 thinned rows were thinned, not all wax (y5 $CHUNK3_Z8_5_GOT y6 $CHUNK3_Z8_6_GOT y250 $CHUNK3_Z8_250_GOT y251 $CHUNK3_Z8_251_GOT)"
     if grep -q 'biome: temperature=0.5 downfall=0.5' <<<"$biome_attr_lines"; then
         fail "SELFTEST: the biome readout printed the decoder defaults (the inverted claim held; unexpected) (selftest, must fail)"
     fi
