@@ -948,15 +948,18 @@ pub fn spawners_line(biome: &str) -> String {
 }
 
 /// Feature types this port can actually place today: the jar's
-/// `beehive_beeswax_boundaries` (0.1.17) and `carvable_wax_roads` (0.1.20),
-/// whose Java bodies write only blocks the port carries (the boundary wax; the
-/// carving wax and the vanilla dirt family). Every other configured feature the
-/// jar's biomes reference needs a custom `FeatureType` whose Java body places
-/// blocks, fluids, entities or NBT templates the port does not carry. The
-/// readout prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 2] = [
+/// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20) and
+/// `glistering_honey_crystal_ceiling_bands` (0.1.21), whose Java bodies write
+/// only blocks the port carries (the boundary wax; the carving wax and the
+/// vanilla dirt family; the glistering honey crystal and the surface's filled
+/// porous honeycomb). Every other configured feature the jar's biomes reference
+/// needs a custom `FeatureType` whose Java body places blocks, fluids, entities
+/// or NBT templates the port does not carry. The readout prints the count of
+/// entries it carries.
+pub const CARRIED_TYPES: [&str; 3] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
+    "the_bumblezone:glistering_honey_crystal_ceiling_bands",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1045,6 +1048,55 @@ pub fn wax_road_carving(noise: f32) -> Option<WaxRoadCarving> {
         Some(WaxRoadCarving::Flower)
     } else {
         None
+    }
+}
+
+/// One action of the jar's `glistering_honey_crystal_ceiling_bands` rule for
+/// one column's OpenSimplex2 draw.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlisteringCeilingBand {
+    /// `noise^2 < 0.0175f`: fill up to [`GLISTERING_BAND_HEIGHT`] filled porous
+    /// honeycomb blocks upward from the ceiling bottom.
+    Fill,
+    /// `noise - 0.21f > 0`: the jar's `zSkipping` adds `extra` columns, then
+    /// the loop's own `z++` moves one more.
+    Skip(i32),
+    /// Outside both bands: leave the column unchanged.
+    None,
+}
+
+/// The jar's `fillUpward` cap: at most this many filled porous honeycomb
+/// blocks from the ceiling bottom become glistering honey crystal.
+pub const GLISTERING_BAND_HEIGHT: i32 = 7;
+
+/// The jar's `glistering_honey_crystal_ceiling_bands` band rule for one
+/// column's OpenSimplex2 draw: `noise - 0.21f > 0` is the `zSkipping` branch
+/// (its distance thresholds 0.4..0.8 add 1..5 columns), else
+/// `noise^2 < 0.0175f` fills the ceiling band, else the column is left alone.
+#[must_use]
+pub fn glistering_ceiling_band(noise: f32) -> GlisteringCeilingBand {
+    let n = f64::from(noise);
+    let distance = n - f64::from(0.21_f32);
+    if distance > 0.0 {
+        let step = if distance >= 0.8 {
+            5
+        } else if distance >= 0.7 {
+            4
+        } else if distance >= 0.6 {
+            3
+        } else if distance >= 0.5 {
+            2
+        } else if distance >= 0.4 {
+            1
+        } else {
+            0
+        };
+        return GlisteringCeilingBand::Skip(step);
+    }
+    if n * n < f64::from(0.0175_f32) {
+        GlisteringCeilingBand::Fill
+    } else {
+        GlisteringCeilingBand::None
     }
 }
 
@@ -1232,8 +1284,9 @@ fn os_noise3_unrotated_base(seed: i64, xr: f64, yr: f64, zr: f64) -> f32 {
 }
 
 /// OpenSimplex2 `noise3_ImproveXZ(seed, x, y, z)`, the noise the jar's
-/// `carvable_wax_roads` draws at `(x * 0.02225, 0, z * 0.02225)`. The f32
-/// arithmetic order matches the reference implementation bit-for-bit.
+/// `carvable_wax_roads` draws at `(x * 0.02225, 0, z * 0.02225)` and its
+/// `glistering_honey_crystal_ceiling_bands` at `(x * 0.015, 0, z * 0.015)`.
+/// The f32 arithmetic order matches the reference implementation bit-for-bit.
 #[must_use]
 pub fn open_simplex_noise3_improve_xz(seed: i64, x: f64, y: f64, z: f64) -> f32 {
     let xz = x + z;
@@ -1332,9 +1385,9 @@ fn zoom_fiddle(seed: i64) -> f64 {
 /// `horizon-core`'s `BiomeZoom::quart_at_block`: the jittered Voronoi quart
 /// corner the game's block-to-quart biome zoom picks for `block` at
 /// `world_seed`. The jar's `carvable_wax_roads` checks `getBiome(pos)` at
-/// y 70; the port reads the stored noise biome at this quart through
-/// `FeatureContext::noise_biome_is`, the same cell the game's biome lookup
-/// resolves.
+/// y 70 and `glistering_honey_crystal_ceiling_bands` at y 100; the port reads
+/// the stored noise biome at this quart through `FeatureContext::noise_biome_is`,
+/// the same cell the game's biome lookup resolves.
 #[must_use]
 pub fn zoomed_quart(block: [i32; 3], world_seed: i64) -> [i32; 3] {
     let seed = obfuscate_seed(world_seed);
@@ -3008,6 +3061,13 @@ mod tests {
              carried the_bumblezone:carvable_wax_roads (step 0)"
         );
         assert_eq!(
+            features_line("the_bumblezone:bumbling_beepartments"),
+            "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; \
+             carvers 0; 12 placed ids -> 10 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
+        );
+        assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
             "the_bumblezone:no_such_biome features: unknown biome"
         );
@@ -3077,6 +3137,7 @@ mod tests {
             ([-239, 70, 10], [-60, 17, 2]),
             ([-238, 70, 9], [-60, 17, 2]),
             ([-237, 70, 1], [-60, 17, 0]),
+            ([-256, 100, -228], [-65, 24, -57]),
             ([3456, 70, 4224], [864, 17, 1055]),
             ([100, 40, -37], [25, 10, -9]),
             ([-1, 63, -1], [-1, 15, -1]),
@@ -3114,6 +3175,58 @@ mod tests {
         assert_eq!(wax_road_z_skip(1.0), Some(8));
     }
 
+    /// RED FIRST (slice 0.1.21): the jar's
+    /// `glistering_honey_crystal_ceiling_bands` draws OpenSimplex2 at
+    /// `(x * 0.015, 0, z * 0.015)`: `noise^2 < 0.0175f` fills up to seven
+    /// filled porous honeycomb blocks upward from the ceiling bottom,
+    /// `noise - 0.21f > 0` skips z columns, and the rest leaves the column
+    /// alone. The two cell draws are the oracle's values for the carried
+    /// bumbling_beepartments chunk (-16,-15); the rest pins the float
+    /// thresholds and the `zSkipping` steps.
+    #[test]
+    fn the_glistering_ceiling_bands_follow_the_jars_bands() {
+        let placed =
+            open_simplex_noise3_improve_xz(20_261_105, -256.0 * 0.015, 0.0, -228.0 * 0.015);
+        assert_eq!(placed.to_bits(), 0x3da8_1613);
+        assert_eq!(glistering_ceiling_band(placed), GlisteringCeilingBand::Fill);
+        let diff = open_simplex_noise3_improve_xz(20_261_105, -256.0 * 0.015, 0.0, -229.0 * 0.015);
+        assert_eq!(diff.to_bits(), 0x3db2_8091);
+        assert_eq!(glistering_ceiling_band(diff), GlisteringCeilingBand::Fill);
+        assert_eq!(GLISTERING_BAND_HEIGHT, 7);
+        assert_eq!(glistering_ceiling_band(0.0), GlisteringCeilingBand::Fill);
+        assert_eq!(glistering_ceiling_band(0.13), GlisteringCeilingBand::Fill);
+        assert_eq!(glistering_ceiling_band(0.1323), GlisteringCeilingBand::None);
+        assert_eq!(glistering_ceiling_band(0.21), GlisteringCeilingBand::None);
+        assert_eq!(
+            glistering_ceiling_band(0.22),
+            GlisteringCeilingBand::Skip(0)
+        );
+        assert_eq!(
+            glistering_ceiling_band(0.61),
+            GlisteringCeilingBand::Skip(1)
+        );
+        assert_eq!(
+            glistering_ceiling_band(0.71),
+            GlisteringCeilingBand::Skip(1)
+        );
+        assert_eq!(
+            glistering_ceiling_band(0.72),
+            GlisteringCeilingBand::Skip(2)
+        );
+        assert_eq!(
+            glistering_ceiling_band(0.81),
+            GlisteringCeilingBand::Skip(3)
+        );
+        assert_eq!(
+            glistering_ceiling_band(0.91),
+            GlisteringCeilingBand::Skip(4)
+        );
+        assert_eq!(
+            glistering_ceiling_band(1.02),
+            GlisteringCeilingBand::Skip(5)
+        );
+    }
+
     /// Every type the port claims to place must be a type the jar's biomes
     /// actually reference; a carried entry with no reference would be a claim
     /// the contract cannot back.
@@ -3123,9 +3236,10 @@ mod tests {
             CARRIED_TYPES.as_slice(),
             [
                 "the_bumblezone:beehive_beeswax_boundaries",
-                "the_bumblezone:carvable_wax_roads"
+                "the_bumblezone:carvable_wax_roads",
+                "the_bumblezone:glistering_honey_crystal_ceiling_bands"
             ],
-            "the two feature types this port installs"
+            "the three feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(

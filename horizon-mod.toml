@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.20"
+version = "0.1.21"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -82,6 +82,19 @@ at y 70 and writes carvable_wax[carving=bricks|flower] in the jar's two
 OpenSimplex2 noise bands; proved in game in a force-loaded floral_meadow chunk
 before any /place, with a differential grass_block column and the inverted
 SELFTEST ending EXIT:1.
+0.1.21 carries the jar's glistering_honey_crystal_ceiling_bands feature type
+(the third custom feature type): its configured feature (biome
+the_bumblezone:bumbling_beepartments) and placed feature (empty placement list)
+are our own 26.3 data, installed in bumbling_beepartments step 0 from the jar's
+contract, and it registers the data-only the_bumblezone:glistering_honey_crystal
+block (facing state, light 11, no occlusion, honeycomb template). Its placer
+checks the zoomed biome at y 100, scans each column y 100..220 for a
+filled_porous_honeycomb_block directly above air (the ceiling bottom), draws
+OpenSimplex2 noise3_ImproveXZ at 0.015 scale, skips z columns in the jar's
+zSkipping band, and fills up to seven filled porous blocks upward with
+glistering_honey_crystal[facing=down] in its noise band; proved in game in a
+force-loaded bumbling_beepartments chunk before any /place, with a
+plain-honeycomb differential cell and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

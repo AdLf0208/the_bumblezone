@@ -14,8 +14,10 @@ the spawn-cost overlay keeps each entity's energy budget and charge inside the
 `natural_mob_spawns` argument where 26.3 reads it. The carvers stay empty (the
 jar declares none); the feature steps hold only the placed features the port
 actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
-`hive_pillar` step 0's `beehive_beeswax_boundaries` and `floral_meadow` step
-0's `carvable_wax_roads`.
+`hive_pillar` step 0's `beehive_beeswax_boundaries`, `floral_meadow` step 0's
+`carvable_wax_roads` and `bumbling_beepartments` step 0's
+`glistering_honey_crystal_ceiling_bands`. Both data roots the port keeps
+mirrored (`data/` and the bundled `worldgen_pack`) are written and checked.
 
     python3 tools/gen_biomes.py           # write the files
     python3 tools/gen_biomes.py --check   # assert the tree matches this generator
@@ -34,6 +36,7 @@ SPAWNERS = ROOT / "tools/spawner_contract.json"
 ATTRIBUTES = ROOT / "tools/attribute_contract.json"
 FEATURES = ROOT / "tools/feature_contract.json"
 OUT = ROOT / "data/the_bumblezone/worldgen/biome"
+PACK_OUT = ROOT / "data/the_bumblezone/worldgen_pack/data/the_bumblezone/worldgen/biome"
 STEPS = 7  # vanilla biome.features has 7 decoration steps
 # The jar's step entries this port actually installs, per biome: only the
 # placed features whose configured type the port registers (see
@@ -41,6 +44,9 @@ STEPS = 7  # vanilla biome.features has 7 decoration steps
 CARRIED_BIOME_PLACED = {
     "hive_pillar": ("the_bumblezone:beehive_beeswax_boundaries",),
     "floral_meadow": ("the_bumblezone:carvable_wax_roads",),
+    "bumbling_beepartments": (
+        "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+    ),
 }
 
 
@@ -191,22 +197,24 @@ def main() -> int:
     }
     if args.check:
         problems = []
-        actual = {p.name: p.read_bytes() for p in OUT.glob("*.json")} if OUT.is_dir() else {}
-        if set(actual) != set(want):
-            problems.append(f"files: tree {sorted(actual)} != contract {sorted(want)}")
-        for name, data in want.items():
-            if actual.get(name) != data:
-                problems.append(f"{name}: tree bytes differ from generator output")
+        for root in (OUT, PACK_OUT):
+            actual = {p.name: p.read_bytes() for p in root.glob("*.json")} if root.is_dir() else {}
+            if set(actual) != set(want):
+                problems.append(f"files: tree {root.relative_to(ROOT)} {sorted(actual)} != contract {sorted(want)}")
+            for name, data in want.items():
+                if actual.get(name) != data:
+                    problems.append(f"{root.relative_to(ROOT)}/{name}: tree bytes differ from generator output")
         if problems:
             for p in problems:
                 print(f"FAIL {p}", file=sys.stderr)
             return 1
-        print(f"OK    {len(want)} biome files match the generator ({sum(map(len, want.values()))} bytes)")
+        print(f"OK    {len(want)} biome files match the generator in both data roots ({sum(map(len, want.values()))} bytes)")
         return 0
-    OUT.mkdir(parents=True, exist_ok=True)
-    for name, data in sorted(want.items()):
-        (OUT / name).write_bytes(data)
-    print(f"wrote {len(want)} biome files to {OUT.relative_to(ROOT)}")
+    for root in (OUT, PACK_OUT):
+        root.mkdir(parents=True, exist_ok=True)
+        for name, data in sorted(want.items()):
+            (root / name).write_bytes(data)
+    print(f"wrote {len(want)} biome files to {OUT.relative_to(ROOT)} and {PACK_OUT.relative_to(ROOT)}")
     return 0
 
 

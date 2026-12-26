@@ -136,7 +136,11 @@ def check_tree() -> int:
     # carries the configured features whose types it registers (0.1.17's
     # beehive_beeswax_boundaries and 0.1.20's carvable_wax_roads, both our own
     # authored data); any other configured feature is still blocked.
-    allowed_features = {"beehive_beeswax_boundaries.json", "carvable_wax_roads.json"}
+    allowed_features = {
+        "beehive_beeswax_boundaries.json",
+        "carvable_wax_roads.json",
+        "glistering_honey_crystal_ceiling_bands.json",
+    }
     feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
     if feature_dir.is_dir():
         extra = sorted(p.name for p in feature_dir.iterdir() if p.name not in allowed_features)

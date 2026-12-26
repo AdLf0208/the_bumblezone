@@ -55,7 +55,9 @@
     "water_color": "#ccebff"
   },
   "features": [
-    [],
+    [
+      "the_bumblezone:glistering_honey_crystal_ceiling_bands"
+    ],
     [],
     [],
     [],

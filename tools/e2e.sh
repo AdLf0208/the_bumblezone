@@ -19,7 +19,12 @@
 # (248,216) (the last on a mixed 3x3 biome neighbourhood). The second carried
 # feature type, carvable_wax_roads, runs in a force-loaded floral_meadow chunk
 # during decoration: its bricks/flower bands and its untouched differential cell
-# come from tools/wax_roads_oracle.py (--selftest and --check-e2e gated).
+# come from tools/wax_roads_oracle.py (--selftest and --check-e2e gated). The
+# third carried feature type, glistering_honey_crystal_ceiling_bands, runs in a
+# force-loaded bumbling_beepartments chunk during decoration: its ceiling band
+# of glistering_honey_crystal[facing=down] over the filled porous honeycomb
+# ceiling bottom, its fillUpward stop and its plain-honeycomb differential
+# come from tools/glister_oracle.py (--selftest and --check-e2e gated).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -68,6 +73,22 @@ WAXROADS_MIDDLE_CELL="-239 100 10"
 WAXROADS_BIOME="| biome the_bumblezone:floral_meadow (6)"
 WAXROADS_DIFF_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
 WAXROADS_FLORAL_READOUT="the_bumblezone:floral_meadow features: 22 entries in steps 0,3,4,5,6,7,8; carvers 0; 22 placed ids -> 13 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:carvable_wax_roads (step 0)"
+# The carried glistering_honey_crystal_ceiling_bands feature (bumbling_beepartments
+# step 0, empty placement list, configured biome the_bumblezone:bumbling_beepartments):
+# the force-loaded chunk (-16,-15) at [-256,0,-240], its readout cell at the
+# chunk centre, and the ceiling cells tools/glister_oracle.py --plan 20261105
+# -16 -15 derives. The oracle's --check-e2e gate below verifies every one.
+GLISTER_X=-256
+GLISTER_Z=-240
+GLISTER_CENTER_X=-248
+GLISTER_CENTER_Z=-232
+GLISTER_CELL="-256 125 -228"
+GLISTER_TOP_CELL="-256 126 -228"
+GLISTER_ABOVE_CELL="-256 127 -228"
+GLISTER_BELOW_CELL="-256 124 -228"
+GLISTER_DIFF_CELL="-256 115 -229"
+GLISTER_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
+GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
 BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
 BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
 SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
@@ -114,6 +135,8 @@ python3 "$(dirname "$0")/wax_oracle.py" --check-e2e "$0" \
     || fail "the thinned-row harness masks disagree with tools/wax_oracle.py"
 python3 "$(dirname "$0")/wax_roads_oracle.py" --check-e2e "$0" \
     || fail "the wax-roads harness cells disagree with tools/wax_roads_oracle.py"
+python3 "$(dirname "$0")/glister_oracle.py" --check-e2e "$0" \
+    || fail "the glistering-ceiling harness cells disagree with tools/glister_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -514,8 +537,11 @@ ctl wait 4 >/dev/null
 placed_porous=$(ctl command "execute in $DIMENSION if block 8 60 8 the_bumblezone:porous_honeycomb_block run say BZ_PLACED_POROUS" 2>&1 | tr -d '\n')
 placed_wavy=$(ctl command "execute in $DIMENSION if block 8 61 8 the_bumblezone:carvable_wax[carving=wavy] run say BZ_PLACED_WAVY" 2>&1 | tr -d '\n')
 unknown_block=$(ctl command "execute in $DIMENSION run setblock 8 62 8 the_bumblezone:no_such_block" 2>&1 | tr -d '\n')
+ctl command "execute in $DIMENSION run setblock 8 62 8 the_bumblezone:glistering_honey_crystal[facing=down]" >/dev/null
+placed_glister=$(ctl command "execute in $DIMENSION if block 8 62 8 the_bumblezone:glistering_honey_crystal[facing=down] run say BZ_PLACED_GLISTER" 2>&1 | tr -d '\n')
 echo "placed porous: $placed_porous"
 echo "placed carvable_wax[carving=wavy]: $placed_wavy"
+echo "placed glistering_honey_crystal[facing=down]: $placed_glister"
 echo "unknown block: $unknown_block"
 # Client reads (ctl block reads the client level): step in, read, step out.
 surface_enter=$(ctl command "execute as @p at @p in $DIMENSION run tp @s 8 100 8" 2>&1 | tr -d '\n')
@@ -599,6 +625,8 @@ if [ "$SELFTEST" != 1 ]; then
         || fail "the placed porous_honeycomb_block did not read back: $placed_porous"
     grep -q BZ_PLACED_WAVY <<<"$placed_wavy" \
         || fail "the placed carvable_wax[carving=wavy] did not read back: $placed_wavy"
+    grep -q BZ_PLACED_GLISTER <<<"$placed_glister" \
+        || fail "the placed glistering_honey_crystal[facing=down] did not read back: $placed_glister"
     if grep -q 'Changed the block' <<<"$unknown_block"; then
         fail "an unknown block id was accepted: $unknown_block"
     fi
@@ -1730,6 +1758,97 @@ cmp -s "$SHOT_DIR/waxroads-baseline.png" "$SHOT_DIR/waxroads-chat.png" \
     && fail "the waxroads frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/waxroads-chat.png $(sha256sum "$SHOT_DIR/waxroads-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/waxroads-chat.png") B"
 
+say "the carried glistering_honey_crystal_ceiling_bands feature runs during bumbling_beepartments decoration"
+# The jar's glistering_honey_crystal_ceiling_bands placed feature sits in
+# bumbling_beepartments step 0 with an empty placement list, so during
+# decoration the feature origin is the chunk origin. In the force-loaded
+# bumbling_beepartments chunk (-16,-15) at [-256,0,-240] it checks the zoomed
+# biome at y 100, scans each column y 100..220 for a filled porous honeycomb
+# block directly above air (the ceiling bottom), draws OpenSimplex2 at
+# (x * 0.015, 0, z * 0.015), skips z columns in its zSkipping band and writes
+# glistering_honey_crystal[facing=down] upward from the ceiling bottom for at
+# most seven filled porous blocks. tools/glister_oracle.py re-derives the
+# placement and --check-e2e pinned the cells below before launch. No
+# /place feature ran. The differential cell is a plain honeycomb ceiling block
+# whose column is bumbling_beepartments at y 100 and whose noise is in the
+# same fill band, so only the jar's filled-porous material test keeps it clean.
+GLISTER_BIOME_REPLY=$(dimension_biome_at "$GLISTER_CENTER_X" "$GLISTER_CENTER_Z")
+echo "glister search reply [$GLISTER_CENTER_X,0,$GLISTER_CENTER_Z]: $GLISTER_BIOME_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$GLISTER_BIOME" <<<"$GLISTER_BIOME_REPLY" \
+        || fail "the bumbling_beepartments chunk's y=0 readout is not bumbling_beepartments: $GLISTER_BIOME_REPLY"
+fi
+ctl command "execute in $DIMENSION run forceload add $GLISTER_X $GLISTER_Z" >/dev/null
+glister_ready=""
+for i in $(seq 1 40); do
+    glister_ready=$(ctl command "execute in $DIMENSION unless block $GLISTER_X 0 $GLISTER_Z minecraft:air run say BZ_GLISTER_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_GLISTER_READY <<<"$glister_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$GLISTER_X,0,$GLISTER_Z]: $glister_ready"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_GLISTER_READY' <<<"$glister_ready" \
+        || fail "the bumbling_beepartments chunk did not generate: $glister_ready"
+fi
+read -r GLISTER_BX GLISTER_BY GLISTER_BZ <<<"$GLISTER_CELL"
+read -r GLISTER_TX GLISTER_TY GLISTER_TZ <<<"$GLISTER_TOP_CELL"
+read -r GLISTER_AX GLISTER_AY GLISTER_AZ <<<"$GLISTER_ABOVE_CELL"
+read -r GLISTER_LX GLISTER_LY GLISTER_LZ <<<"$GLISTER_BELOW_CELL"
+read -r GLISTER_DX GLISTER_DY GLISTER_DZ <<<"$GLISTER_DIFF_CELL"
+glister_cell=$(ctl command "execute in $DIMENSION if block $GLISTER_BX $GLISTER_BY $GLISTER_BZ the_bumblezone:glistering_honey_crystal run say BZ_GLISTER_CEILING" 2>&1 | tr -d '\n')
+echo "glister ceiling cell [$GLISTER_CELL]: $glister_cell"
+glister_facing=$(ctl command "execute in $DIMENSION if block $GLISTER_BX $GLISTER_BY $GLISTER_BZ the_bumblezone:glistering_honey_crystal[facing=down] run say BZ_GLISTER_FACING" 2>&1 | tr -d '\n')
+echo "glister ceiling cell facing=down [$GLISTER_CELL]: $glister_facing"
+glister_top=$(ctl command "execute in $DIMENSION if block $GLISTER_TX $GLISTER_TY $GLISTER_TZ the_bumblezone:glistering_honey_crystal[facing=down] run say BZ_GLISTER_TOP" 2>&1 | tr -d '\n')
+echo "glister band top [$GLISTER_TOP_CELL]: $glister_top"
+glister_below_air=$(ctl command "execute in $DIMENSION if block $GLISTER_LX $GLISTER_LY $GLISTER_LZ minecraft:air run say BZ_GLISTER_AIR" 2>&1 | tr -d '\n')
+echo "glister cell below band air [$GLISTER_BELOW_CELL]: $glister_below_air"
+glister_above_honey=$(ctl command "execute in $DIMENSION if block $GLISTER_AX $GLISTER_AY $GLISTER_AZ minecraft:honeycomb_block run say BZ_GLISTER_ABOVE" 2>&1 | tr -d '\n')
+echo "glister cell above band honeycomb [$GLISTER_ABOVE_CELL]: $glister_above_honey"
+glister_above_crystal=$(ctl command "execute in $DIMENSION if block $GLISTER_AX $GLISTER_AY $GLISTER_AZ the_bumblezone:glistering_honey_crystal run say BZ_GLISTER_ABOVE_X" 2>&1 | tr -d '\n')
+echo "glister cell above band crystal probe [$GLISTER_ABOVE_CELL]: $glister_above_crystal"
+glister_diff_honey=$(ctl command "execute in $DIMENSION if block $GLISTER_DX $GLISTER_DY $GLISTER_DZ minecraft:honeycomb_block run say BZ_GLISTER_DIFF_HONEY" 2>&1 | tr -d '\n')
+echo "glister differential honeycomb cell [$GLISTER_DIFF_CELL]: $glister_diff_honey"
+glister_diff_crystal=$(ctl command "execute in $DIMENSION if block $GLISTER_DX $GLISTER_DY $GLISTER_DZ the_bumblezone:glistering_honey_crystal run say BZ_GLISTER_DIFF_X" 2>&1 | tr -d '\n')
+echo "glister differential crystal probe [$GLISTER_DIFF_CELL]: $glister_diff_crystal"
+glister_cell_air=$(ctl command "execute in $DIMENSION if block $GLISTER_BX $GLISTER_BY $GLISTER_BZ minecraft:air run say BZ_GLISTER_CELL_AIR" 2>&1 | tr -d '\n')
+echo "glister ceiling cell air probe [$GLISTER_CELL]: $glister_cell_air"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_GLISTER_CEILING' <<<"$glister_cell" \
+        || fail "glistering_honey_crystal_ceiling_bands wrote no glistering_honey_crystal at [$GLISTER_CELL]: $glister_cell"
+    grep -q '] BZ_GLISTER_FACING' <<<"$glister_facing" \
+        || fail "the glistering_honey_crystal at [$GLISTER_CELL] is not facing=down: $glister_facing"
+    grep -q '] BZ_GLISTER_TOP' <<<"$glister_top" \
+        || fail "the band top [$GLISTER_TOP_CELL] is not glistering_honey_crystal[facing=down]: $glister_top"
+    grep -q '] BZ_GLISTER_AIR' <<<"$glister_below_air" \
+        || fail "the ceiling bottom has no air below it at [$GLISTER_BELOW_CELL]: $glister_below_air"
+    grep -q '] BZ_GLISTER_ABOVE' <<<"$glister_above_honey" \
+        || fail "the fillUpward stop [$GLISTER_ABOVE_CELL] is not minecraft:honeycomb_block: $glister_above_honey"
+    if grep -q '] BZ_GLISTER_ABOVE_X' <<<"$glister_above_crystal"; then
+        fail "glistering_honey_crystal_ceiling_bands wrote past its 7-block band at [$GLISTER_ABOVE_CELL]: $glister_above_crystal"
+    fi
+    grep -q '] BZ_GLISTER_DIFF_HONEY' <<<"$glister_diff_honey" \
+        || fail "the differential ceiling cell [$GLISTER_DIFF_CELL] is not minecraft:honeycomb_block: $glister_diff_honey"
+    if grep -q '] BZ_GLISTER_DIFF_X' <<<"$glister_diff_crystal"; then
+        fail "glistering_honey_crystal_ceiling_bands wrote on plain honeycomb at [$GLISTER_DIFF_CELL]: $glister_diff_crystal"
+    fi
+fi
+probe_biome "/the_bumblezone features the_bumblezone:bumbling_beepartments" "carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
+echo "probe /the_bumblezone features the_bumblezone:bumbling_beepartments"
+echo "reply: $PROBE_LINES"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$GLISTER_BUMBLING_READOUT" <<<"$PROBE_LINES" \
+        || fail "the bumbling_beepartments feature readout did not name the carried glistering_honey_crystal_ceiling_bands in step 0: $PROBE_LINES"
+fi
+ctl screenshot "$SHOT_DIR/glister-baseline.png" || fail "ctl screenshot failed (glister baseline)"
+ctl command "execute in $DIMENSION run say BZ_GLISTER_BANDS chunk $((GLISTER_X / 16)),$((GLISTER_Z / 16)) ceiling $GLISTER_BY glister $(grep -q '] BZ_GLISTER_CEILING' <<<"$glister_cell" && echo yes || echo no) top $(grep -q '] BZ_GLISTER_TOP' <<<"$glister_top" && echo yes || echo no) diff-honey $(grep -q '] BZ_GLISTER_DIFF_HONEY' <<<"$glister_diff_honey" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/glister-chat.png" || fail "ctl screenshot failed (glister frame)"
+[ -s "$SHOT_DIR/glister-chat.png" ] || fail "the glister frame was not written"
+cmp -s "$SHOT_DIR/glister-baseline.png" "$SHOT_DIR/glister-chat.png" \
+    && fail "the glister frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/glister-chat.png $(sha256sum "$SHOT_DIR/glister-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/glister-chat.png") B"
+
 say "the carried feature type writes the jar's boundary layers"
 # /place feature runs a configured feature through LevelRef::place_feature at
 # this pin; the jar's beehive_beeswax_boundaries writes the level's bottom
@@ -1802,6 +1921,13 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
         || fail "control: the unmodded game accepted the carvable_wax probe: $control_carvable"
     if grep -q '] BZ_WAXROADS_CONTROL' <<<"$control_carvable"; then
         fail "control: the unmodded game ran the carvable_wax probe: $control_carvable"
+    fi
+    control_glister=$(ctl command "execute in $DIMENSION if block $GLISTER_BX $GLISTER_BY $GLISTER_BZ the_bumblezone:glistering_honey_crystal run say BZ_GLISTER_CONTROL" 2>&1 | tr -d '\n')
+    echo "control glistering probe: $control_glister"
+    grep -Eqi "unknown dimension|unknown block type" <<<"$control_glister" \
+        || fail "control: the unmodded game accepted the glistering_honey_crystal probe: $control_glister"
+    if grep -q '] BZ_GLISTER_CONTROL' <<<"$control_glister"; then
+        fail "control: the unmodded game ran the glistering_honey_crystal probe: $control_glister"
     fi
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
@@ -2022,6 +2148,17 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the differential cell was carvable_wax (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the differential cell stayed grass_block, not carvable_wax"
+    # The glistering_honey_crystal_ceiling_bands leg's inverted claims: the
+    # glistering cell is air and the differential porous ceiling cell was
+    # written as glistering_honey_crystal. Both are false for this package.
+    if grep -q '] BZ_GLISTER_CELL_AIR' <<<"$glister_cell_air"; then
+        fail "SELFTEST: the glistering ceiling cell was air (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the glistering ceiling cell was glistering_honey_crystal, not air"
+    if grep -q '] BZ_GLISTER_DIFF_X' <<<"$glister_diff_crystal"; then
+        fail "SELFTEST: the differential ceiling cell was glistering_honey_crystal (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the differential plain honeycomb ceiling cell stayed honeycomb_block, not glistering_honey_crystal"
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -2043,4 +2180,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, and the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, and the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle"

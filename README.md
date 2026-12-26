@@ -10,6 +10,28 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.21)
+
+Carries the jar's third custom feature type,
+`the_bumblezone:glistering_honey_crystal_ceiling_bands`, in the biome the jar
+places it in (`bumbling_beepartments` step 0, empty placement list, configured
+biome `the_bumblezone:bumbling_beepartments`) and registers the data-only
+`the_bumblezone:glistering_honey_crystal` block (the `facing` state, light 11,
+no occlusion, on the honeycomb template). Its placer checks the zoomed biome at
+y 100, scans each column from y 100 up to 220 for a
+`filled_porous_honeycomb_block` directly above air (the ceiling bottom), draws
+OpenSimplex2 `noise3_ImproveXZ` at `(x * 0.015, 0, z * 0.015)`, skips z columns
+in the jar's `zSkipping` band and writes `glistering_honey_crystal[facing=down]`
+upward from the ceiling bottom for at most seven filled porous honeycomb blocks
+in its fill band (`noise^2 < 0.0175f`). In a force-loaded
+`bumbling_beepartments` chunk at seed 20261105 the ceiling band at `(-256,
+125..126, -228)` reads back glistering honey crystal facing down, a plain
+honeycomb ceiling cell whose noise is in the same fill band stays untouched,
+the `/the_bumblezone features the_bumblezone:bumbling_beepartments`
+readout names the carried placed id in step 0, the unmodded control refuses the
+probe, and an inverted `SELFTEST=1` leg exits one. `tools/glister_oracle.py`
+re-derives the placement independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.20)
 
 Carries the jar's second custom feature type, `the_bumblezone:carvable_wax_roads`,

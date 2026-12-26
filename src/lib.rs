@@ -245,6 +245,106 @@ impl mod_api::FeatureType for BzCarvableWaxRoads {
     }
 }
 
+/// The jar's `glistering_honey_crystal_ceiling_bands` feature type: in the
+/// configured biome (`the_bumblezone:bumbling_beepartments` in the carried
+/// configured feature) it scans each of the chunk's 16x16 columns from y 100
+/// up to y 220 for a `filled_porous_honeycomb_block` directly above air (the
+/// ceiling bottom), draws OpenSimplex2 `noise3_ImproveXZ` at
+/// `(x * 0.015, 0, z * 0.015)`, skips z columns in the jar's `zSkipping` band
+/// (`noise - 0.21f > 0`), and in its fill band (`noise^2 < 0.0175f`) writes
+/// `glistering_honey_crystal[facing=down]` upward from the ceiling bottom for
+/// at most seven filled porous honeycomb blocks (the jar's `fillUpward`).
+/// The band rule is pure logic in [`runtime`]; this struct is the typed glue.
+struct BzGlisteringHoneyCrystalCeilingBands {
+    filled_porous: BlockKey,
+    crystal: BlockKey,
+}
+
+impl mod_api::FeatureType for BzGlisteringHoneyCrystalCeilingBands {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let biome = match context.config().get("biome") {
+            Some(mod_api::DatapackValue::Text(biome)) => biome.clone(),
+            _ => return Ok(false),
+        };
+        let Some(seed) = context.seed() else {
+            return Ok(false);
+        };
+        let filled_porous = context.state(self.filled_porous);
+        let crystal = context.state_with(self.crystal, &[("facing", "down")]);
+        let (ox, oz) = (origin[0], origin[2]);
+        for x in 0..16_i32 {
+            let mut z = 0_i32;
+            while z <= 15 {
+                let bx = ox + x;
+                let bz = oz + z;
+                // The jar's `getBiome(x, 100, z).is(targetBiome)`: the zoomed
+                // quart's stored noise biome, compared by id.
+                let quart = runtime::zoomed_quart([bx, 100, bz], seed);
+                if context.noise_biome_is(quart, &biome) != Some(true) {
+                    z += 1;
+                    continue;
+                }
+                // The jar's scan from y 100 to 220 for a filled porous honeycomb
+                // block directly above air (the ceiling bottom). The air cell is
+                // remembered from the previous read, so the first solid cell
+                // below the ceiling cannot match.
+                let mut previous: Option<mod_api::BlockState> = None;
+                let mut ceiling_y = None;
+                let mut y = 100_i32;
+                while y <= 220 {
+                    let pos = [bx, y, bz];
+                    let Some(current) = context.block(pos) else {
+                        break;
+                    };
+                    let above_air = previous.is_some_and(|state| context.is_air(state));
+                    if current == filled_porous && above_air {
+                        ceiling_y = Some(y);
+                        break;
+                    }
+                    previous = Some(current);
+                    y += 1;
+                }
+                let Some(ceiling_y) = ceiling_y else {
+                    z += 1;
+                    continue;
+                };
+                let noise = runtime::open_simplex_noise3_improve_xz(
+                    seed,
+                    f64::from(bx) * 0.015,
+                    0.0,
+                    f64::from(bz) * 0.015,
+                );
+                match runtime::glistering_ceiling_band(noise) {
+                    runtime::GlisteringCeilingBand::Skip(extra) => {
+                        // The jar's zSkipping then the for-loop's z++.
+                        z += extra + 1;
+                        continue;
+                    }
+                    runtime::GlisteringCeilingBand::Fill => {
+                        // The jar's fillUpward: up to seven filled porous
+                        // honeycomb blocks from the ceiling bottom, no updates.
+                        for offset in 0..runtime::GLISTERING_BAND_HEIGHT {
+                            let pos = [bx, ceiling_y + offset, bz];
+                            if context.block(pos) == Some(filled_porous) {
+                                context.set_block(pos, crystal, mod_api::BlockUpdateFlags::NONE);
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    runtime::GlisteringCeilingBand::None => {}
+                }
+                z += 1;
+            }
+        }
+        Ok(true)
+    }
+}
+
 /// The temple's materials as the host registry resolves them once at startup.
 #[derive(Clone, Copy, Debug)]
 struct TempleMaterials {
@@ -597,7 +697,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The two feature types this port implements; their configured features
+    // The three feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -618,6 +718,19 @@ pub fn register(r: &mut dyn Registrar) {
         BzCarvableWaxRoads {
             wax: carvable_wax,
             dirt_family,
+        },
+    );
+    let filled_porous = r.block_key("the_bumblezone:filled_porous_honeycomb_block");
+    let glistering = r.block_key("the_bumblezone:glistering_honey_crystal");
+    r.register_feature_type(
+        "glistering_honey_crystal_ceiling_bands",
+        vec![mod_api::DatapackField::required(
+            "biome",
+            mod_api::DatapackFieldKind::Identifier,
+        )],
+        BzGlisteringHoneyCrystalCeilingBands {
+            filled_porous,
+            crystal: glistering,
         },
     );
 }
