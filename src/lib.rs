@@ -24,7 +24,7 @@ use mod_api::{
     FoundStructure, GenerationContext, HeightmapType, Hooks, HostSide, Identifier,
     PackRegistration, PackType, PieceContext, RegisterCommandsEvent, Registrar,
     RegistrationContext, RunModCommandEvent, ServerHost, StructureError, StructurePiece,
-    StructureRandom, StructureType, Tag, Text, VanillaStages,
+    StructureRandom, StructureType, Tag, TagKey, Text, VanillaStages,
 };
 use std::sync::Arc;
 
@@ -142,6 +142,103 @@ impl mod_api::FeatureType for BzBeeswaxBoundaries {
                         context.set_block(pos, wax, mod_api::BlockUpdateFlags::NONE);
                     }
                 }
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// The jar's `carvable_wax_roads` feature type: in the configured biome
+/// (`the_bumblezone:floral_meadow` in the carried configured feature) it
+/// scans each of the chunk's 16x16 columns from y 70 down to y 20 for the
+/// topmost dirt-family block with an empty-collision block above it, then
+/// writes `carvable_wax` with `carving=bricks` or `carving=flower` in the two
+/// narrow OpenSimplex2 `noise3_ImproveXZ` bands around zero. The noise, the
+/// bands, the z-skip and the biome-zoom quart are pure logic in [`runtime`];
+/// this struct is the typed glue. The jar's 1.21.1 `BlockTags.DIRT` test is
+/// carried as the 26.4.1 tag that merges the split dirt family
+/// (`minecraft:substrate_overworld`), and its collision-shape emptiness is
+/// read through `FeatureContext::can_occlude` (the API's state-level flag).
+/// The jar's fluid branch that writes `rooted_dirt` under a fluid is not
+/// reachable here: `FeatureContext` exposes no fluid state, and in the carried
+/// `floral_meadow` configuration the block above the surface is air.
+struct BzCarvableWaxRoads {
+    wax: BlockKey,
+    dirt_family: Option<TagKey>,
+}
+
+impl mod_api::FeatureType for BzCarvableWaxRoads {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let biome = match context.config().get("biome") {
+            Some(mod_api::DatapackValue::Text(biome)) => biome.clone(),
+            _ => return Ok(false),
+        };
+        let Some(seed) = context.seed() else {
+            return Ok(false);
+        };
+        let Some(dirt_family) = self.dirt_family else {
+            return Ok(false);
+        };
+        let bricks = context.state_with(self.wax, &[("carving", "bricks")]);
+        let flower = context.state_with(self.wax, &[("carving", "flower")]);
+        let (ox, oz) = (origin[0], origin[2]);
+        for x in 0..16_i32 {
+            let mut z = 0_i32;
+            while z <= 15 {
+                let bx = ox + x;
+                let bz = oz + z;
+                // The jar's `getBiome(x, 70, z).is(targetBiome)`: the zoomed
+                // quart's stored noise biome, compared by id.
+                let quart = runtime::zoomed_quart([bx, 70, bz], seed);
+                if context.noise_biome_is(quart, &biome) != Some(true) {
+                    z += 1;
+                    continue;
+                }
+                // Scan y 70..=20 for the jar's candidate: a dirt-family block
+                // with an empty-collision block above it.
+                let mut surface_y = None;
+                let mut y = 70_i32;
+                let mut above_occludes = None;
+                while y >= 20 {
+                    let pos = [bx, y, bz];
+                    let dirt = context.block_in_tag(pos, dirt_family) == Some(true);
+                    if dirt && above_occludes == Some(false) {
+                        surface_y = Some(y);
+                        break;
+                    }
+                    above_occludes = Some(context.can_occlude(pos).unwrap_or(true));
+                    y -= 1;
+                }
+                let Some(surface_y) = surface_y else {
+                    z += 1;
+                    continue;
+                };
+                let noise = runtime::open_simplex_noise3_improve_xz(
+                    seed,
+                    f64::from(bx) * 0.02225,
+                    0.0,
+                    f64::from(bz) * 0.02225,
+                );
+                if let Some(skip) = runtime::wax_road_z_skip(noise) {
+                    // The jar's zSkipping then the for-loop's z++.
+                    z += skip + 1;
+                    continue;
+                }
+                let Some(carving) = runtime::wax_road_carving(noise) else {
+                    z += 1;
+                    continue;
+                };
+                let state = match carving {
+                    runtime::WaxRoadCarving::Bricks => bricks,
+                    runtime::WaxRoadCarving::Flower => flower,
+                };
+                // The jar writes with `setBlock(..., false)`: no updates.
+                context.set_block([bx, surface_y, bz], state, mod_api::BlockUpdateFlags::NONE);
+                z += 1;
             }
         }
         Ok(true)
@@ -500,13 +597,28 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The one feature type this port implements; its configured feature is the
-    // bundled worldgen pack's `worldgen/feature/beehive_beeswax_boundaries.json`.
+    // The two feature types this port implements; their configured features
+    // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
         "beehive_beeswax_boundaries",
         Vec::new(),
         BzBeeswaxBoundaries { wax },
+    );
+    let carvable_wax = r.block_key("the_bumblezone:carvable_wax");
+    let dirt_family = Identifier::parse(runtime::WAX_ROADS_DIRT_TAG)
+        .ok()
+        .and_then(|id| mod_api::__private::tag_key(&id));
+    r.register_feature_type(
+        "carvable_wax_roads",
+        vec![mod_api::DatapackField::required(
+            "biome",
+            mod_api::DatapackFieldKind::Identifier,
+        )],
+        BzCarvableWaxRoads {
+            wax: carvable_wax,
+            dirt_family,
+        },
     );
 }
 

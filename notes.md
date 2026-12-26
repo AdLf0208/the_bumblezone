@@ -324,10 +324,31 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
   reference need their Rust placer and the mod's own blocks/fluids/entities/NBT;
   `trees_cherry` needs `roofed_dimension_surface_placement` (no placement-modifier
   registrar); the sugar-waterfalls need the `sugar_water_still` fluid. No
-  stand-in data is packed. **At c666da0 (0.1.17) one of the 21 types is carried**:
+  stand-in data is packed. **At c666da0 (0.1.17) one custom type is carried**:
   `beehive_beeswax_boundaries` is registered and its placed id sits in
-  hive_pillar's step 0 (the readout now counts 1 carried); the rest of this row
-  stands for the other 20.
+  hive_pillar's step 0 (the readout counts 1 carried there). **At ee172b7
+  (0.1.20) the second custom type is carried**: `carvable_wax_roads` (the jar's
+  configured feature biome `the_bumblezone:floral_meadow`, placed in
+  floral_meadow step 0 with an empty placement list) is registered and runs in
+  worldgen; the jar's contract carries 23 custom configured types, so 2 are
+  carried and **21 remain uncarried** (the count here was earlier written as
+  21/20; the measured `feature_contract.json` has 23 custom types): the NBT
+  types (`nbt_feature`, `honeycomb_holes`, `bee_dungeon`,
+  `spider_infested_bee_dungeon`, `tree_dungeon`), the sugar-water fluid types
+  (`cave_sugar_waterfall`, `honeycomb_caves`, `pollinated_caves`), the unported
+  block types (`web_wall`/`web_bridge`/`web_ceiling` need `honey_web`/
+  `redstone_honey_web`/`sticky_honey_residue`/`pile_of_pollen`;
+  `sticky_honey_residue_feature` needs `sticky_honey_residue`;
+  `giant_honey_crystal_feature`/`glistering_honey_crystal_ceiling_bands` need
+  `glistering_honey_crystal`; `honey_crystals_feature` needs `honey_crystal`;
+  `wax_and_stone_surface_bands` needs `sugar_infused_stone`/`:cobblestone`;
+  `floral_fill_with_rootmin`/`layered_block_surface` need `pile_of_pollen` and
+  the rootmin entity), the entity types (`hanging_garden_mob`,
+  `item_frame_with_random_item`) and `two_tone_spike_feature` (its honey/wax
+  tip blocks are carried, but its placed features use the uncarried
+  `two_tone_spikes/*` tags and the `roofed_dimension_*_placement` /
+  `structure_disallow_by_tag` placement modifiers; the latter needs structure
+  starts, which `PlacementModifierContext` does not expose).
 - **`blocked(level_reset:R11)`** — `surface.json` has **0** matches for
   `levels_reset` and `reset_vanilla`; the additive nightly that adds them is not
   our pin, and `var/autopilot/PLAN.md:199-200` records that registry rule R11
@@ -383,10 +404,10 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 | the game's decoded biome view (`LevelRef::biome_properties`/`biome_effects`) | carried + tested (0.1.5) | `runtime::decoded_line`; `/the_bumblezone biome-decoded <biome:id>`; `e2e-human.log` (floral_meadow, hive_pillar, unknown biome, control); run 50481087949 |
 | the game's decoded spawner table (`LevelRef::biome_spawners`) | carried + tested (0.1.6) | `runtime::spawners_decoded_line`; `/the_bumblezone spawners-decoded <biome:id>`; `e2e-016-default.log` (hive_pillar's full decoded line, unknown biome, control); run 50488943116 |
 | biome `music`, `particle` and `ambient_sound` | not ported (no SDK surface registers them) | the 26.3 decoder reads none of them; recorded in the 0.1.4 section |
-| biome carvers / configured features | partially carried (0.1.17: `beehive_beeswax_boundaries`; 0.1.18: the biome step executes it in worldgen) | `register_feature_type`/`FeatureType` exist and one type is implemented; `PlacementModifier` still 0 (the carried placed feature uses the jar's own empty list); the other 20 custom types need unported content; the jar declares no carvers |
+| biome carvers / configured features | partially carried (0.1.17: `beehive_beeswax_boundaries`; 0.1.18: the biome step executes it in worldgen; 0.1.20: `carvable_wax_roads` in floral_meadow step 0) | `register_feature_type`/`FeatureType` exist and two types are implemented; both carried placed features use the jar's own empty placement list; `register_placement_modifier_type` exists at ee172b7 but the remaining 21 custom types need unported blocks/fluids/entities/NBT (or a structure query the placement context lacks); the jar declares no carvers |
 | `dimension_type` values (17 fields) | carried as values | `tools/dimension_contract.json`, Rust data-contract test, in-game readout |
 | fixed time 6000, `natural`, client `effects` | deviation recorded | no SDK field; `has_fixed_time` + `day_cycle = none` |
-| configured / placed features | partially carried (0.1.17) | one of the jar's types registered, its placed id carried into hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749 and 51451641321 |
+| configured / placed features | partially carried (0.1.17; three decoration origins proved 2026-12-24/25; 0.1.20: `carvable_wax_roads` in floral_meadow step 0, proved in a force-loaded floral_meadow chunk) | `beehive_beeswax_boundaries` is registered, its placed id sits in hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749, 51451641321; 0.1.19 proved the four thinned rows at chunk (216,264), the 2026-12-24 harness-only slice proved the same 128-cell oracle at a second hive_pillar origin, chunk (232,232) `[3712,0,3712]` (run 51682054048), and the 2026-12-25 harness-only slice proved it at a third origin on a mixed 3x3 biome neighbourhood, chunk (248,216) `[3968,0,3456]` with 6 of 8 non-hive_pillar neighbours (run 51708236155). 0.1.20 adds the second custom type `carvable_wax_roads`: its configured feature (biome `the_bumblezone:floral_meadow`) and empty-placement placed feature are authored 26.3 data in floral_meadow step 0; in the force-loaded floral_meadow chunk (-15,0) `[-240,0,0]` at seed 20261105 it writes `carvable_wax[carving=bricks]` at `(-239,42,10)` and `[carving=flower]` at `(-238,42,9)`, leaves the differential grass-block column `(-237,39,1)` (y 70 biome bumbling_beepartments) untouched and the interior air cell `(-239,100,10)` empty, and `/the_bumblezone features the_bumblezone:floral_meadow` names `carried the_bumblezone:carvable_wax_roads (step 0)` (run 52000241614; independent oracle `tools/wax_roads_oracle.py`) |
 | vanilla terrain / level reset | not ported (no use in the artefact) | the hook and the `[native] level_reset` key exist at c666da0 (`surface.json:28933, :77114, :87219`; `horizon-mod-package/src/manifest.rs:256`), R11 is closed, but the jar carries no vanilla override (84 `data/minecraft/` entries, all tags) and never resets a level; 2026-12-23 re-check |
 | structures (33 of 33 carried), recipes, loot, advancements, songs, custom data | structures carried (0.1.10), the rest later | 33 structure declarations + 28 unique `has_structure` tags + regenerated layouts (0.1.8-0.1.10); 204 recipes, 173 loot tables, 162 advancements, songs and custom data remain later slices; no fake data |
 | `hive_temple` structure declaration + its `has_structure` tag | carried + tested (0.1.8) | `tools/structure_contract.json` -> `tools/gen_structure_data.py`; the JSON declaration and tag are our own bytes; `/the_bumblezone structure <id>`; run 50550892079 |
@@ -2482,7 +2503,7 @@ CI: backend=github (push-triggered run 51451641321 on ubuntu-24.04; the dispatch
 
 **Coverage rows updated:** `the_bumblezone:chunk_generator id`, `biome carvers / configured features` and `configured / placed features` (the four thinned rows of the carried placed feature are now proved against the game's placed-feature random over 128 server-side cell probes, with the always-filled rows and interior cell as differential). Gaps unchanged otherwise: 20 of the jar's 21 custom feature types, no `PlacementModifier` registrar, no carvers in the jar, the other biomes' references uncarried.
 
-**Registry state (at the gate):** `mods/the_bumblezone.toml` on `main` is blob `3e211111a05a206f0f2f71106f8632b7ed6763f5` (15,605 B, newest version 0.1.18); no open PR for the id. Nothing was published or opened here; the orchestrator owns the 0.1.19 Update and Cloudflare post-publish validation.
+**Registry state (at the gate):** `mods/the_bumblezone.toml` on `main` was blob `3e211111a05a206f0f2f71106f8632b7ed6763f5` (15,605 B, newest version 0.1.18); no open PR for the id. **Post-publish (this slice):** `publish.py` opened **PR 3958** (`Update the_bumblezone 0.1.19`, https://github.com/horizon-rust/horizon-mods/pull/3958) with the release asset 136,577 B sha256 `004fd378…`; Cloudflare `validate-release` passed (`LIVE_VALIDATION=PASS`, `EXIT:0`, lines below).
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
@@ -2490,7 +2511,11 @@ Visual: screenshots read-open 17 frame(s), sha256 d9de1537370b7cf27ee9cfef53e403
 
 CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 for runs 51654828009, 51667003548 and green 51668535537); single backend: no other backend tried
 
-CF: not-applicable (this brief forbids publishing and registry PRs/releases; the orchestrator owns publication and Cloudflare post-publish validation)
+0.1.19's post-publish Cloudflare release validation evidence (PR 3958, build
+e5bc9373-cf91-4d18-8c0a-d563b3b14ce7, version_id 42779f9e-a939-4e6f-8e39-5048f968f13b,
+sha256 004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6, EXIT:0) is
+archived at `ports/_shared/evidence/the_bumblezone/cf-validation-0.1.19.txt` (the newest
+slice below is harness-only and does not publish).
 
 ## Next slice
 
@@ -2501,3 +2526,168 @@ CF: not-applicable (this brief forbids publishing and registry PRs/releases; the
 **Tier fit:** `deep` worldgen, harness-only.
 
 **Concrete `ctl` assertion:** at the force-loaded hive_pillar chunk [3712,0,3712] (chunk 232,232), assert the 16-cell masks at y 5/6/250/251 along z=8 and x=8 equal `tools/wax_oracle.py --plan 20261105 232 232`, the always-filled rows y 4/252 are all wax, and `BZ_WAX_CHUNK2` is read back in the captured frame; the unmodded control refuses the dimension; `SELFTEST=1` (inverted: all four thinned rows are all wax) ends `EXIT:1`.
+
+## Second hive_pillar decoration origin in game (2026-12-24, harness-only, no new version)
+
+**Family:** the `## Next slice` of 0.1.19 — the carried placed feature
+`the_bumblezone:beehive_beeswax_boundaries`'s thinned rows under a second hive_pillar
+decoration origin, chunk (232,232) at `[3712,0,3712]`. **Gap line:** the coverage row
+`configured / placed features` (the decoration oracle was proved at one chunk only,
+(216,264)). **Tier fit:** `deep` worldgen, harness-only; `tools/wax_oracle.py` was already
+extended with `E2E_CHUNKS = (("THIN", 216, 264), ("CHUNK2", 232, 232))` in 0.1.19, so
+`wax_oracle.py --check-e2e tools/e2e.sh` was red with 8 `MISSING CHUNK2_*` lines.
+
+**Change (harness only, `tools/e2e.sh`):** the eight `CHUNK2_*` masks from
+`tools/wax_oracle.py --plan 20261105 232 232`, origin-parameterized `thin_mask_z_at` /
+`thin_mask_x_at`, and a second decoration phase asserting the chunk's own hive_pillar
+quart via `dimension_biome_at 3712 3712`, `BZ_DECO2_WAX` at `[3712,0,3712]`, the full
+rows y 4/252, the eight thinned rows (128 server-side cell probes) and the interior cell
+`[3720,100,3720]`, with a baseline/chat frame pair carrying `BZ_WAX_CHUNK2` in the
+same default e2e leg; `SELFTEST=1` gained the inverted CHUNK2 claim (all four thinned
+rows all wax). No product byte changed: the rebuilt package is byte-identical to 0.1.19.
+
+**Red first:** hosted run **51679838417** (`cdadffd`, `ROUTE_DECISION backend=github
+kind=full runner_label=ubuntu-24.04`): ladder success (fmt `EXIT:0`, unit 51 passed,
+clippy 0 warnings), e2e failure `MISSING CHUNK2_Z8_5 … CHUNK2_X8_251` and
+`FAIL: the thinned-row harness masks disagree with tools/wax_oracle.py`,
+`SHOT_GATE=SKIP frames=0`. A push twin **51681743718** was cancelled by the workflow's
+`cancel-in-progress: true` concurrency group when the same head was re-dispatched.
+
+**Green:** hosted run **51682054048**, branch `test/github-actions-the_bumblezone` at
+`e49fcf8` (`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`;
+push-triggered `ubuntu-24.04` after `dispatch` was refused admission on GH queue backlog
+21 ≥ 20). Ladder: fmt `EXIT:0`, unit `test result: ok. 51 passed; 0 failed` `EXIT:0`,
+clippy `-D warnings` `EXIT:0` 0 warnings. Package: **two builds byte-identical**,
+**136,577 B**, SHA-256 `004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6`,
+`CHECK_EXIT=0`, `FITS_EXIT=0` (*ee172b7 made for*, game 26.4.1), deployed by
+`gh-slice.sh mirror`. E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`
+(`SELFTEST: the chunk2 thinned rows were thinned, not all wax (y5 1101111101111111
+y6 1000010100001000 y250 1000011101000010 y251 1110001110110011)`); `SHOT_GATE=PASS
+frames=19`.
+
+**In-game lines (mirrored `e2e-human.log`):**
+- `chunk2 search reply [3712,0,3712]: … | layers 7 | biome the_bumblezone:hive_pillar (0)`;
+  `decorated floor [3712,0,3712]: {"chat":["[Player96987] BZ_DECO2_WAX"],"ok":true}`.
+- `thinned rows chunk [232,232]:` y 4/y 252 (z=8, full) `1111111111111111`; y 5 (z=8,
+  1/3) `1101111101111111`, y 6 (z=8, 2/3) `1000010100001000`, y 250 (z=8, 2/3)
+  `1000011101000010`, y 251 (z=8, 1/3) `1110001110110011`; y 5 (x=8, 1/3)
+  `1100011101111110`, y 6 (x=8, 2/3) `0010010001011110`, y 250 (x=8, 2/3)
+  `1100001100111110`, y 251 (x=8, 1/3) `1010110110111111` — all eight `got == want`;
+  `middle [3720,100,3720]: {"chat":[],"ok":true}`.
+- `BZ_WAX_CHUNK2 chunk 232,232 y5 14 y6 4 y250 6 y251 10 of 16` read back in
+  `chunk2-chat.png`; the first origin's `BZ_WAX_THINNED chunk 216,264 y5 11 y6 7 y250 4
+  y251 10 of 16` is unchanged.
+- Control: `Unknown dimension 'the_bumblezone:the_bumblezone'`; `Unknown block type
+  'the_bumblezone:beehive_beeswax'`; `Can't find element
+  'the_bumblezone:beehive_beeswax_boundaries' in registry 'minecraft:worldgen/feature'`.
+
+**Registry state:** no version and no publish (harness-only evidence-only slice);
+manifest and package stay **0.1.19**, which is already on `main` via merged PR **3958**.
+Gaps unchanged: 20 of the jar's 21 custom feature types, no `PlacementModifier`
+registrar, no carvers in the jar, the other biomes' references uncarried.
+`wax_oracle.py --selftest` and `--check-e2e` green; `carry.py --check` green;
+`check_provenance.py` 0 jar-derived asset bytes. Full report:
+`var/migration/slice-the_bumblezone-hy4.md`.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 19 frame(s), sha256 7f62571d13ad8e2faf01ddecf0bbee8fefee9b700cc8ff3f87fb4349a0b93ed5 eb3335db8e0b14522d2ff32f191d92827f135e09df393f1cf36ff1c20ff598cf fdce18bd6bc24286aba7ab89ce5f583f6cd1e94738f4017d7448bdb5d3dc8f4c db50c1e21adf50a9d20ff1b748d79f9e0cc221e072f59ddbed0766b39b1af786 fd6c3be6679d5ae306e781ffc7df5a4265a3a71368fd0c993a4bc7ca2922ea3e eb857167b9e55be974410d29fc59274a2c7f72d393822658ce7dbe17a4d9938e 6a2943f354b5c5ee4e07b09f8528e650b1fee7aa539d1923014221ff2fbd64d9 db8b35aa7f7ebb28d16bd80c4b8a4bb64db205ce2f8d225cb3da83784920ae1e dc5aa818369310e5869e72ae7c337bda4498db10381824a889fcb3a7888dfc1c e5e219d1a6b3a592f79d5c759bfba0c71a58ae99d8dbba51bbc57dfcc41ffba5 67a61a2bb054b97fb526e5c034ab68b4c63497ff8c5f7dc8d894e8be974a5a94 12ce7558492b29d6f243ba34667b01860a8e20b94cd792616028a5169de70b1d 7b4c2a25fa0bb0f944e954b7a49574c84b026592e7d648be2b0db7fb2fd1a3d8 fd53a37c6250f2344213dd1613e015b96e57c804469857a36d179ea862f10732 0a7264e28744c6f259bc9cb5bd42e62c88ff00510004aaeefb7cb99d73d8698a 6616bb833ed884552f5a61b3681f5f5af36f86025203a313baa4f88c6717777d 76b05751ff2e44a8b242df15a1a5b373173928b35e4e7605327523a600d422aa c0101451baec2808f9b5a5e57c047dbc1c10f4cb1b3604bc81564b8b26a591de 84ba475a2a505bf403627541c425e9e5a5ab672084c5c978c16c1ae6ab86b880, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-51682054048.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04 for red 51679838417 and green 51682054048; push-triggered ubuntu-24.04 after GH queue-backlog admission refusal); single backend: no other backend tried
+
+CF: existing validation of the unchanged 0.1.19 package (harness-only evidence-only extension; no product byte changed, no version bump and no new publish):
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=the_bumblezone version=0.1.19 build=e5bc9373-cf91-4d18-8c0a-d563b3b14ce7 trigger=push_event outcome=success version_id=42779f9e-a939-4e6f-8e39-5048f968f13b sha256=004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6 size=136577
+BUILD_UUID=e5bc9373-cf91-4d18-8c0a-d563b3b14ce7
+VERSION_ID=42779f9e-a939-4e6f-8e39-5048f968f13b
+LIVE_VALIDATION=PASS mod=the_bumblezone version=0.1.19 sha256=004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6 size_bytes=136577
+EXIT:0
+
+## Next slice
+
+**Family:** the carried feature's thinned rows at a **third** hive_pillar decoration origin on a mixed 3x3 biome neighbourhood — harness-only extension of the oracle proof, still no product change.
+
+**Gap line:** the coverage row `configured / placed features` (the decoration oracle is now proved at two hive_pillar chunks with uniform hive_pillar neighbourhoods, (216,264) and (232,232); the decoration path's 3x3 biome step selection has not been probed on a boundary chunk).
+
+**Tier fit:** `deep` worldgen, harness-only.
+
+**Concrete `ctl` assertion:** choose a hive_pillar chunk whose 3x3 neighbourhood includes a non-hive_pillar quart (found with `ctl chat "/the_bumblezone dimension <x> 0 <z> 20261105"` and its 3x3 neighbour probes), force-load it, assert `BZ_DECO3_READY` plus `BZ_DECO3_WAX` at its origin cell, assert the 16-cell masks at y 5/6/250/251 along z=8 and x=8 equal `tools/wax_oracle.py --plan 20261105 <cx> <cz>`, the always-filled rows y 4/252 are all wax, and `BZ_WAX_CHUNK3` is read back in the captured frame; the unmodded control refuses the dimension; `SELFTEST=1` (inverted: all four thinned rows are all wax) ends `EXIT:1`.
+
+## Third hive_pillar decoration origin on a mixed 3x3 neighbourhood (2026-12-25, harness-only, no new version)
+
+**Family:** the `## Next slice` of 2026-12-24 — the carried placed feature
+`the_bumblezone:beehive_beeswax_boundaries`'s thinned rows at a third hive_pillar decoration origin,
+chunk (248,216) at `[3968,0,3456]`, whose 3x3 biome neighbourhood is mixed: the nine probes show
+6 of 8 neighbours are non-hive_pillar (`pollinated_fields`, `bumbling_beepartments`,
+`howling_constructs`), while every party-verified hive_pillar origin (216,264)/(232,232) sat on a
+uniform neighbourhood. **Gap line:** the coverage row `configured / placed features` (decoration
+oracle proved at two hive_pillar chunks so far). **Tier fit:** `deep` worldgen, harness-only.
+
+**Change (harness only, zero product bytes; package stays 0.1.19):**
+- `tools/wax_oracle.py`: `E2E_CHUNKS` extended with `("CHUNK3", 248, 216)`; `--check-e2e tools/e2e.sh`
+  now checks 24 masks; docstring/OK count updated.
+- `tools/e2e.sh`: third-origin phase at `[3968,0,3456]` (chunk 248,216) with nine 3x3 neighbour
+  probes (mixed-neighbour assertion `>= 1` non-hive_pillar; measured 6 of 8), `BZ_DECO3_READY` +
+  `BZ_DECO3_WAX`, always-filled rows y 4/252, all eight thinned masks (z=8 and x=8 at y 5/6/250/251;
+  128 probes) equal to `tools/wax_oracle.py --plan 20261105 248 216`, interior cell not wax, a
+  `chunk3-baseline.png`/`chunk3-chat.png` frame pair carrying `BZ_WAX_CHUNK3`, and an inverted
+  `SELFTEST` claim (all four thinned rows all wax). `dimension_biome_at` was made race-free: it
+  emits a unique `say BZQ_<x>_<z>` marker, sends the probe, and reads the biome reply newer than
+  the marker (`.chat[]` is newest-first). `bash -n` and `wax_oracle.py --check-e2e` green (24 masks).
+
+**Hosted evidence (all runs mirrored under `ports/_shared/evidence/github-actions-probes/the_bumblezone/`):**
+- **Red first:** run **51686838674**, branch `d3202fc` (push-triggered ubuntu-24.04):
+  fmt `EXIT:0`; unit `test result: ok. 51 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`
+  0 warnings; package **two builds byte-identical** (`BUILD_CMP=identical`) **136,577 B**
+  sha256 `004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6`, `CHECK_EXIT=0`,
+  `FITS_EXIT=0`; e2e failure `MISSING CHUNK3_Z8_5 … CHUNK3_X8_251` and
+  `FAIL: the thinned-row harness masks disagree with tools/wax_oracle.py` (the pre-launch oracle check exits non-zero before the harness trap arms, so the mirrored log carries no `EXIT:` line; the run jobs report `ladder=success e2e=failure`).
+- **Intermediate harness-fix runs (recorded honestly, all e2e failures):** 51688887332 (chosen
+  chunk (248,232) read as non-hive_pillar: the old before/after multiset diff lost a repeated reply
+  in the sliding 20-line window), 51691536013 (grid search picked a wrong origin from a stale reply),
+  51696469566 (echo-anchored read found no replies: slash-command echoes are not recorded in
+  `.chat[]`), 51706722099 (marker parser read older lines from newest-first `.chat[]` and selected
+  chunk (232,200)). Each was mirrored and the root cause fixed before the next push.
+- **Green:** run **51708236155**, branch `721a5e6` (push-triggered ubuntu-24.04): fmt `EXIT:0`;
+  unit `test result: ok. 51 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**;
+  package **two builds byte-identical**, **136,577 B**, SHA-256
+  `004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6`, `CHECK_EXIT=0`, `FITS_EXIT=0`
+  (*ee172b7 made for*, game 26.4.1), deployed to `ports/the_bumblezone/the_bumblezone.hmod`
+  (`SHOT_GATE=PASS frames=21`). E2E `PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1` including
+  `SELFTEST: the chunk3 thinned rows were thinned, not all wax (y5 1111111110111111 y6 0000010000011010 y250 0011100010100000 y251 1100001110111111)`.
+  The control leg refused the dimension (`Unknown dimension 'the_bumblezone:the_bumblezone'`),
+  the block id and the five readout probes.
+
+**In-game lines (mirrored `e2e-human.log` of run 51708236155):**
+- `E2E ORACLE CHECK OK: 24 masks match chunks (216,264), (232,232), (248,216) at seed 20261105`.
+- `search reply [3456,0,4224]` / chunk2 at `[3712,0,3712]` and the 3x3 probes: `[3952,0,3440] hive_pillar (0)`,
+  `[3952,0,3456] pollinated_fields (2)`, `[3952,0,3472] pollinated_fields (2)`,
+  `[3968,0,3440] bumbling_beepartments (8)`, `[3968,0,3456] hive_pillar (0)`,
+  `[3968,0,3472] pollinated_fields (2)`, `[3984,0,3440] howling_constructs (7)`,
+  `[3984,0,3456] hive_pillar (0)`, `[3984,0,3472] pollinated_fields (2)`;
+  `chunk3 3x3 mixed non-hive_pillar neighbours: 6 of 8`.
+- `generated floor [3968,0,3456]: {"chat":["[Player46543] BZ_DECO3_READY"],"ok":true}`;
+  `decorated floor [3968,0,3456]: {"chat":["[Player46543] BZ_DECO3_WAX"],"ok":true}`.
+- `thinned rows chunk [248,216]:` y 4/y 252 `1111111111111111`; y 5 z8 `1111111110111111`,
+  y 6 z8 `0000010000011010`, y 250 z8 `0011100010100000`, y 251 z8 `1100001110111111`,
+  y 5 x8 `0011011010010100`, y 6 x8 `1010100001100100`, y 250 x8 `0100000111010000`,
+  y 251 x8 `1011101111111110` — all `got == want`; `middle [3976,100,3464]: {"chat":[],"ok":true}`.
+- `BZ_WAX_CHUNK3 chunk 248,216 y5 15 y6 4 y250 5 y251 11 of 16` read back in `chunk3-chat.png`;
+  the previous origins' `BZ_WAX_THINNED chunk 216,264 y5 11 y6 7 y250 4 y251 10 of 16` and
+  `BZ_WAX_CHUNK2 chunk 232,232 y5 14 y6 4 y250 6 y251 10 of 16` still agree.
+
+**Coverage rows updated:** `configured / placed features` (three origins, one on a mixed 3x3
+neighbourhood). Gaps unchanged: 20 of 21 custom feature types, no `PlacementModifier` registrar,
+no carvers in the jar, other biomes' references uncarried. `check_provenance.py`: **0** jar-derived
+asset bytes.
+
+**Registry state:** no version and no publish (harness-only evidence-only slice; no product byte
+changed, AGENTS.md "An evidence-only slice is not a version"). Manifest and package stay **0.1.19**,
+already merged on `main` via PR **3958**. Nothing was published or opened here.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 21 frame(s), sha256 90cff9ca8efeb029e10bdd8a7a03f683095a8f4969d015da48ecf8b02ae8810b 0d480fdfe27c00e8b2f9ad2941af6495d81d2b11dd06bd223c7217c59208fc45 77cd080dcfb54886e50708e9fc54ecbbae0b0ad5c5eb09c040e291626183e286 ee17ca031ab9e423b63ad4669535a9c242a399231bf50fae57a52436b2a2290e 68a13dd486af1cb04387dd3429a2971669323a8a2718a00355d90832cf1716c4 7038db746c243ca72c26114b5dfb05cc12280aa0e3dd09047aeddd92e09bb2fe 05141e2586e8c4b500951e694a5295bfaedc34a08bc3d324b9c38a0607be2577 845ae7af29282e5fc0c2bdb8e0a531f2ded606b251fda3e8681d9d77253043bf a61b9ba6d422999f7a3fd04f226d6332d827dbe9d0729e7f1411a878e997d1ee 58948b506330dd5f552d5edbc56bd17da1445844b5cc86c835227a620b72df49 3d410f897a1a3e2ad863423e1c905cd20cdc33abf8a98ac15f97426f78d3d549 05befc8a3c7a1f4c81be87fef0fd8888688fdde5899eee3f8831f0b01ff68c96 46f18971ecb8ef0f8b15724342c1eb235a562ad47182a1b5d4d2596755d34300 a4c5c4cd6b5843f5123ddc5732093cf28e08213c46094a0cdfe39cb1272b7882 cb6db583585f4286b2282b895387b4607fd240c983318ef8f6eeee47a58420dd b10e2a7f0a202af99587026cc1431a5d35881d9fba4420c63f046c6be07f37de fa3b18965a68bee27641bf5a0873591711d73711772d665286783dfea661929d 455bdc0a5884c4d5654c5e3611c79d378f8e3bc97cad450487a70ebbff94a8dd 9de639d65b62b3c279f78eab77969a2f620588ec9c9363a1e7b83e0288c4435b 33a9e07d7e873fdd67824895539cd3377747d26f66c1c387cdbd9a9ac88f8360 eec3cc8ce00540bd6b26419e59198cf52dcac35818eecf50ccfa2b5dc258c80a, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-51708236155.txt; chunk3-baseline shows the BZ_C3X251 markers and chunk3-chat the BZ_WAX_CHUNK3 chunk 248,216 y5 15 y6 4 y250 5 y251 11 of 16 line matching the four oracle masks' 1-bit counts; chunk2 and thinned frames show their own oracle counts; surface/wax/tag/floor/ceiling/decoration frames agree with their parsed replies; known HUD lag on ship/structure/maze/layouts frames recorded, not hidden), PNGs deleted
+
+CI: backend=github (push-triggered runs 51686838674 red and 51708236155 green on ubuntu-24.04 after `gh-slice.sh prepare`; route probe printed ROUTE_BACKEND=github kind=full runner_label=ubuntu-24.04; admission refused on GH queue backlog/health so the pushed branch started the runs); single backend: no other backend tried
+
+CF: not-applicable — see the report `var/migration/slice-the-bumblezone-hy4.md`; the unchanged 0.1.19 package sha256 004fd3784f50ecba0d6fc32e61eb025a9ce69f177718f56b7f973fe0c1c267e6 is the previously validated release (validation evidence at `ports/_shared/evidence/the_bumblezone/cf-validation-0.1.19.txt`)

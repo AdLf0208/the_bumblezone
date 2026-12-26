@@ -367,6 +367,473 @@
       ]
     }
   },
+  "configs": {
+    "bee_dungeon": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:bee_dungeon",
+          "weight": 1
+        }
+      ],
+      "processors": "the_bumblezone:bee_dungeon_processors",
+      "structure_y_offset": -4
+    },
+    "beehive_beeswax_boundaries": {},
+    "carvable_wax_roads": {
+      "biome": "the_bumblezone:floral_meadow"
+    },
+    "cave_sugar_waterfall": {},
+    "dance_floor_random_music_disc": {
+      "attachment": "floor",
+      "items_to_pick_from": "#the_bumblezone:structures/dance_floor_music_discs"
+    },
+    "floaters": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:floaters/small",
+          "weight": 2
+        },
+        {
+          "resourcelocation": "the_bumblezone:floaters/normal",
+          "weight": 4
+        },
+        {
+          "resourcelocation": "the_bumblezone:floaters/large",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:floaters",
+      "structure_y_offset": 0
+    },
+    "floaters_crashed": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:floaters/crashed",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:floaters_crashed",
+      "structure_y_offset": 0
+    },
+    "floral_fill_with_rootmin": {
+      "disallowed_flower_tag": "the_bumblezone:biomes/disallowed_floral_meadow_flowers",
+      "disallowed_rootmin_flower_tag": "the_bumblezone:biomes/disallowed_floral_meadow_rootmin_flowers",
+      "flower_chance": 0.7,
+      "flower_tag": "the_bumblezone:biomes/floral_meadow_flowers",
+      "rootmin_chance": 0.0065,
+      "rootmin_flower_tag": "the_bumblezone:biomes/floral_meadow_rootmin_flowers"
+    },
+    "fungus_spore": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:fungus/spore",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:fungus_spore",
+      "structure_y_offset": -3
+    },
+    "gazebuzz_cluster_random_music_disc": {
+      "attachment": "floor",
+      "items_to_pick_from": "#the_bumblezone:structures/gazebuzz_cluster_music_discs"
+    },
+    "gear_column_cannon": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:gear_column/cannon",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:gear_column",
+      "structure_y_offset": 1
+    },
+    "gear_column_flower_headwear": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:gear_column/flower_headwear",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:gear_column",
+      "structure_y_offset": 1
+    },
+    "giant_honey_crystal_feature": {},
+    "glistering_honey_crystal_ceiling_bands": {
+      "biome": "the_bumblezone:bumbling_beepartments"
+    },
+    "hanging_garden_mob": {},
+    "hive_voyager": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:hive_voyager",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "minecraft:empty",
+      "structure_y_offset": 0
+    },
+    "honey_crystals_exposed_feature": {
+      "exposed": true
+    },
+    "honey_crystals_feature": {
+      "exposed": false
+    },
+    "honey_tipped_small_spikes": {
+      "allowed_base_block_copies": "the_bumblezone:two_tone_spikes/honey_tipped_allowed_base",
+      "height_range": {
+        "max_inclusive": 12,
+        "min_inclusive": 4,
+        "type": "minecraft:uniform"
+      },
+      "tip_blocks": [
+        "the_bumblezone:filled_porous_honeycomb_block",
+        "the_bumblezone:porous_honeycomb_block",
+        "minecraft:honeycomb_block"
+      ]
+    },
+    "honey_tipped_spikes": {
+      "allowed_base_block_copies": "the_bumblezone:two_tone_spikes/honey_tipped_allowed_base",
+      "height_range": {
+        "max_inclusive": 26,
+        "min_inclusive": 12,
+        "type": "minecraft:uniform"
+      },
+      "tip_blocks": [
+        "the_bumblezone:filled_porous_honeycomb_block",
+        "the_bumblezone:porous_honeycomb_block",
+        "minecraft:honeycomb_block"
+      ]
+    },
+    "honeycomb_caves": {},
+    "honeycomb_holes": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:honeycomb_hole",
+          "weight": 1
+        }
+      ],
+      "processors": "the_bumblezone:honeycomb_hole_processors"
+    },
+    "ore_balloon": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:ore_balloon",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:ore_balloon",
+      "structure_y_offset": -8
+    },
+    "pollinated_caves": {},
+    "pollinated_surface_thick": {
+      "biome": "the_bumblezone:pollinated_pillar",
+      "biome_tag_to_not_fuzz_into": "the_bumblezone:pollinated",
+      "height": 3,
+      "rare_state": {
+        "Name": "the_bumblezone:pile_of_pollen_suspicious",
+        "Properties": {
+          "dusted": "0"
+        }
+      },
+      "rare_state_chance": 0.01,
+      "state": {
+        "Name": "the_bumblezone:pile_of_pollen",
+        "Properties": {
+          "layers": "8"
+        }
+      },
+      "suspicious_block_loot": "the_bumblezone:archaeology/pollinated_field_suspicious"
+    },
+    "pollinated_surface_thin": {
+      "biome": "the_bumblezone:pollinated_fields",
+      "biome_tag_to_not_fuzz_into": "the_bumblezone:pollinated",
+      "height": 1,
+      "rare_state": {
+        "Name": "the_bumblezone:pile_of_pollen_suspicious",
+        "Properties": {
+          "dusted": "0"
+        }
+      },
+      "rare_state_chance": 0.1,
+      "state": {
+        "Name": "the_bumblezone:pile_of_pollen",
+        "Properties": {
+          "layers": "8"
+        }
+      },
+      "suspicious_block_loot": "the_bumblezone:archaeology/pollinated_field_suspicious"
+    },
+    "rocks": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:floral_meadow/rock_1",
+          "weight": 1
+        },
+        {
+          "resourcelocation": "the_bumblezone:floral_meadow/rock_2",
+          "weight": 1
+        },
+        {
+          "resourcelocation": "the_bumblezone:floral_meadow/rock_3",
+          "weight": 1
+        },
+        {
+          "resourcelocation": "the_bumblezone:floral_meadow/rock_4",
+          "weight": 1
+        },
+        {
+          "resourcelocation": "the_bumblezone:floral_meadow/rock_5",
+          "weight": 1
+        }
+      ],
+      "post_processors": "minecraft:empty",
+      "processors": "the_bumblezone:rocks",
+      "structure_y_offset": -2
+    },
+    "short_cherry_trees": {
+      "decorators": [],
+      "dirt_provider": {
+        "state": {
+          "Name": "minecraft:rooted_dirt"
+        },
+        "type": "minecraft:simple_state_provider"
+      },
+      "foliage_placer": {
+        "corner_hole_chance": 0.25,
+        "hanging_leaves_chance": 0.16666667,
+        "hanging_leaves_extension_chance": 0.33333334,
+        "height": 5,
+        "offset": 0,
+        "radius": 4,
+        "type": "minecraft:cherry_foliage_placer",
+        "wide_bottom_layer_hole_chance": 0.25
+      },
+      "foliage_provider": {
+        "state": {
+          "Name": "minecraft:cherry_leaves",
+          "Properties": {
+            "distance": "1",
+            "persistent": "false",
+            "waterlogged": "false"
+          }
+        },
+        "type": "minecraft:simple_state_provider"
+      },
+      "force_dirt": false,
+      "ignore_vines": true,
+      "minimum_size": {
+        "limit": 3,
+        "lower_size": 0,
+        "min_clipped_height": 5,
+        "type": "minecraft:two_layers_feature_size",
+        "upper_size": 0
+      },
+      "trunk_placer": {
+        "base_height": 5,
+        "branch_count": {
+          "distribution": [
+            {
+              "data": 1,
+              "weight": 1
+            },
+            {
+              "data": 2,
+              "weight": 1
+            },
+            {
+              "data": 3,
+              "weight": 1
+            }
+          ],
+          "type": "minecraft:weighted_list"
+        },
+        "branch_end_offset_from_top": {
+          "max_inclusive": 0,
+          "min_inclusive": -1,
+          "type": "minecraft:uniform"
+        },
+        "branch_horizontal_length": {
+          "max_inclusive": 3,
+          "min_inclusive": 2,
+          "type": "minecraft:uniform"
+        },
+        "branch_start_offset_from_top": {
+          "max_inclusive": -2,
+          "min_inclusive": -3
+        },
+        "height_rand_a": 1,
+        "height_rand_b": 0,
+        "type": "minecraft:cherry_trunk_placer"
+      },
+      "trunk_provider": {
+        "state": {
+          "Name": "minecraft:cherry_log",
+          "Properties": {
+            "axis": "y"
+          }
+        },
+        "type": "minecraft:simple_state_provider"
+      }
+    },
+    "spider_infested_bee_dungeon": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:bee_dungeon",
+          "weight": 1
+        }
+      ],
+      "processors": "the_bumblezone:spider_infested_bee_dungeon_processors",
+      "structure_y_offset": -4
+    },
+    "sticky_honey_residue_feature": {},
+    "stone_tipped_spikes": {
+      "allowed_base_block_copies": "the_bumblezone:two_tone_spikes/stone_tipped_allowed_base",
+      "height_range": {
+        "max_inclusive": 38,
+        "min_inclusive": 28,
+        "type": "minecraft:uniform"
+      },
+      "tip_blocks": [
+        "the_bumblezone:sugar_infused_cobblestone",
+        "the_bumblezone:sugar_infused_stone"
+      ]
+    },
+    "sugar_water_spring": {
+      "hole_count": 1,
+      "requires_block_below": true,
+      "rock_count": 4,
+      "state": {
+        "Name": "the_bumblezone:sugar_water_still",
+        "Properties": {
+          "falling": "true"
+        }
+      },
+      "valid_blocks": [
+        "minecraft:honey_block",
+        "minecraft:honeycomb_block"
+      ]
+    },
+    "tall_cherry_trees": {
+      "decorators": [],
+      "dirt_provider": {
+        "state": {
+          "Name": "minecraft:dirt"
+        },
+        "type": "minecraft:simple_state_provider"
+      },
+      "foliage_placer": {
+        "corner_hole_chance": 0.25,
+        "hanging_leaves_chance": 0.4,
+        "hanging_leaves_extension_chance": 0.6,
+        "height": 5,
+        "offset": 0,
+        "radius": 4,
+        "type": "minecraft:cherry_foliage_placer",
+        "wide_bottom_layer_hole_chance": 0.25
+      },
+      "foliage_provider": {
+        "state": {
+          "Name": "minecraft:cherry_leaves",
+          "Properties": {
+            "distance": "1",
+            "persistent": "false",
+            "waterlogged": "false"
+          }
+        },
+        "type": "minecraft:simple_state_provider"
+      },
+      "force_dirt": false,
+      "ignore_vines": true,
+      "minimum_size": {
+        "limit": 1,
+        "lower_size": 0,
+        "type": "minecraft:two_layers_feature_size",
+        "upper_size": 2
+      },
+      "trunk_placer": {
+        "base_height": 8,
+        "branch_count": {
+          "distribution": [
+            {
+              "data": 1,
+              "weight": 1
+            },
+            {
+              "data": 2,
+              "weight": 1
+            },
+            {
+              "data": 3,
+              "weight": 1
+            }
+          ],
+          "type": "minecraft:weighted_list"
+        },
+        "branch_end_offset_from_top": {
+          "max_inclusive": 0,
+          "min_inclusive": -1,
+          "type": "minecraft:uniform"
+        },
+        "branch_horizontal_length": {
+          "max_inclusive": 5,
+          "min_inclusive": 2,
+          "type": "minecraft:uniform"
+        },
+        "branch_start_offset_from_top": {
+          "max_inclusive": -3,
+          "min_inclusive": -6
+        },
+        "height_rand_a": 5,
+        "height_rand_b": 0,
+        "type": "minecraft:cherry_trunk_placer"
+      },
+      "trunk_provider": {
+        "state": {
+          "Name": "minecraft:cherry_log",
+          "Properties": {
+            "axis": "y"
+          }
+        },
+        "type": "minecraft:simple_state_provider"
+      }
+    },
+    "tree_dungeon": {
+      "nbt_entries": [
+        {
+          "resourcelocation": "the_bumblezone:tree_dungeon",
+          "weight": 1
+        }
+      ],
+      "post_processors": "the_bumblezone:tree_dungeon_post_processors",
+      "processors": "the_bumblezone:tree_dungeon_processors",
+      "structure_y_offset": -4,
+      "tree_configured_feature": "the_bumblezone:short_cherry_trees"
+    },
+    "wax_and_stone_surface_bands": {
+      "biome": "the_bumblezone:howling_constructs"
+    },
+    "wax_tipped_spikes": {
+      "allowed_base_block_copies": "the_bumblezone:two_tone_spikes/wax_tipped_allowed_base",
+      "height_range": {
+        "max_inclusive": 15,
+        "min_inclusive": 9,
+        "type": "minecraft:uniform"
+      },
+      "tip_blocks": [
+        "the_bumblezone:carvable_wax"
+      ]
+    },
+    "web_bridge": {},
+    "web_ceiling": {},
+    "web_wall": {}
+  },
   "jar_sha256": "859d87b44d3d17c63f38317ac34d124e30b6de8c3043fa61ee987ff8b1f236d6",
   "placement": {
     "the_bumblezone:bee_dungeon": [

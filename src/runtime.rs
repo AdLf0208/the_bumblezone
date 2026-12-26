@@ -948,12 +948,16 @@ pub fn spawners_line(biome: &str) -> String {
 }
 
 /// Feature types this port can actually place today: the jar's
-/// `beehive_beeswax_boundaries`, whose Java body writes only the mod's own
-/// boundary wax and needs nothing else the port has not carried. Every other
-/// configured feature the jar's biomes reference needs a custom `FeatureType`
-/// whose Java body places blocks, fluids, entities or NBT templates the port
-/// does not carry. The readout prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 1] = ["the_bumblezone:beehive_beeswax_boundaries"];
+/// `beehive_beeswax_boundaries` (0.1.17) and `carvable_wax_roads` (0.1.20),
+/// whose Java bodies write only blocks the port carries (the boundary wax; the
+/// carving wax and the vanilla dirt family). Every other configured feature the
+/// jar's biomes reference needs a custom `FeatureType` whose Java body places
+/// blocks, fluids, entities or NBT templates the port does not carry. The
+/// readout prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 2] = [
+    "the_bumblezone:beehive_beeswax_boundaries",
+    "the_bumblezone:carvable_wax_roads",
+];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
 /// its draw order: the ceiling run top-down, then the floor run bottom-up, each
@@ -977,6 +981,400 @@ pub fn wax_boundary_layers(min_y: i32, max_y: i32) -> Vec<(i32, i32)> {
 #[must_use]
 pub fn wax_layer_threshold(diff: i32) -> Option<f32> {
     (diff > 4).then(|| (diff - 4) as f32 / 3.0)
+}
+
+/// The 26.4.1 block tag the port tests for the jar's 1.21.1
+/// `BlockTags.DIRT`: 26.4 split the old dirt tag into `dirt`, `grass_blocks`,
+/// `moss_blocks` and `mud`, and `substrate_overworld` merges those four.
+pub const WAX_ROADS_DIRT_TAG: &str = "minecraft:substrate_overworld";
+
+/// One carving the jar's `carvable_wax_roads` writes on its `carvable_wax`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WaxRoadCarving {
+    /// `carving=bricks`: `noise^2 < 0.0025f` (`|noise| < 0.05`).
+    Bricks,
+    /// `carving=flower`: `0.0025f <= noise^2 < 0.0125f`.
+    Flower,
+}
+
+/// The jar's `carvable_wax_roads` z-skip: `Some(extra)` when
+/// `|noise| - 0.12f > 0`, where the jar's `zSkipping` jumps `extra` columns
+/// ahead (0 when the distance is below 0.4, so only the loop's own `z++`
+/// moves); `None` when the column takes the carving bands instead.
+#[must_use]
+pub fn wax_road_z_skip(noise: f32) -> Option<i32> {
+    let distance = f64::from(noise).abs() - f64::from(0.12_f32);
+    if distance <= 0.0 {
+        return None;
+    }
+    let step = if distance >= 0.85 {
+        8
+    } else if distance >= 0.75 {
+        7
+    } else if distance >= 0.7 {
+        6
+    } else if distance >= 0.65 {
+        5
+    } else if distance >= 0.6 {
+        4
+    } else if distance >= 0.55 {
+        3
+    } else if distance >= 0.5 {
+        2
+    } else if distance >= 0.4 {
+        1
+    } else {
+        0
+    };
+    Some(step)
+}
+
+/// The jar's `carvable_wax_roads` band rule for one column's OpenSimplex2
+/// draw: `None` when `|noise| - 0.12f > 0` (the z-skip branch) or when
+/// `noise^2 >= 0.0125f`, else the carving the jar writes.
+#[must_use]
+pub fn wax_road_carving(noise: f32) -> Option<WaxRoadCarving> {
+    let n = f64::from(noise);
+    if n.abs() - f64::from(0.12_f32) > 0.0 {
+        return None;
+    }
+    let final_noise = n * n;
+    if final_noise < f64::from(0.0025_f32) {
+        Some(WaxRoadCarving::Bricks)
+    } else if final_noise < f64::from(0.0125_f32) {
+        Some(WaxRoadCarving::Flower)
+    } else {
+        None
+    }
+}
+
+// ----- OpenSimplex2 noise3_ImproveXZ (the jar's third-party noise) -----
+//
+// The jar's `carvable_wax_roads` feature calls K.jpg's public-domain
+// OpenSimplex2 `noise3_ImproveXZ(seed, x * 0.02225, 0, z * 0.02225)`. The
+// reference evaluates the lattice in f32 after the double rotation; these
+// constants and the arithmetic below keep that order so the draws match the
+// reference bit-for-bit (the unit test pins reference bit patterns).
+
+const OS_PRIME_X: i64 = 0x5205_402b_9270_c86f;
+const OS_PRIME_Y: i64 = 0x598c_d327_0038_17b5;
+const OS_PRIME_Z: i64 = 0x5bcc_226e_9fa0_bacb;
+const OS_HASH_MULTIPLIER: i64 = 0x53a3_f72d_eec5_46f5;
+const OS_SEED_FLIP_3D: i64 = -0x52d5_47b2_e96e_d629;
+const OS_ROOT3OVER3: f64 = 0.577_350_269_189_626;
+const OS_ROTATE_3D_ORTHOGONALIZER: f64 = -0.211_324_865_405_187_13;
+const OS_RSQUARED_3D: f32 = 0.6;
+
+#[rustfmt::skip]
+const OS_GRADIENTS_3D: [[f32; 4]; 48] = [
+    [27.914557, 27.914557, -12.547307, 0.0],
+    [27.914557, 27.914557, 12.547307, 0.0],
+    [38.724335, 14.707342, 0.0, 0.0],
+    [14.707342, 38.724335, 0.0, 0.0],
+    [-27.914557, 27.914557, -12.547307, 0.0],
+    [-27.914557, 27.914557, 12.547307, 0.0],
+    [-14.707342, 38.724335, 0.0, 0.0],
+    [-38.724335, 14.707342, 0.0, 0.0],
+    [-12.547307, -27.914557, -27.914557, 0.0],
+    [12.547307, -27.914557, -27.914557, 0.0],
+    [0.0, -38.724335, -14.707342, 0.0],
+    [0.0, -14.707342, -38.724335, 0.0],
+    [-12.547307, -27.914557, 27.914557, 0.0],
+    [12.547307, -27.914557, 27.914557, 0.0],
+    [0.0, -14.707342, 38.724335, 0.0],
+    [0.0, -38.724335, 14.707342, 0.0],
+    [-27.914557, -27.914557, -12.547307, 0.0],
+    [-27.914557, -27.914557, 12.547307, 0.0],
+    [-38.724335, -14.707342, 0.0, 0.0],
+    [-14.707342, -38.724335, 0.0, 0.0],
+    [-27.914557, -12.547307, -27.914557, 0.0],
+    [-27.914557, 12.547307, -27.914557, 0.0],
+    [-14.707342, 0.0, -38.724335, 0.0],
+    [-38.724335, 0.0, -14.707342, 0.0],
+    [-27.914557, -12.547307, 27.914557, 0.0],
+    [-27.914557, 12.547307, 27.914557, 0.0],
+    [-38.724335, 0.0, 14.707342, 0.0],
+    [-14.707342, 0.0, 38.724335, 0.0],
+    [-12.547307, 27.914557, -27.914557, 0.0],
+    [12.547307, 27.914557, -27.914557, 0.0],
+    [0.0, 14.707342, -38.724335, 0.0],
+    [0.0, 38.724335, -14.707342, 0.0],
+    [-12.547307, 27.914557, 27.914557, 0.0],
+    [12.547307, 27.914557, 27.914557, 0.0],
+    [0.0, 38.724335, 14.707342, 0.0],
+    [0.0, 14.707342, 38.724335, 0.0],
+    [27.914557, -27.914557, -12.547307, 0.0],
+    [27.914557, -27.914557, 12.547307, 0.0],
+    [14.707342, -38.724335, 0.0, 0.0],
+    [38.724335, -14.707342, 0.0, 0.0],
+    [27.914557, -12.547307, -27.914557, 0.0],
+    [27.914557, 12.547307, -27.914557, 0.0],
+    [38.724335, 0.0, -14.707342, 0.0],
+    [14.707342, 0.0, -38.724335, 0.0],
+    [27.914557, -12.547307, 27.914557, 0.0],
+    [27.914557, 12.547307, 27.914557, 0.0],
+    [14.707342, 0.0, 38.724335, 0.0],
+    [38.724335, 0.0, 14.707342, 0.0],
+];
+
+fn os_fast_round(x: f64) -> i32 {
+    if x < 0.0 {
+        (x - 0.5) as i32
+    } else {
+        (x + 0.5) as i32
+    }
+}
+
+fn os_grad3(seed: i64, xrbp: i64, yrbp: i64, zrbp: i64, dx: f32, dy: f32, dz: f32) -> f32 {
+    let mut hash = (seed ^ xrbp) ^ (yrbp ^ zrbp);
+    hash = hash.wrapping_mul(OS_HASH_MULTIPLIER);
+    hash ^= hash >> 58;
+    // `(N_GRADS_3D - 1) << 2` = (256 - 1) * 4.
+    let gi = hash as i32 & 1020;
+    let gradient = OS_GRADIENTS_3D[(gi >> 2) as usize % OS_GRADIENTS_3D.len()];
+    (gradient[0] * dx + gradient[1] * dy) + gradient[2] * dz
+}
+
+fn os_noise3_unrotated_base(seed: i64, xr: f64, yr: f64, zr: f64) -> f32 {
+    let xrb = os_fast_round(xr);
+    let yrb = os_fast_round(yr);
+    let zrb = os_fast_round(zr);
+    let mut xri = (xr - f64::from(xrb)) as f32;
+    let mut yri = (yr - f64::from(yrb)) as f32;
+    let mut zri = (zr - f64::from(zrb)) as f32;
+    let mut x_nsign = (-1.0_f32 - xri) as i32 | 1;
+    let mut y_nsign = (-1.0_f32 - yri) as i32 | 1;
+    let mut z_nsign = (-1.0_f32 - zri) as i32 | 1;
+    let mut ax0 = x_nsign as f32 * -xri;
+    let mut ay0 = y_nsign as f32 * -yri;
+    let mut az0 = z_nsign as f32 * -zri;
+    let mut xrbp = i64::from(xrb).wrapping_mul(OS_PRIME_X);
+    let mut yrbp = i64::from(yrb).wrapping_mul(OS_PRIME_Y);
+    let mut zrbp = i64::from(zrb).wrapping_mul(OS_PRIME_Z);
+    let mut value = 0.0_f32;
+    let mut a = (OS_RSQUARED_3D - xri * xri) - (yri * yri + zri * zri);
+    let mut seed = seed;
+    let mut layer = 0_u8;
+    loop {
+        if a > 0.0 {
+            let t = a * a;
+            value += (t * t) * os_grad3(seed, xrbp, yrbp, zrbp, xri, yri, zri);
+        }
+        if ax0 >= ay0 && ax0 >= az0 {
+            let mut b = a + ax0 + ax0;
+            if b > 1.0 {
+                b -= 1.0;
+                let t = b * b;
+                let g = os_grad3(
+                    seed,
+                    xrbp.wrapping_sub(i64::from(x_nsign).wrapping_mul(OS_PRIME_X)),
+                    yrbp,
+                    zrbp,
+                    xri + x_nsign as f32,
+                    yri,
+                    zri,
+                );
+                value += (t * t) * g;
+            }
+        } else if ay0 > ax0 && ay0 >= az0 {
+            let mut b = a + ay0 + ay0;
+            if b > 1.0 {
+                b -= 1.0;
+                let t = b * b;
+                let g = os_grad3(
+                    seed,
+                    xrbp,
+                    yrbp.wrapping_sub(i64::from(y_nsign).wrapping_mul(OS_PRIME_Y)),
+                    zrbp,
+                    xri,
+                    yri + y_nsign as f32,
+                    zri,
+                );
+                value += (t * t) * g;
+            }
+        } else {
+            let mut b = a + az0 + az0;
+            if b > 1.0 {
+                b -= 1.0;
+                let t = b * b;
+                let g = os_grad3(
+                    seed,
+                    xrbp,
+                    yrbp,
+                    zrbp.wrapping_sub(i64::from(z_nsign).wrapping_mul(OS_PRIME_Z)),
+                    xri,
+                    yri,
+                    zri + z_nsign as f32,
+                );
+                value += (t * t) * g;
+            }
+        }
+        if layer == 1 {
+            break;
+        }
+        ax0 = 0.5 - ax0;
+        ay0 = 0.5 - ay0;
+        az0 = 0.5 - az0;
+        xri = x_nsign as f32 * ax0;
+        yri = y_nsign as f32 * ay0;
+        zri = z_nsign as f32 * az0;
+        a += (0.75 - ax0) - (ay0 + az0);
+        xrbp = xrbp.wrapping_add(i64::from(x_nsign >> 1) & OS_PRIME_X);
+        yrbp = yrbp.wrapping_add(i64::from(y_nsign >> 1) & OS_PRIME_Y);
+        zrbp = zrbp.wrapping_add(i64::from(z_nsign >> 1) & OS_PRIME_Z);
+        x_nsign = -x_nsign;
+        y_nsign = -y_nsign;
+        z_nsign = -z_nsign;
+        seed ^= OS_SEED_FLIP_3D;
+        layer += 1;
+    }
+    value
+}
+
+/// OpenSimplex2 `noise3_ImproveXZ(seed, x, y, z)`, the noise the jar's
+/// `carvable_wax_roads` draws at `(x * 0.02225, 0, z * 0.02225)`. The f32
+/// arithmetic order matches the reference implementation bit-for-bit.
+#[must_use]
+pub fn open_simplex_noise3_improve_xz(seed: i64, x: f64, y: f64, z: f64) -> f32 {
+    let xz = x + z;
+    let s2 = xz * OS_ROTATE_3D_ORTHOGONALIZER;
+    let yy = y * OS_ROOT3OVER3;
+    let xr = x + s2 + yy;
+    let zr = z + s2 + yy;
+    let yr = xz * -OS_ROOT3OVER3 + yy;
+    os_noise3_unrotated_base(seed, xr, yr, zr)
+}
+
+// ----- the world seed hash and the block-to-quart biome zoom -----
+
+#[rustfmt::skip]
+const SHA256_K: [u32; 64] = [
+    0x428a_2f98, 0x7137_4491, 0xb5c0_fbcf, 0xe9b5_dba5, 0x3956_c25b, 0x59f1_11f1, 0x923f_82a4, 0xab1c_5ed5,
+    0xd807_aa98, 0x1283_5b01, 0x2431_85be, 0x550c_7dc3, 0x72be_5d74, 0x80de_b1fe, 0x9bdc_06a7, 0xc19b_f174,
+    0xe49b_69c1, 0xefbe_4786, 0x0fc1_9dc6, 0x240c_a1cc, 0x2de9_2c6f, 0x4a74_84aa, 0x5cb0_a9dc, 0x76f9_88da,
+    0x983e_5152, 0xa831_c66d, 0xb003_27c8, 0xbf59_7fc7, 0xc6e0_0bf3, 0xd5a7_9147, 0x06ca_6351, 0x1429_2967,
+    0x27b7_0a85, 0x2e1b_2138, 0x4d2c_6dfc, 0x5338_0d13, 0x650a_7354, 0x766a_0abb, 0x81c2_c92e, 0x9272_2c85,
+    0xa2bf_e8a1, 0xa81a_664b, 0xc24b_8b70, 0xc76c_51a3, 0xd192_e819, 0xd699_0624, 0xf40e_3585, 0x106a_a070,
+    0x19a4_c116, 0x1e37_6c08, 0x2748_774c, 0x34b0_bcb5, 0x391c_0cb3, 0x4ed8_aa4a, 0x5b9c_ca4f, 0x682e_6ff3,
+    0x748f_82ee, 0x78a5_636f, 0x84c8_7814, 0x8cc7_0208, 0x90be_fffa, 0xa450_6ceb, 0xbef9_a3f7, 0xc671_78f2,
+];
+
+/// `horizon-core`'s `obfuscate_seed`: SHA-256 of the little-endian world seed,
+/// its first eight digest bytes as a little-endian signed long. It is the seed
+/// the block-to-quart biome zoom jitters with.
+#[must_use]
+pub fn obfuscate_seed(world_seed: i64) -> i64 {
+    let bytes = world_seed.to_le_bytes();
+    let mut w = [0_u32; 64];
+    w[0] = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+    w[1] = u32::from_be_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+    w[2] = 0x8000_0000;
+    w[15] = 64;
+    for i in 16..64 {
+        let a = w[i - 15];
+        let b = w[i - 2];
+        let small0 = a.rotate_right(7) ^ a.rotate_right(18) ^ (a >> 3);
+        let small1 = b.rotate_right(17) ^ b.rotate_right(19) ^ (b >> 10);
+        w[i] = w[i - 16]
+            .wrapping_add(small0)
+            .wrapping_add(w[i - 7])
+            .wrapping_add(small1);
+    }
+    let initial = [
+        0x6a09_e667_u32,
+        0xbb67_ae85,
+        0x3c6e_f372,
+        0xa54f_f53a,
+        0x510e_527f,
+        0x9b05_688c,
+        0x1f83_d9ab,
+        0x5be0_cd19,
+    ];
+    let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = initial;
+    for i in 0..64 {
+        let sum1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+        let choice = (e & f) ^ (!e & g);
+        let t1 = h
+            .wrapping_add(sum1)
+            .wrapping_add(choice)
+            .wrapping_add(SHA256_K[i])
+            .wrapping_add(w[i]);
+        let sum0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+        let majority = (a & b) ^ (a & c) ^ (b & c);
+        let t2 = sum0.wrapping_add(majority);
+        h = g;
+        g = f;
+        f = e;
+        e = d.wrapping_add(t1);
+        d = c;
+        c = b;
+        b = a;
+        a = t1.wrapping_add(t2);
+    }
+    let first = a.wrapping_add(initial[0]).to_be_bytes();
+    let second = b.wrapping_add(initial[1]).to_be_bytes();
+    i64::from_le_bytes([
+        first[0], first[1], first[2], first[3], second[0], second[1], second[2], second[3],
+    ])
+}
+
+const ZOOM_A: i64 = 6364136223846793005;
+const ZOOM_B: i64 = 1442695040888963407;
+
+fn zoom_g(m: i64) -> i64 {
+    m.wrapping_mul(m.wrapping_mul(ZOOM_A).wrapping_add(ZOOM_B))
+}
+
+fn zoom_fiddle(seed: i64) -> f64 {
+    ((((seed >> 24) & 1023) as f64) / 1024.0 - 0.5) * 0.9
+}
+
+/// `horizon-core`'s `BiomeZoom::quart_at_block`: the jittered Voronoi quart
+/// corner the game's block-to-quart biome zoom picks for `block` at
+/// `world_seed`. The jar's `carvable_wax_roads` checks `getBiome(pos)` at
+/// y 70; the port reads the stored noise biome at this quart through
+/// `FeatureContext::noise_biome_is`, the same cell the game's biome lookup
+/// resolves.
+#[must_use]
+pub fn zoomed_quart(block: [i32; 3], world_seed: i64) -> [i32; 3] {
+    let seed = obfuscate_seed(world_seed);
+    let shifted = block.map(|v| v.wrapping_sub(2));
+    let base = shifted.map(|v| v >> 2);
+    let fractions = shifted.map(|v| f64::from(v & 3) / 4.0);
+    let coordinate = base.map(i64::from);
+    let root = zoom_g(seed);
+    let g0: [i64; 2] =
+        std::array::from_fn(|x| zoom_g(root.wrapping_add(coordinate[0].wrapping_add(x as i64))));
+    let g1: [[i64; 2]; 2] = std::array::from_fn(|x| {
+        std::array::from_fn(|y| zoom_g(g0[x].wrapping_add(coordinate[1].wrapping_add(y as i64))))
+    });
+    let mut selected = 0_usize;
+    let mut best = f64::INFINITY;
+    for corner in 0..8_usize {
+        let xi = (corner >> 2) & 1;
+        let yi = (corner >> 1) & 1;
+        let zi = corner & 1;
+        let m2 = g1[xi][yi].wrapping_add(coordinate[2].wrapping_add(zi as i64));
+        let m3 = zoom_g(m2).wrapping_add(coordinate[0].wrapping_add(xi as i64));
+        let m4 = zoom_g(m3).wrapping_add(coordinate[1].wrapping_add(yi as i64));
+        let m5 = zoom_g(m4).wrapping_add(coordinate[2].wrapping_add(zi as i64));
+        let m6 = zoom_g(m5).wrapping_add(seed);
+        let m7 = zoom_g(m6).wrapping_add(seed);
+        let jitter = [zoom_fiddle(m5), zoom_fiddle(m6), zoom_fiddle(m7)];
+        let dx = fractions[0] - xi as f64 + jitter[0];
+        let dy = fractions[1] - yi as f64 + jitter[1];
+        let dz = fractions[2] - zi as f64 + jitter[2];
+        let distance = dz * dz + dy * dy + dx * dx;
+        if best > distance {
+            best = distance;
+            selected = corner;
+        }
+    }
+    [
+        base[0].wrapping_add(((selected >> 2) & 1) as i32),
+        base[1].wrapping_add(((selected >> 1) & 1) as i32),
+        base[2].wrapping_add((selected & 1) as i32),
+    ]
 }
 
 /// The feature readout for one biome, from the compiled value contract: the
@@ -2603,6 +3001,13 @@ mod tests {
              carried the_bumblezone:beehive_beeswax_boundaries (step 0)"
         );
         assert_eq!(
+            features_line("the_bumblezone:floral_meadow"),
+            "the_bumblezone:floral_meadow features: 22 entries in steps 0,3,4,5,6,7,8; \
+             carvers 0; 22 placed ids -> 13 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:carvable_wax_roads (step 0)"
+        );
+        assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
             "the_bumblezone:no_such_biome features: unknown biome"
         );
@@ -2630,6 +3035,85 @@ mod tests {
         assert_eq!(wax_layer_threshold(6), Some(2.0 / 3.0));
     }
 
+    /// RED FIRST (slice 0.1.20): the jar's `carvable_wax_roads` uses
+    /// OpenSimplex2 `noise3_ImproveXZ`; these bit patterns come from the
+    /// reference implementation for the seeded inputs the oracle pins.
+    #[test]
+    fn the_open_simplex_noise_matches_the_reference_vectors() {
+        let vectors = [
+            (
+                20_261_105_i64,
+                0.0_f64,
+                0.0_f64,
+                0.022_25_f64,
+                0x3d44_4caa_u32,
+            ),
+            (20_261_105, 0.022_25, 0.0, 0.022_25, 0xbc7c_4419),
+            (20_261_105, 0.5, 0.0, 3.5, 0x3e44_4fdc),
+            (20_261_105, 5.0 * 0.022_25, 0.0, 7.0 * 0.022_25, 0x3c62_a3f1),
+            (0, 0.3, -0.7, 1.1, 0xbf33_8911),
+            (1, 0.3, -0.7, 1.1, 0x3f58_bebb),
+            (-1, 0.3, -0.7, 1.1, 0xbf26_c6df),
+            (1_234_567_890_123, 0.3, -0.7, 1.1, 0x3f08_4733),
+        ];
+        for (seed, x, y, z, want) in vectors {
+            let got = open_simplex_noise3_improve_xz(seed, x, y, z).to_bits();
+            assert_eq!(
+                got, want,
+                "noise3_ImproveXZ({seed}, {x}, {y}, {z}) = {got:#010x}, want {want:#010x}"
+            );
+        }
+    }
+
+    /// RED FIRST (slice 0.1.20): the seed hash and the block-to-quart biome
+    /// zoom the jar's `getBiome(pos)` check resolves to (horizon-core's
+    /// BiomeZoom; the vectors are re-derived by tools/terrain_noise.py).
+    #[test]
+    fn the_biome_zoom_matches_the_games_quart_choice() {
+        assert_eq!(obfuscate_seed(20_261_105), -8_941_264_170_875_653_945);
+        let vectors = [
+            ([0, 0, 0], [-1, 0, -1]),
+            ([8, 70, 8], [2, 17, 2]),
+            ([-239, 70, 10], [-60, 17, 2]),
+            ([-238, 70, 9], [-60, 17, 2]),
+            ([-237, 70, 1], [-60, 17, 0]),
+            ([3456, 70, 4224], [864, 17, 1055]),
+            ([100, 40, -37], [25, 10, -9]),
+            ([-1, 63, -1], [-1, 15, -1]),
+        ];
+        for (block, want) in vectors {
+            assert_eq!(
+                zoomed_quart(block, 20_261_105),
+                want,
+                "zoomed quart for {block:?}"
+            );
+        }
+    }
+
+    /// RED FIRST (slice 0.1.20): the jar's `carvable_wax_roads` bands and
+    /// z-skip on the OpenSimplex2 draw. The two cell draws are the oracle's
+    /// values for the carried floral_meadow chunk (-15,0); the rest pins the
+    /// float thresholds and the `zSkipping` steps.
+    #[test]
+    fn the_wax_roads_follow_the_jars_bands() {
+        let bricks =
+            open_simplex_noise3_improve_xz(20_261_105, -239.0 * 0.022_25, 0.0, 10.0 * 0.022_25);
+        let flower =
+            open_simplex_noise3_improve_xz(20_261_105, -238.0 * 0.022_25, 0.0, 9.0 * 0.022_25);
+        assert_eq!(wax_road_carving(bricks), Some(WaxRoadCarving::Bricks));
+        assert_eq!(wax_road_carving(flower), Some(WaxRoadCarving::Flower));
+        assert_eq!(wax_road_carving(0.0), Some(WaxRoadCarving::Bricks));
+        assert_eq!(wax_road_carving(0.049), Some(WaxRoadCarving::Bricks));
+        assert_eq!(wax_road_carving(0.05), Some(WaxRoadCarving::Flower));
+        assert_eq!(wax_road_carving(0.11), Some(WaxRoadCarving::Flower));
+        assert_eq!(wax_road_carving(0.112), None);
+        assert_eq!(wax_road_z_skip(0.112), None);
+        assert_eq!(wax_road_z_skip(0.121), Some(0));
+        assert_eq!(wax_road_z_skip(0.6), Some(1));
+        assert_eq!(wax_road_z_skip(0.9), Some(7));
+        assert_eq!(wax_road_z_skip(1.0), Some(8));
+    }
+
     /// Every type the port claims to place must be a type the jar's biomes
     /// actually reference; a carried entry with no reference would be a claim
     /// the contract cannot back.
@@ -2637,8 +3121,11 @@ mod tests {
     fn the_carried_types_are_referenced_by_the_biomes() {
         assert_eq!(
             CARRIED_TYPES.as_slice(),
-            ["the_bumblezone:beehive_beeswax_boundaries"],
-            "the one feature type this port installs"
+            [
+                "the_bumblezone:beehive_beeswax_boundaries",
+                "the_bumblezone:carvable_wax_roads"
+            ],
+            "the two feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(

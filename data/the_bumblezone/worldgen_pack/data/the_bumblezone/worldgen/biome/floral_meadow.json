@@ -113,7 +113,9 @@
     "water_color": "#ccebff"
   },
   "features": [
-    [],
+    [
+      "the_bumblezone:carvable_wax_roads"
+    ],
     [],
     [],
     [],

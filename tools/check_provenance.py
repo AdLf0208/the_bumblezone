@@ -42,6 +42,7 @@ BIOME = "authored (`tools/biome_contract.py` values -> `tools/gen_biomes.py` 26.
 TAG = "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py` 26.3 tag shape)"
 STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own declaration)"
 HAS_STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own tag)"
+FEATURE = "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py` 26.3 shape)"
 LGPL = "authored (canonical LGPL-3.0 text from the system SPDX collection)"
 
 
@@ -65,7 +66,9 @@ def candidates() -> list[tuple[str, bytes, str]]:
         "src/spawner_data.rs": "authored (`tools/spawner_contract.json` values -> `tools/gen_spawner_data.py`)",
         "src/tag_data.rs": "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py`)",
         "src/structure_data.rs": "authored (`tools/structure_contract.json` values -> `tools/gen_structure_data.py`)",
+        "src/feature_data.rs": "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py`)",
         "tools/dimension_contract.json": CONTRACT,
+        "tools/feature_contract.json": FEATURE,
         "tools/attribute_contract.json": "authored (`tools/attribute_contract.py`: values read from the jar, our own bytes)",
         "tools/structure_contract.json": "authored (`tools/structure_contract.py`: values read from the jar, our own bytes)",
     }
@@ -79,6 +82,11 @@ def candidates() -> list[tuple[str, bytes, str]]:
                 rel = path.relative_to(ROOT).as_posix()
                 if rel.startswith("data/the_bumblezone/worldgen/biome/"):
                     origin = BIOME
+                elif rel.startswith(
+                    ("data/the_bumblezone/worldgen/feature/",
+                     "data/the_bumblezone/worldgen/placed_feature/")
+                ) or "/worldgen/feature/" in rel or "/worldgen/placed_feature/" in rel:
+                    origin = FEATURE
                 elif rel.startswith("data/the_bumblezone/worldgen/structure/"):
                     origin = STRUCTURE
                 elif rel.startswith("data/the_bumblezone/tags/worldgen/biome/has_structure/"):

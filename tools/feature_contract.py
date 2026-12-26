@@ -9,7 +9,8 @@ carried. This tool reads only *values* from
 `tools/feature_contract.json`:
 
     {"jar_sha256": ..., "biomes": {name: {"carvers": [...], "steps": [[...], ...]}},
-     "types": {placed id: configured type}}
+     "types": {placed id: configured type},
+     "configs": {configured feature: config values}}
 
 `gen_feature_data.py` turns the contract into `src/feature_data.rs`.
 
@@ -73,9 +74,11 @@ def read(jar: Path) -> dict:
                 value.get("placement") if isinstance(value, dict) else None
             )
         configured = {}
+        configs = {}
         for short, name in sorted(configured_names.items()):
             value = load(z, name)
             configured[short] = value.get("type") if isinstance(value, dict) else None
+            configs[short] = value.get("config") if isinstance(value, dict) else None
         types = {}
         for short, configured_id in sorted(placed.items()):
             if configured_id is None:
@@ -103,6 +106,7 @@ def read(jar: Path) -> dict:
     return {
         "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),
         "biomes": biomes,
+        "configs": dict(sorted(configs.items())),
         "placement": dict(sorted(placement.items())),
         "types": dict(sorted(types.items())),
     }

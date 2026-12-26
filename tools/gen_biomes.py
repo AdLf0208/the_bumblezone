@@ -11,9 +11,11 @@ plus the `spawn_costs` overlay), and writes our own 26.3-shape
 `evidence/the_bumblezone/spawner-decoder-gate.log`). The spawner translation
 keeps the jar's weight and both count bounds via the 26.3 range count shape;
 the spawn-cost overlay keeps each entity's energy budget and charge inside the
-`natural_mob_spawns` argument where 26.3 reads it. Carvers and configured
-features stay empty: the configured-feature registrar is absent at this pin
-(`blocked(configured-feature-not-registered)`).
+`natural_mob_spawns` argument where 26.3 reads it. The carvers stay empty (the
+jar declares none); the feature steps hold only the placed features the port
+actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
+`hive_pillar` step 0's `beehive_beeswax_boundaries` and `floral_meadow` step
+0's `carvable_wax_roads`.
 
     python3 tools/gen_biomes.py           # write the files
     python3 tools/gen_biomes.py --check   # assert the tree matches this generator
@@ -38,6 +40,7 @@ STEPS = 7  # vanilla biome.features has 7 decoration steps
 # tools/gen_feature_data.py CARRIED). Every other step entry stays out.
 CARRIED_BIOME_PLACED = {
     "hive_pillar": ("the_bumblezone:beehive_beeswax_boundaries",),
+    "floral_meadow": ("the_bumblezone:carvable_wax_roads",),
 }
 
 

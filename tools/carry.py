@@ -133,10 +133,10 @@ def check_tree() -> int:
     # The blocked families must not be present as data: the pin cannot apply
     # them without a level reset or a configured-feature registrar.
     # Since 0.1.17 the pin DOES have a feature-type registrar, and the port
-    # carries exactly one configured feature (worldgen/feature/
-    # beehive_beeswax_boundaries.json, its own authored data); any other
-    # configured feature is still blocked.
-    allowed_features = {"beehive_beeswax_boundaries.json"}
+    # carries the configured features whose types it registers (0.1.17's
+    # beehive_beeswax_boundaries and 0.1.20's carvable_wax_roads, both our own
+    # authored data); any other configured feature is still blocked.
+    allowed_features = {"beehive_beeswax_boundaries.json", "carvable_wax_roads.json"}
     feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
     if feature_dir.is_dir():
         extra = sorted(p.name for p in feature_dir.iterdir() if p.name not in allowed_features)

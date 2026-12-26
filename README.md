@@ -10,6 +10,25 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.20)
+
+Carries the jar's second custom feature type, `the_bumblezone:carvable_wax_roads`,
+in the biome the jar places it in (`floral_meadow` step 0, empty placement list,
+configured biome `the_bumblezone:floral_meadow`). Its placer scans each of the
+chunk's 16x16 columns from y 70 down to y 20 for the topmost dirt-family block
+with an empty-collision block above it, checks the zoomed biome at y 70, and
+draws OpenSimplex2 `noise3_ImproveXZ` to write `carvable_wax` with
+`carving=bricks` or `carving=flower` in the jar's two bands (with its z-skip).
+The port tests the 26.4.1 `minecraft:substrate_overworld` tag, the merge of the
+split 1.21.1 `#minecraft:dirt` family, and derives the jar's biome zoom in pure
+Rust. In a force-loaded `floral_meadow` chunk at seed 20261105 the decorated
+cells read back `carving=bricks` and `carving=flower`, a grass-block column
+whose y 70 biome is not floral_meadow stays untouched, the
+`/the_bumblezone features the_bumblezone:floral_meadow` readout names the
+carried placed id in step 0, the unmodded control refuses the probe, and an
+inverted `SELFTEST=1` leg exits one. `tools/wax_roads_oracle.py` re-derives the
+cells independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.17)
 
 Registers the jar's `beehive_beeswax_boundaries` feature type and carries that

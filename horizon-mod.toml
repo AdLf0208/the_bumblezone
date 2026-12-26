@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.19"
+version = "0.1.20"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -73,9 +73,18 @@ of the jar's per-row chance (1/3 at diff 5, 2/3 at diff 6; tools/wax_oracle.py
 re-derives the game's placed-feature draws), with the always-filled rows
 y 4/252 full, the interior cell not wax, the unmodded control refusing the
 dimension and the inverted SELFTEST ending EXIT:1.
-The Java terrain and the other referenced feature types stay recorded as gaps
-(each needs unported mod content or a Java-specific algorithm); every art asset
-is regenerated (upstream art is All Rights Reserved)."""
+0.1.20 carries the jar's carvable_wax_roads feature type (the second custom
+feature type): its configured feature (biome the_bumblezone:floral_meadow) and
+placed feature (empty placement list) are our own 26.3 data, installed in
+floral_meadow's first decoration step from the jar's contract. Its placer
+scans the chunk's columns for the dirt-family surface, checks the zoomed biome
+at y 70 and writes carvable_wax[carving=bricks|flower] in the jar's two
+OpenSimplex2 noise bands; proved in game in a force-loaded floral_meadow chunk
+before any /place, with a differential grass_block column and the inverted
+SELFTEST ending EXIT:1.
+The Java terrain and the remaining referenced feature types stay recorded as
+gaps (each needs unported mod content or a Java-specific algorithm); every art
+asset is regenerated (upstream art is All Rights Reserved)."""
 authors = ["TelepathicGrunt (upstream, LGPL-3.0 code)", "AdLf0208 (port)"]
 api = "0.2"
 side = "both"

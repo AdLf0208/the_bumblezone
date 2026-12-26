@@ -34,6 +34,10 @@ Usage:
   tools/wax_oracle.py --plan <seed> <chunk_x> <chunk_z> --row-mask <y> <fixed> <axis>
       Print the 16-character mask ('1' = wax) for one row along one line:
       axis z -> cells (x=0..15, z=fixed); axis x -> cells (x=fixed, z=0..15).
+  tools/wax_oracle.py --check-e2e E2E_SH
+      Verify the twenty-four masks hard-coded in tools/e2e.sh for the three
+      decorated hive_pillar chunks: (216,264) [THIN_*], (232,232) [CHUNK2_*]
+      and (248,216) [CHUNK3_*, a mixed 3x3 biome neighbourhood].
 """
 from __future__ import annotations
 
@@ -293,36 +297,41 @@ def selftest() -> int:
     return 0
 
 
-def check_e2e(e2e_path: str, seed: int, chunk_x: int, chunk_z: int) -> int:
-    """Verify the THIN_* masks hard-coded in tools/e2e.sh against the oracle."""
+E2E_CHUNKS = (("THIN", 216, 264), ("CHUNK2", 232, 232), ("CHUNK3", 248, 216))
+
+
+def e2e_row_masks(seed: int, chunk_x: int, chunk_z: int) -> dict[str, str]:
+    """The eight asserted masks for one chunk: four rows on each axis at fixed 8."""
     rows = {row["y"]: row for row in decoration_rows(seed, chunk_x, chunk_z)}
-    want = {
-        "THIN_Z8_5": row_mask(rows[5], 8, "z"),
-        "THIN_Z8_6": row_mask(rows[6], 8, "z"),
-        "THIN_Z8_250": row_mask(rows[250], 8, "z"),
-        "THIN_Z8_251": row_mask(rows[251], 8, "z"),
-        "THIN_X8_5": row_mask(rows[5], 8, "x"),
-        "THIN_X8_6": row_mask(rows[6], 8, "x"),
-        "THIN_X8_250": row_mask(rows[250], 8, "x"),
-        "THIN_X8_251": row_mask(rows[251], 8, "x"),
+    return {
+        f"{axis}8_{y}": row_mask(rows[y], 8, axis.lower())
+        for axis in ("Z", "X")
+        for y in (5, 6, 250, 251)
     }
+
+
+def check_e2e(e2e_path: str, seed: int) -> int:
+    """Verify the THIN_*, CHUNK2_* and CHUNK3_* masks hard-coded in tools/e2e.sh."""
     text = open(e2e_path, encoding="utf-8").read()
     bad = 0
-    for name, mask in want.items():
-        marker = f'{name}="'
-        if marker not in text:
-            print(f"MISSING {name} in {e2e_path}")
-            bad += 1
-            continue
-        found = text.split(marker, 1)[1].split('"', 1)[0]
-        if found != mask:
-            print(f"MISMATCH {name}: e2e.sh has {found}, the oracle says {mask}")
-            bad += 1
-        else:
-            print(f"OK {name} = {mask}")
+    for prefix, chunk_x, chunk_z in E2E_CHUNKS:
+        for suffix, mask in e2e_row_masks(seed, chunk_x, chunk_z).items():
+            name = f"{prefix}_{suffix}"
+            marker = f'{name}="'
+            if marker not in text:
+                print(f"MISSING {name} in {e2e_path}")
+                bad += 1
+                continue
+            found = text.split(marker, 1)[1].split('"', 1)[0]
+            if found != mask:
+                print(f"MISMATCH {name}: e2e.sh has {found}, the oracle says {mask}")
+                bad += 1
+            else:
+                print(f"OK {name} = {mask}")
     if bad:
         return 1
-    print(f"E2E ORACLE CHECK OK: 8 masks match chunk ({chunk_x},{chunk_z}) at seed {seed}")
+    chunks = ", ".join(f"({cx},{cz})" for _, cx, cz in E2E_CHUNKS)
+    print(f"E2E ORACLE CHECK OK: {8 * len(E2E_CHUNKS)} masks match chunks {chunks} at seed {seed}")
     return 0
 
 
@@ -336,7 +345,7 @@ def main(argv: list[str]) -> int:
     if args.selftest:
         return selftest()
     if args.check_e2e:
-        return check_e2e(args.check_e2e, 20261105, 216, 264)
+        return check_e2e(args.check_e2e, 20261105)
     if not args.plan:
         parser.print_help()
         return 2
