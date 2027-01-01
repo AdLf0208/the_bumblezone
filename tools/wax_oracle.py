@@ -17,8 +17,12 @@ horizon-core/src/random.rs` and `random/worldgen.rs`):
     (`next_bits` -> `worldgen_bits` -> `(next_long() as u64) >> (64 - count)`);
   * the game seeds a placed feature with
     `set_decoration_seed(world_seed, chunk_x*16, chunk_z*16)` and then
-    `set_feature_seed(feature_seed, index, step)`; the carried placed feature
-    is the only entry of hive_pillar's step 0, so index = 0 and step = 0;
+    `set_feature_seed(feature_seed, index, step)`; the game sorts the carried
+    step-0 features across the biome source's sorted biomes (reversed
+    post-order), so with 0.1.22's wax_and_stone_surface_bands in
+    howling_constructs the order is wax_and_stone_surface_bands (index 0),
+    beehive_beeswax_boundaries (index 1), carvable_wax_roads (2),
+    glistering_honey_crystal_ceiling_bands (3); beehive's step is 0;
   * the feature draws in its own order: the ceiling run top-down
     (255, 254, 253, 252, 251, 250), then the floor run bottom-up (0..6); the
     rows with diff <= 4 are always filled and draw nothing; the thinned rows
@@ -212,7 +216,7 @@ def decoration_rows(seed: int, chunk_x: int, chunk_z: int) -> list[dict]:
     the 16x16 cells the seeded draw writes wax into."""
     rng = WorldgenRandom()
     feature_seed = rng.set_decoration_seed(seed, chunk_x * 16, chunk_z * 16)
-    rng.set_feature_seed(feature_seed, 0, 0)
+    rng.set_feature_seed(feature_seed, 1, 0)
     out = []
     for y, diff in wax_boundary_layers(0, 255):
         threshold = wax_layer_threshold(diff)

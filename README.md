@@ -10,6 +10,31 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.22)
+
+Carries the jar's fourth custom feature type,
+`the_bumblezone:wax_and_stone_surface_bands`, in the biome the jar places it in
+(`howling_constructs` step 0, empty placement list, configured biome
+`the_bumblezone:howling_constructs`) and registers the two data-only blocks
+`the_bumblezone:sugar_infused_stone` and
+`the_bumblezone:sugar_infused_cobblestone` (on the vanilla stone and cobblestone
+templates: hardness 1.5/2.0, explosion resistance 6.0, map color 11, BASEDRUM
+instrument, requires tool). Its placer checks each column's stored noise biome
+at y 60 (quart `[x >> 2, 15, z >> 2]`), scans y 60 down to 20 for an occluding
+floor surface with a non-occluding block above, draws K.jpg's
+`OpenSimplex2F(seed).noise3_Classic(x * 0.01, z * 0.01, 0)` and
+`(x * -0.011, z * -0.011)` and applies the jar's two band stages to fill
+`carvable_wax[carving=grate|bricks]` or `sugar_infused_stone|cobblestone`
+downward for `nextInt(3) + 4` occluding blocks. In a force-loaded
+`howling_constructs` chunk at seed 20261105 the grate, bricks, sugar stone and
+sugar cobblestone cells read back before any `/place feature`, the depth-6
+grate fill stops at its sixth block, a none-band column stays untouched
+`filled_porous_honeycomb_block`, the
+`/the_bumblezone features the_bumblezone:howling_constructs` readout names the
+carried placed id in step 0, the unmodded control refuses the probe, and an
+inverted `SELFTEST=1` leg exits one. `tools/wax_stone_oracle.py` re-derives the
+placements independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.21)
 
 Carries the jar's third custom feature type,

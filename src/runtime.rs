@@ -948,18 +948,21 @@ pub fn spawners_line(biome: &str) -> String {
 }
 
 /// Feature types this port can actually place today: the jar's
-/// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20) and
-/// `glistering_honey_crystal_ceiling_bands` (0.1.21), whose Java bodies write
-/// only blocks the port carries (the boundary wax; the carving wax and the
-/// vanilla dirt family; the glistering honey crystal and the surface's filled
-/// porous honeycomb). Every other configured feature the jar's biomes reference
-/// needs a custom `FeatureType` whose Java body places blocks, fluids, entities
-/// or NBT templates the port does not carry. The readout prints the count of
-/// entries it carries.
-pub const CARRIED_TYPES: [&str; 3] = [
+/// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
+/// `glistering_honey_crystal_ceiling_bands` (0.1.21) and
+/// `wax_and_stone_surface_bands` (0.1.22), whose Java bodies write only blocks
+/// the port carries (the boundary wax; the carving wax and the vanilla dirt
+/// family; the glistering honey crystal and the surface's filled porous
+/// honeycomb; the carving wax and the sugar-infused stone/cobblestone). Every
+/// other configured feature the jar's biomes reference needs a custom
+/// `FeatureType` whose Java body places blocks, fluids, entities or NBT
+/// templates the port does not carry. The readout prints the count of entries
+/// it carries.
+pub const CARRIED_TYPES: [&str; 4] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+    "the_bumblezone:wax_and_stone_surface_bands",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1097,6 +1100,276 @@ pub fn glistering_ceiling_band(noise: f32) -> GlisteringCeilingBand {
         GlisteringCeilingBand::Fill
     } else {
         GlisteringCeilingBand::None
+    }
+}
+
+/// One block the jar's `wax_and_stone_surface_bands` writes at a surface cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WaxStoneBand {
+    /// `carvable_wax[carving=grate]`.
+    WaxGrate,
+    /// `carvable_wax[carving=bricks]`.
+    WaxBricks,
+    /// `the_bumblezone:sugar_infused_cobblestone`.
+    SugarCobblestone,
+    /// `the_bumblezone:sugar_infused_stone`.
+    SugarStone,
+}
+
+/// The jar's `wax_and_stone_surface_bands` two-stage band rule for one
+/// column's two OpenSimplex2F draws: `noise1^2` picks
+/// `carvable_wax[carving=grate|bricks]` (`< 0.008f`, `< 0.023f`, and the
+/// `> 0.3f` outer bands: `< 0.4f` bricks, `< 0.6f` grate, `< 0.7f` bricks);
+/// otherwise `noise2^2` picks `sugar_infused_cobblestone|stone` (`< 0.01f`,
+/// `< 0.04f`, and the same outer bands with stone at `< 0.4f`/`< 0.7f` and
+/// cobblestone at `< 0.6f`). The jar widens its float constants to the double
+/// the squares are compared against.
+#[must_use]
+pub fn wax_and_stone_band(noise1: f64, noise2: f64) -> Option<WaxStoneBand> {
+    let final_noise = noise1 * noise1;
+    if final_noise < 0.008_f32 as f64 {
+        return Some(WaxStoneBand::WaxGrate);
+    }
+    if final_noise < 0.023_f32 as f64 {
+        return Some(WaxStoneBand::WaxBricks);
+    }
+    if final_noise > 0.3_f32 as f64 {
+        if final_noise < 0.4_f32 as f64 {
+            return Some(WaxStoneBand::WaxBricks);
+        }
+        if final_noise < 0.6_f32 as f64 {
+            return Some(WaxStoneBand::WaxGrate);
+        }
+        if final_noise < 0.7_f32 as f64 {
+            return Some(WaxStoneBand::WaxBricks);
+        }
+    }
+    let final_noise2 = noise2 * noise2;
+    if final_noise2 < 0.01_f32 as f64 {
+        return Some(WaxStoneBand::SugarCobblestone);
+    }
+    if final_noise2 < 0.04_f32 as f64 {
+        return Some(WaxStoneBand::SugarStone);
+    }
+    if final_noise2 > 0.3_f32 as f64 {
+        if final_noise2 < 0.4_f32 as f64 {
+            return Some(WaxStoneBand::SugarStone);
+        }
+        if final_noise2 < 0.6_f32 as f64 {
+            return Some(WaxStoneBand::SugarCobblestone);
+        }
+        if final_noise2 < 0.7_f32 as f64 {
+            return Some(WaxStoneBand::SugarStone);
+        }
+    }
+    None
+}
+
+// ----- OpenSimplex2F noise3_Classic (the jar's wax_and_stone noise) -----
+//
+// The jar's `wax_and_stone_surface_bands` constructs K.jpg's `OpenSimplex2F`
+// with the level seed and draws `noise3_Classic(x * 0.01, z * 0.01, 0)` and
+// `noise3_Classic(x * -0.011, z * -0.011, 0)`. The tables and arithmetic below
+// keep the reference's double order so the draws match the jar bit-for-bit
+// (the unit test pins the JVM's double bit patterns).
+
+const OS2F_PSIZE: usize = 2048;
+const OS2F_PMASK: i32 = 2047;
+
+#[rustfmt::skip]
+const OS2F_GRAD3: [[f64; 3]; 48] = [
+    [-72.97611190577304, -72.97611190577304, -32.80201376986577],
+    [-72.97611190577304, -72.97611190577304, 32.80201376986577],
+    [-101.23575520696082, -38.448924468736266, 0.0],
+    [-38.448924468736266, -101.23575520696082, 0.0],
+    [-72.97611190577304, -32.80201376986577, -72.97611190577304],
+    [-72.97611190577304, 32.80201376986577, -72.97611190577304],
+    [-38.448924468736266, 0.0, -101.23575520696082],
+    [-101.23575520696082, 0.0, -38.448924468736266],
+    [-72.97611190577304, -32.80201376986577, 72.97611190577304],
+    [-72.97611190577304, 32.80201376986577, 72.97611190577304],
+    [-101.23575520696082, 0.0, 38.448924468736266],
+    [-38.448924468736266, 0.0, 101.23575520696082],
+    [-72.97611190577304, 72.97611190577304, -32.80201376986577],
+    [-72.97611190577304, 72.97611190577304, 32.80201376986577],
+    [-38.448924468736266, 101.23575520696082, 0.0],
+    [-101.23575520696082, 38.448924468736266, 0.0],
+    [-32.80201376986577, -72.97611190577304, -72.97611190577304],
+    [32.80201376986577, -72.97611190577304, -72.97611190577304],
+    [0.0, -101.23575520696082, -38.448924468736266],
+    [0.0, -38.448924468736266, -101.23575520696082],
+    [-32.80201376986577, -72.97611190577304, 72.97611190577304],
+    [32.80201376986577, -72.97611190577304, 72.97611190577304],
+    [0.0, -38.448924468736266, 101.23575520696082],
+    [0.0, -101.23575520696082, 38.448924468736266],
+    [-32.80201376986577, 72.97611190577304, -72.97611190577304],
+    [32.80201376986577, 72.97611190577304, -72.97611190577304],
+    [0.0, 38.448924468736266, -101.23575520696082],
+    [0.0, 101.23575520696082, -38.448924468736266],
+    [-32.80201376986577, 72.97611190577304, 72.97611190577304],
+    [32.80201376986577, 72.97611190577304, 72.97611190577304],
+    [0.0, 101.23575520696082, 38.448924468736266],
+    [0.0, 38.448924468736266, 101.23575520696082],
+    [72.97611190577304, -72.97611190577304, -32.80201376986577],
+    [72.97611190577304, -72.97611190577304, 32.80201376986577],
+    [38.448924468736266, -101.23575520696082, 0.0],
+    [101.23575520696082, -38.448924468736266, 0.0],
+    [72.97611190577304, -32.80201376986577, -72.97611190577304],
+    [72.97611190577304, 32.80201376986577, -72.97611190577304],
+    [101.23575520696082, 0.0, -38.448924468736266],
+    [38.448924468736266, 0.0, -101.23575520696082],
+    [72.97611190577304, -32.80201376986577, 72.97611190577304],
+    [72.97611190577304, 32.80201376986577, 72.97611190577304],
+    [38.448924468736266, 0.0, 101.23575520696082],
+    [101.23575520696082, 0.0, 38.448924468736266],
+    [72.97611190577304, 72.97611190577304, -32.80201376986577],
+    [72.97611190577304, 72.97611190577304, 32.80201376986577],
+    [101.23575520696082, 38.448924468736266, 0.0],
+    [38.448924468736266, 101.23575520696082, 0.0],
+];
+
+/// One `LatticePoint3D` of the reference's per-octant chain.
+#[derive(Clone, Copy)]
+struct Os2fLatticePoint {
+    dxr: f64,
+    dyr: f64,
+    dzr: f64,
+    xrv: i32,
+    yrv: i32,
+    zrv: i32,
+    next_failure: Option<usize>,
+    next_success: Option<usize>,
+}
+
+fn os2f_lattice_point(xrv: i32, yrv: i32, zrv: i32, lattice: i32) -> Os2fLatticePoint {
+    let half = f64::from(lattice) * 0.5;
+    Os2fLatticePoint {
+        dxr: -f64::from(xrv) + half,
+        dyr: -f64::from(yrv) + half,
+        dzr: -f64::from(zrv) + half,
+        xrv: xrv + lattice * 1024,
+        yrv: yrv + lattice * 1024,
+        zrv: zrv + lattice * 1024,
+        next_failure: None,
+        next_success: None,
+    }
+}
+
+fn os2f_lookup(index: usize) -> [Os2fLatticePoint; 8] {
+    let i1 = (index & 1) as i32;
+    let j1 = ((index >> 1) & 1) as i32;
+    let k1 = ((index >> 2) & 1) as i32;
+    let i2 = i1 ^ 1;
+    let j2 = j1 ^ 1;
+    let k2 = k1 ^ 1;
+    let mut nodes = [
+        os2f_lattice_point(i1, j1, k1, 0),
+        os2f_lattice_point(i1 + i2, j1 + j2, k1 + k2, 1),
+        os2f_lattice_point(i1 ^ 1, j1, k1, 0),
+        os2f_lattice_point(i1, j1 ^ 1, k1, 0),
+        os2f_lattice_point(i1, j1, k1 ^ 1, 0),
+        os2f_lattice_point(i1 + (i2 ^ 1), j1 + j2, k1 + k2, 1),
+        os2f_lattice_point(i1 + i2, j1 + (j2 ^ 1), k1 + k2, 1),
+        os2f_lattice_point(i1 + i2, j1 + j2, k1 + (k2 ^ 1), 1),
+    ];
+    let links = [
+        (Some(1), Some(1)),
+        (Some(2), Some(2)),
+        (Some(3), Some(6)),
+        (Some(4), Some(5)),
+        (Some(5), Some(5)),
+        (Some(6), None),
+        (Some(7), None),
+        (None, None),
+    ];
+    for (node, (failure, success)) in nodes.iter_mut().zip(links) {
+        node.next_failure = failure;
+        node.next_success = success;
+    }
+    nodes
+}
+
+fn os2f_fast_floor(x: f64) -> i32 {
+    let xi = x as i32;
+    if x < f64::from(xi) { xi - 1 } else { xi }
+}
+
+/// K.jpg's OpenSimplex2F instance (`new OpenSimplex2F(seed)`): the jar's
+/// `wax_and_stone_surface_bands` draws `noise3_Classic` from this class.
+pub struct OpenSimplex2f {
+    perm: [u16; OS2F_PSIZE],
+}
+
+impl OpenSimplex2f {
+    /// Build the permutation tables for `seed`.
+    #[must_use]
+    pub fn new(seed: i64) -> Self {
+        let mut perm = [0_u16; OS2F_PSIZE];
+        let mut source = [0_u16; OS2F_PSIZE];
+        for (i, slot) in source.iter_mut().enumerate() {
+            *slot = i as u16;
+        }
+        let mut state = seed;
+        for i in (0..OS2F_PSIZE).rev() {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let modulus = (i + 1) as i64;
+            let mut r = (state.wrapping_add(31) % modulus) as i32;
+            if r < 0 {
+                r += i as i32 + 1;
+            }
+            let r = r as usize;
+            perm[i] = source[r];
+            source[r] = source[i];
+        }
+        Self { perm }
+    }
+
+    /// `OpenSimplex2F.noise3_Classic(x, y, z)`.
+    #[must_use]
+    pub fn noise3_classic(&self, x: f64, y: f64, z: f64) -> f64 {
+        let r = (2.0 / 3.0) * (x + y + z);
+        self.noise3_bcc(r - x, r - y, r - z)
+    }
+
+    fn noise3_bcc(&self, xr: f64, yr: f64, zr: f64) -> f64 {
+        let xrb = os2f_fast_floor(xr);
+        let yrb = os2f_fast_floor(yr);
+        let zrb = os2f_fast_floor(zr);
+        let xri = xr - f64::from(xrb);
+        let yri = yr - f64::from(yrb);
+        let zri = zr - f64::from(zrb);
+        let xht = (xri + 0.5) as i32;
+        let yht = (yri + 0.5) as i32;
+        let zht = (zri + 0.5) as i32;
+        let index = (xht | (yht << 1) | (zht << 2)) as usize;
+        let nodes = os2f_lookup(index);
+        let mut value = 0.0_f64;
+        let mut next = Some(0_usize);
+        while let Some(at) = next {
+            let c = nodes[at];
+            let dxr = xri + c.dxr;
+            let dyr = yri + c.dyr;
+            let dzr = zri + c.dzr;
+            let mut attn = 0.5 - dxr * dxr - dyr * dyr - dzr * dzr;
+            if attn < 0.0 {
+                next = c.next_failure;
+            } else {
+                let px = (xrb + c.xrv) & OS2F_PMASK;
+                let py = (yrb + c.yrv) & OS2F_PMASK;
+                let pz = (zrb + c.zrv) & OS2F_PMASK;
+                let first = self.perm[px as usize] as usize;
+                let second = self.perm[first ^ py as usize] as usize;
+                let third = self.perm[second ^ pz as usize] as usize;
+                let grad = OS2F_GRAD3[third % 48];
+                let extrapolation = grad[0] * dxr + grad[1] * dyr + grad[2] * dzr;
+                attn *= attn;
+                value += attn * attn * extrapolation;
+                next = c.next_success;
+            }
+        }
+        value
     }
 }
 
@@ -3068,6 +3341,13 @@ mod tests {
              carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
         );
         assert_eq!(
+            features_line("the_bumblezone:howling_constructs"),
+            "the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; \
+             carvers 0; 27 placed ids -> 14 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:wax_and_stone_surface_bands (step 0)"
+        );
+        assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
             "the_bumblezone:no_such_biome features: unknown biome"
         );
@@ -3227,6 +3507,114 @@ mod tests {
         );
     }
 
+    /// RED FIRST (slice 0.1.22): the jar's OpenSimplex2F (the class the
+    /// `wax_and_stone_surface_bands` feature constructs with the level seed)
+    /// and its `noise3_Classic(x, z, 0)` draws. These double bit patterns are
+    /// the jar's own class run on the JVM; tools/wax_stone_oracle.py pins the
+    /// same vectors independently.
+    #[test]
+    fn the_open_simplex2f_noise_matches_the_jars_vectors() {
+        let vectors = [
+            (
+                20_261_105_i64,
+                -2.39_f64,
+                0.1_f64,
+                0.0_f64,
+                0x3fcf_4c79_33a0_0f89_u64,
+            ),
+            (20_261_105, -2.56, -2.28, 0.0, 0xbfdc_41eb_6aad_6111),
+            (20_261_105, -0.7, 1.3, 0.0, 0xbfd6_aa59_45e9_acfa),
+            (0, 0.3, -0.7, 1.1, 0x3fc5_56fd_0603_5578),
+            (1, 0.3, -0.7, 1.1, 0xbfdc_2421_a506_2119),
+            (-1, 0.3, -0.7, 1.1, 0xbfd3_5c93_9a9e_b5cb),
+            (1_234_567_890_123, 0.3, -0.7, 1.1, 0xbfb4_64bb_30c5_34a9),
+        ];
+        for (seed, x, y, z, want) in vectors {
+            let got = OpenSimplex2f::new(seed).noise3_classic(x, y, z).to_bits();
+            assert_eq!(
+                got, want,
+                "OpenSimplex2F({seed}).noise3_Classic({x}, {y}, {z}) = {got:#018x}, want {want:#018x}"
+            );
+        }
+    }
+
+    /// RED FIRST (slice 0.1.22): the jar's `wax_and_stone_surface_bands` two
+    /// band stages: `noise1^2` picks `carvable_wax[carving=grate|bricks]`
+    /// (`< 0.008f`, `< 0.023f`, and the `> 0.3f` outer bands), otherwise
+    /// `noise2^2` picks `sugar_infused_cobblestone|stone` (`< 0.01f`,
+    /// `< 0.04f`, and the `> 0.3f` outer bands). The five cell pairs are the
+    /// pinned chunk (-64,-20) cells of tools/wax_stone_oracle.py.
+    #[test]
+    fn the_wax_and_stone_bands_follow_the_jars_bands() {
+        let noise = OpenSimplex2f::new(20_261_105);
+        let draws = |bx: f64, bz: f64| {
+            (
+                noise.noise3_classic(bx * 0.01, bz * 0.01, 0.0),
+                noise.noise3_classic(bx * -0.011, bz * -0.011, 0.0),
+            )
+        };
+        let (grate1, grate2) = draws(-1012.0, -312.0);
+        assert_eq!(grate1.to_bits(), 0x3fa6_0986_2c92_2388);
+        assert_eq!(grate2.to_bits(), 0xbfdb_1ff8_4037_ab61);
+        assert_eq!(
+            wax_and_stone_band(grate1, grate2),
+            Some(WaxStoneBand::WaxGrate)
+        );
+        let (bricks1, bricks2) = draws(-1018.0, -309.0);
+        assert_eq!(bricks1.to_bits(), 0x3fc2_ee18_3e84_9439);
+        assert_eq!(bricks2.to_bits(), 0xbfe0_be17_c119_2e56);
+        assert_eq!(
+            wax_and_stone_band(bricks1, bricks2),
+            Some(WaxStoneBand::WaxBricks)
+        );
+        let (stone1, stone2) = draws(-1024.0, -320.0);
+        assert_eq!(stone1.to_bits(), 0x3fde_8854_c5aa_3456);
+        assert_eq!(stone2.to_bits(), 0xbfc6_9f80_fa80_ab24);
+        assert_eq!(
+            wax_and_stone_band(stone1, stone2),
+            Some(WaxStoneBand::SugarStone)
+        );
+        let (cobble1, cobble2) = draws(-1010.0, -320.0);
+        assert_eq!(cobble1.to_bits(), 0x3fcb_1602_7783_67fe);
+        assert_eq!(cobble2.to_bits(), 0xbfb7_f8e7_c5d8_ac3c);
+        assert_eq!(
+            wax_and_stone_band(cobble1, cobble2),
+            Some(WaxStoneBand::SugarCobblestone)
+        );
+        let (none1, none2) = draws(-1024.0, -319.0);
+        assert_eq!(none1.to_bits(), 0x3fdd_adc3_fbc3_7268);
+        assert_eq!(none2.to_bits(), 0xbfca_49a1_b54b_0399);
+        assert_eq!(wax_and_stone_band(none1, none2), None);
+        assert_eq!(wax_and_stone_band(0.0, 0.0), Some(WaxStoneBand::WaxGrate));
+        assert_eq!(wax_and_stone_band(0.08, 0.0), Some(WaxStoneBand::WaxGrate));
+        assert_eq!(wax_and_stone_band(0.09, 0.0), Some(WaxStoneBand::WaxBricks));
+        assert_eq!(wax_and_stone_band(0.15, 0.0), Some(WaxStoneBand::WaxBricks));
+        assert_eq!(wax_and_stone_band(0.152, 0.25), None);
+        assert_eq!(wax_and_stone_band(0.56, 0.0), Some(WaxStoneBand::WaxBricks));
+        assert_eq!(wax_and_stone_band(0.65, 0.0), Some(WaxStoneBand::WaxGrate));
+        assert_eq!(wax_and_stone_band(0.8, 0.0), Some(WaxStoneBand::WaxBricks));
+        assert_eq!(wax_and_stone_band(0.85, 0.25), None);
+        assert_eq!(
+            wax_and_stone_band(0.3, 0.05),
+            Some(WaxStoneBand::SugarCobblestone)
+        );
+        assert_eq!(
+            wax_and_stone_band(0.3, 0.15),
+            Some(WaxStoneBand::SugarStone)
+        );
+        assert_eq!(wax_and_stone_band(0.3, 0.25), None);
+        assert_eq!(
+            wax_and_stone_band(0.3, 0.56),
+            Some(WaxStoneBand::SugarStone)
+        );
+        assert_eq!(
+            wax_and_stone_band(0.3, 0.65),
+            Some(WaxStoneBand::SugarCobblestone)
+        );
+        assert_eq!(wax_and_stone_band(0.3, 0.8), Some(WaxStoneBand::SugarStone));
+        assert_eq!(wax_and_stone_band(0.3, 0.85), None);
+    }
+
     /// Every type the port claims to place must be a type the jar's biomes
     /// actually reference; a carried entry with no reference would be a claim
     /// the contract cannot back.
@@ -3237,9 +3625,10 @@ mod tests {
             [
                 "the_bumblezone:beehive_beeswax_boundaries",
                 "the_bumblezone:carvable_wax_roads",
-                "the_bumblezone:glistering_honey_crystal_ceiling_bands"
+                "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+                "the_bumblezone:wax_and_stone_surface_bands"
             ],
-            "the three feature types this port installs"
+            "the four feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(

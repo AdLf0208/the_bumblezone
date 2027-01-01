@@ -16,8 +16,9 @@ jar declares none); the feature steps hold only the placed features the port
 actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
 `hive_pillar` step 0's `beehive_beeswax_boundaries`, `floral_meadow` step 0's
 `carvable_wax_roads` and `bumbling_beepartments` step 0's
-`glistering_honey_crystal_ceiling_bands`. Both data roots the port keeps
-mirrored (`data/` and the bundled `worldgen_pack`) are written and checked.
+`glistering_honey_crystal_ceiling_bands` and `howling_constructs` step 0's
+`wax_and_stone_surface_bands`. Both data roots the port keeps mirrored
+(`data/` and the bundled `worldgen_pack`) are written and checked.
 
     python3 tools/gen_biomes.py           # write the files
     python3 tools/gen_biomes.py --check   # assert the tree matches this generator
@@ -46,6 +47,9 @@ CARRIED_BIOME_PLACED = {
     "floral_meadow": ("the_bumblezone:carvable_wax_roads",),
     "bumbling_beepartments": (
         "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+    ),
+    "howling_constructs": (
+        "the_bumblezone:wax_and_stone_surface_bands",
     ),
 }
 

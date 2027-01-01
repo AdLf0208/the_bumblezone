@@ -24,7 +24,12 @@
 # force-loaded bumbling_beepartments chunk during decoration: its ceiling band
 # of glistering_honey_crystal[facing=down] over the filled porous honeycomb
 # ceiling bottom, its fillUpward stop and its plain-honeycomb differential
-# come from tools/glister_oracle.py (--selftest and --check-e2e gated).
+# come from tools/glister_oracle.py (--selftest and --check-e2e gated). The
+# fourth carried feature type, wax_and_stone_surface_bands, runs in a
+# force-loaded howling_constructs chunk during decoration: its carvable_wax
+# grate/bricks bands, its sugar_infused_stone/cobblestone bands, its fillDownward
+# depth and its untouched none-band cell come from tools/wax_stone_oracle.py
+# (--selftest and --check-e2e gated).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -89,6 +94,25 @@ GLISTER_BELOW_CELL="-256 124 -228"
 GLISTER_DIFF_CELL="-256 115 -229"
 GLISTER_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
 GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
+# The carried wax_and_stone_surface_bands feature (howling_constructs step 0,
+# empty placement list, configured biome the_bumblezone:howling_constructs):
+# the force-loaded chunk (-64,-20) at [-1024,0,-320], the chunk-centre readout
+# cell, and the surface cells tools/wax_stone_oracle.py --plan 20261105 -64 -20
+# derives. The oracle's --check-e2e gate below verifies every one.
+WAXSTONE_X=-1024
+WAXSTONE_Z=-320
+WAXSTONE_CENTER_X=-1016
+WAXSTONE_CENTER_Z=-312
+WAXSTONE_GRATE_CELL="-1012 33 -312"
+WAXSTONE_GRATE_BOTTOM_CELL="-1012 28 -312"
+WAXSTONE_GRATE_STOP_CELL="-1012 27 -312"
+WAXSTONE_BRICKS_CELL="-1018 33 -309"
+WAXSTONE_STONE_CELL="-1024 38 -320"
+WAXSTONE_COBBLE_CELL="-1010 32 -320"
+WAXSTONE_NONE_CELL="-1024 37 -319"
+WAXSTONE_MIDDLE_CELL="-1016 100 -312"
+WAXSTONE_BIOME="| biome the_bumblezone:howling_constructs (7)"
+WAXSTONE_HOWLING_READOUT="the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; carvers 0; 27 placed ids -> 14 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0)"
 BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
 BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
 SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
@@ -137,6 +161,8 @@ python3 "$(dirname "$0")/wax_roads_oracle.py" --check-e2e "$0" \
     || fail "the wax-roads harness cells disagree with tools/wax_roads_oracle.py"
 python3 "$(dirname "$0")/glister_oracle.py" --check-e2e "$0" \
     || fail "the glistering-ceiling harness cells disagree with tools/glister_oracle.py"
+python3 "$(dirname "$0")/wax_stone_oracle.py" --check-e2e "$0" \
+    || fail "the wax-and-stone harness cells disagree with tools/wax_stone_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -539,9 +565,16 @@ placed_wavy=$(ctl command "execute in $DIMENSION if block 8 61 8 the_bumblezone:
 unknown_block=$(ctl command "execute in $DIMENSION run setblock 8 62 8 the_bumblezone:no_such_block" 2>&1 | tr -d '\n')
 ctl command "execute in $DIMENSION run setblock 8 62 8 the_bumblezone:glistering_honey_crystal[facing=down]" >/dev/null
 placed_glister=$(ctl command "execute in $DIMENSION if block 8 62 8 the_bumblezone:glistering_honey_crystal[facing=down] run say BZ_PLACED_GLISTER" 2>&1 | tr -d '\n')
+ctl command "execute in $DIMENSION run setblock 8 63 8 the_bumblezone:sugar_infused_stone" >/dev/null
+ctl command "execute in $DIMENSION run setblock 8 64 8 the_bumblezone:sugar_infused_cobblestone" >/dev/null
+ctl wait 4 >/dev/null
+placed_sugar_stone=$(ctl command "execute in $DIMENSION if block 8 63 8 the_bumblezone:sugar_infused_stone run say BZ_PLACED_SUGAR_STONE" 2>&1 | tr -d '\n')
+placed_sugar_cobble=$(ctl command "execute in $DIMENSION if block 8 64 8 the_bumblezone:sugar_infused_cobblestone run say BZ_PLACED_SUGAR_COBBLE" 2>&1 | tr -d '\n')
 echo "placed porous: $placed_porous"
 echo "placed carvable_wax[carving=wavy]: $placed_wavy"
 echo "placed glistering_honey_crystal[facing=down]: $placed_glister"
+echo "placed sugar_infused_stone: $placed_sugar_stone"
+echo "placed sugar_infused_cobblestone: $placed_sugar_cobble"
 echo "unknown block: $unknown_block"
 # Client reads (ctl block reads the client level): step in, read, step out.
 surface_enter=$(ctl command "execute as @p at @p in $DIMENSION run tp @s 8 100 8" 2>&1 | tr -d '\n')
@@ -627,6 +660,10 @@ if [ "$SELFTEST" != 1 ]; then
         || fail "the placed carvable_wax[carving=wavy] did not read back: $placed_wavy"
     grep -q BZ_PLACED_GLISTER <<<"$placed_glister" \
         || fail "the placed glistering_honey_crystal[facing=down] did not read back: $placed_glister"
+    grep -q BZ_PLACED_SUGAR_STONE <<<"$placed_sugar_stone" \
+        || fail "the placed sugar_infused_stone did not read back: $placed_sugar_stone"
+    grep -q BZ_PLACED_SUGAR_COBBLE <<<"$placed_sugar_cobble" \
+        || fail "the placed sugar_infused_cobblestone did not read back: $placed_sugar_cobble"
     if grep -q 'Changed the block' <<<"$unknown_block"; then
         fail "an unknown block id was accepted: $unknown_block"
     fi
@@ -1385,37 +1422,37 @@ say "the thinned boundary rows follow the jar's per-row chance (decoration oracl
 # the decorated chunk (216,264): z=8 -> cells (x=0..15, z=8), x=8 -> cells
 # (x=8, z=0..15). Every cell is a server-side `if block` probe of
 # the_bumblezone:beehive_beeswax, so each bit is a fail-capable assertion.
-THIN_Z8_5="0010011111101111"
-THIN_Z8_6="1010010111001000"
-THIN_Z8_250="0100000100010100"
-THIN_Z8_251="1100110110111100"
-THIN_X8_5="1111011111001111"
-THIN_X8_6="0000001110000011"
-THIN_X8_250="0000000100000011"
-THIN_X8_251="0001100110111011"
+THIN_Z8_5="1001011101100111"
+THIN_Z8_6="1001001100101010"
+THIN_Z8_250="0110001000101110"
+THIN_Z8_251="1101111101101111"
+THIN_X8_5="1101110101000111"
+THIN_X8_6="1101100000001110"
+THIN_X8_250="0101011000000000"
+THIN_X8_251="0000101101110111"
 # The second hive_pillar decoration origin, chunk (232,232) at [3712,0,3712],
 # has its own decoration seed and therefore its own eight masks:
 # tools/wax_oracle.py --plan 20261105 232 232 (verified by --check-e2e).
-CHUNK2_Z8_5="1101111101111111"
-CHUNK2_Z8_6="1000010100001000"
-CHUNK2_Z8_250="1000011101000010"
-CHUNK2_Z8_251="1110001110110011"
-CHUNK2_X8_5="1100011101111110"
-CHUNK2_X8_6="0010010001011110"
-CHUNK2_X8_250="1100001100111110"
-CHUNK2_X8_251="1010110110111111"
+CHUNK2_Z8_5="1111011101111111"
+CHUNK2_Z8_6="0001100000000001"
+CHUNK2_Z8_250="0000000011001101"
+CHUNK2_Z8_251="0011010111110111"
+CHUNK2_X8_5="0111100000100000"
+CHUNK2_X8_6="0000100000101011"
+CHUNK2_X8_250="0110010010000010"
+CHUNK2_X8_251="0110011110110011"
 # The third hive_pillar decoration origin, chunk (248,216) at [3968,0,3456],
 # whose 3x3 quart neighbourhood is mixed (six non-hive_pillar neighbours).
 # Its eight masks come from tools/wax_oracle.py --plan 20261105 248 216
 # (verified by --check-e2e).
-CHUNK3_Z8_5="1111111110111111"
-CHUNK3_Z8_6="0000010000011010"
-CHUNK3_Z8_250="0011100010100000"
-CHUNK3_Z8_251="1100001110111111"
-CHUNK3_X8_5="0011011010010100"
-CHUNK3_X8_6="1010100001100100"
-CHUNK3_X8_250="0100000111010000"
-CHUNK3_X8_251="1011101111111110"
+CHUNK3_Z8_5="1110101110001010"
+CHUNK3_Z8_6="0101010000010110"
+CHUNK3_Z8_250="1010011001000000"
+CHUNK3_Z8_251="0101110110011010"
+CHUNK3_X8_5="1101011110111101"
+CHUNK3_X8_6="0001100000011000"
+CHUNK3_X8_250="0000100000000000"
+CHUNK3_X8_251="0111001110111011"
 thin_mask_z_at() { # <origin_x> <origin_z> <y> <fixed_z> <marker>: cells x=0..15 -> 16-char mask
     local ox=$1 oz=$2 y=$3 fz=$4 marker=$5 x reply mask=""
     for x in $(seq 0 15); do
@@ -1849,6 +1886,104 @@ cmp -s "$SHOT_DIR/glister-baseline.png" "$SHOT_DIR/glister-chat.png" \
     && fail "the glister frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/glister-chat.png $(sha256sum "$SHOT_DIR/glister-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/glister-chat.png") B"
 
+say "the carried wax_and_stone_surface_bands feature runs during howling_constructs decoration"
+# The jar's wax_and_stone_surface_bands placed feature sits in howling_constructs
+# step 0 with an empty placement list, so during decoration the feature origin
+# is the chunk origin. In the force-loaded howling_constructs chunk (-64,-20)
+# at [-1024,0,-320] it checks the chunk section's stored noise biome at y 60
+# (quart [x>>2,15,z>>2]), scans each column y 60..20 for the floor surface,
+# draws OpenSimplex2F noise3_Classic at (x * 0.01, z * 0.01) and
+# (x * -0.011, z * -0.011), and fills the surface down for nextInt(3)+4 blocks
+# with carvable_wax[carving=grate|bricks] or sugar_infused_stone|cobblestone.
+# tools/wax_stone_oracle.py re-derives every cell and --check-e2e pinned the
+# cells below before launch. No /place feature ran.
+WAXSTONE_BIOME_REPLY=$(dimension_biome_at "$WAXSTONE_CENTER_X" "$WAXSTONE_CENTER_Z")
+echo "waxstone search reply [$WAXSTONE_CENTER_X,0,$WAXSTONE_CENTER_Z]: $WAXSTONE_BIOME_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$WAXSTONE_BIOME" <<<"$WAXSTONE_BIOME_REPLY" \
+        || fail "the howling_constructs chunk's y=0 readout is not howling_constructs: $WAXSTONE_BIOME_REPLY"
+fi
+ctl command "execute in $DIMENSION run forceload add $WAXSTONE_X $WAXSTONE_Z" >/dev/null
+waxstone_ready=""
+for i in $(seq 1 40); do
+    waxstone_ready=$(ctl command "execute in $DIMENSION unless block $WAXSTONE_X 0 $WAXSTONE_Z minecraft:air run say BZ_WAXSTONE_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_WAXSTONE_READY <<<"$waxstone_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$WAXSTONE_X,0,$WAXSTONE_Z]: $waxstone_ready"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_WAXSTONE_READY' <<<"$waxstone_ready" \
+        || fail "the howling_constructs chunk did not generate: $waxstone_ready"
+fi
+read -r WAXSTONE_GX WAXSTONE_GY WAXSTONE_GZ <<<"$WAXSTONE_GRATE_CELL"
+read -r WAXSTONE_GBX WAXSTONE_GBY WAXSTONE_GBZ <<<"$WAXSTONE_GRATE_BOTTOM_CELL"
+read -r WAXSTONE_GSX WAXSTONE_GSY WAXSTONE_GSZ <<<"$WAXSTONE_GRATE_STOP_CELL"
+read -r WAXSTONE_BX WAXSTONE_BY WAXSTONE_BZ <<<"$WAXSTONE_BRICKS_CELL"
+read -r WAXSTONE_SX WAXSTONE_SY WAXSTONE_SZ <<<"$WAXSTONE_STONE_CELL"
+read -r WAXSTONE_CX WAXSTONE_CY WAXSTONE_CZ <<<"$WAXSTONE_COBBLE_CELL"
+read -r WAXSTONE_NX WAXSTONE_NY WAXSTONE_NZ <<<"$WAXSTONE_NONE_CELL"
+read -r WAXSTONE_MX WAXSTONE_MY WAXSTONE_MZ <<<"$WAXSTONE_MIDDLE_CELL"
+waxstone_grate=$(ctl command "execute in $DIMENSION if block $WAXSTONE_GX $WAXSTONE_GY $WAXSTONE_GZ the_bumblezone:carvable_wax[carving=grate] run say BZ_WAXSTONE_GRATE" 2>&1 | tr -d '\n')
+echo "waxstone grate cell [$WAXSTONE_GRATE_CELL]: $waxstone_grate"
+waxstone_bricks=$(ctl command "execute in $DIMENSION if block $WAXSTONE_BX $WAXSTONE_BY $WAXSTONE_BZ the_bumblezone:carvable_wax[carving=bricks] run say BZ_WAXSTONE_BRICKS" 2>&1 | tr -d '\n')
+echo "waxstone bricks cell [$WAXSTONE_BRICKS_CELL]: $waxstone_bricks"
+waxstone_stone=$(ctl command "execute in $DIMENSION if block $WAXSTONE_SX $WAXSTONE_SY $WAXSTONE_SZ the_bumblezone:sugar_infused_stone run say BZ_WAXSTONE_STONE" 2>&1 | tr -d '\n')
+echo "waxstone sugar stone cell [$WAXSTONE_STONE_CELL]: $waxstone_stone"
+waxstone_cobble=$(ctl command "execute in $DIMENSION if block $WAXSTONE_CX $WAXSTONE_CY $WAXSTONE_CZ the_bumblezone:sugar_infused_cobblestone run say BZ_WAXSTONE_COBBLE" 2>&1 | tr -d '\n')
+echo "waxstone sugar cobble cell [$WAXSTONE_COBBLE_CELL]: $waxstone_cobble"
+waxstone_bottom=$(ctl command "execute in $DIMENSION if block $WAXSTONE_GBX $WAXSTONE_GBY $WAXSTONE_GBZ the_bumblezone:carvable_wax[carving=grate] run say BZ_WAXSTONE_BOTTOM" 2>&1 | tr -d '\n')
+echo "waxstone grate depth bottom [$WAXSTONE_GRATE_BOTTOM_CELL]: $waxstone_bottom"
+waxstone_stop=$(ctl command "execute in $DIMENSION if block $WAXSTONE_GSX $WAXSTONE_GSY $WAXSTONE_GSZ the_bumblezone:carvable_wax run say BZ_WAXSTONE_STOP" 2>&1 | tr -d '\n')
+echo "waxstone grate depth stop [$WAXSTONE_GRATE_STOP_CELL]: $waxstone_stop"
+waxstone_none_orig=$(ctl command "execute in $DIMENSION if block $WAXSTONE_NX $WAXSTONE_NY $WAXSTONE_NZ the_bumblezone:filled_porous_honeycomb_block run say BZ_WAXSTONE_NONE_ORIG" 2>&1 | tr -d '\n')
+echo "waxstone none-band cell [$WAXSTONE_NONE_CELL]: $waxstone_none_orig"
+waxstone_none_wax=$(ctl command "execute in $DIMENSION if block $WAXSTONE_NX $WAXSTONE_NY $WAXSTONE_NZ the_bumblezone:carvable_wax run say BZ_WAXSTONE_NONE_WAX" 2>&1 | tr -d '\n')
+echo "waxstone none-band wax probe [$WAXSTONE_NONE_CELL]: $waxstone_none_wax"
+waxstone_none_stone=$(ctl command "execute in $DIMENSION if block $WAXSTONE_NX $WAXSTONE_NY $WAXSTONE_NZ the_bumblezone:sugar_infused_stone run say BZ_WAXSTONE_NONE_STONE" 2>&1 | tr -d '\n')
+echo "waxstone none-band stone probe [$WAXSTONE_NONE_CELL]: $waxstone_none_stone"
+waxstone_middle=$(ctl command "execute in $DIMENSION if block $WAXSTONE_MX $WAXSTONE_MY $WAXSTONE_MZ minecraft:air run say BZ_WAXSTONE_MIDDLE" 2>&1 | tr -d '\n')
+echo "waxstone interior air cell [$WAXSTONE_MIDDLE_CELL]: $waxstone_middle"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_WAXSTONE_GRATE' <<<"$waxstone_grate" \
+        || fail "wax_and_stone_surface_bands wrote no carvable_wax[carving=grate] at [$WAXSTONE_GRATE_CELL]: $waxstone_grate"
+    grep -q '] BZ_WAXSTONE_BRICKS' <<<"$waxstone_bricks" \
+        || fail "wax_and_stone_surface_bands wrote no carvable_wax[carving=bricks] at [$WAXSTONE_BRICKS_CELL]: $waxstone_bricks"
+    grep -q '] BZ_WAXSTONE_STONE' <<<"$waxstone_stone" \
+        || fail "wax_and_stone_surface_bands wrote no sugar_infused_stone at [$WAXSTONE_STONE_CELL]: $waxstone_stone"
+    grep -q '] BZ_WAXSTONE_COBBLE' <<<"$waxstone_cobble" \
+        || fail "wax_and_stone_surface_bands wrote no sugar_infused_cobblestone at [$WAXSTONE_COBBLE_CELL]: $waxstone_cobble"
+    grep -q '] BZ_WAXSTONE_BOTTOM' <<<"$waxstone_bottom" \
+        || fail "the grate fill did not reach its 6th block down at [$WAXSTONE_GRATE_BOTTOM_CELL]: $waxstone_bottom"
+    if grep -q '] BZ_WAXSTONE_STOP' <<<"$waxstone_stop"; then
+        fail "the grate fill went past its depth at [$WAXSTONE_GRATE_STOP_CELL]: $waxstone_stop"
+    fi
+    grep -q '] BZ_WAXSTONE_NONE_ORIG' <<<"$waxstone_none_orig" \
+        || fail "the none-band surface cell [$WAXSTONE_NONE_CELL] is not the untouched filled_porous_honeycomb_block: $waxstone_none_orig"
+    if grep -q '] BZ_WAXSTONE_NONE_WAX' <<<"$waxstone_none_wax"; then
+        fail "wax_and_stone_surface_bands wrote carvable_wax on the none-band cell [$WAXSTONE_NONE_CELL]: $waxstone_none_wax"
+    fi
+    if grep -q '] BZ_WAXSTONE_NONE_STONE' <<<"$waxstone_none_stone"; then
+        fail "wax_and_stone_surface_bands wrote sugar_infused_stone on the none-band cell [$WAXSTONE_NONE_CELL]: $waxstone_none_stone"
+    fi
+    grep -q '] BZ_WAXSTONE_MIDDLE' <<<"$waxstone_middle" \
+        || fail "the interior air cell [$WAXSTONE_MIDDLE_CELL] is not air: $waxstone_middle"
+fi
+probe_biome "/the_bumblezone features the_bumblezone:howling_constructs" "carried the_bumblezone:wax_and_stone_surface_bands (step 0)"
+echo "probe /the_bumblezone features the_bumblezone:howling_constructs"
+echo "reply: $PROBE_LINES"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$WAXSTONE_HOWLING_READOUT" <<<"$PROBE_LINES" \
+        || fail "the howling_constructs feature readout did not name the carried wax_and_stone_surface_bands in step 0: $PROBE_LINES"
+fi
+ctl screenshot "$SHOT_DIR/waxstone-baseline.png" || fail "ctl screenshot failed (waxstone baseline)"
+ctl command "execute in $DIMENSION run say BZ_WAX_STONE chunk $((WAXSTONE_X / 16)),$((WAXSTONE_Z / 16)) grate $(grep -q '] BZ_WAXSTONE_GRATE' <<<"$waxstone_grate" && echo yes || echo no) bricks $(grep -q '] BZ_WAXSTONE_BRICKS' <<<"$waxstone_bricks" && echo yes || echo no) stone $(grep -q '] BZ_WAXSTONE_STONE' <<<"$waxstone_stone" && echo yes || echo no) cobble $(grep -q '] BZ_WAXSTONE_COBBLE' <<<"$waxstone_cobble" && echo yes || echo no) none-orig $(grep -q '] BZ_WAXSTONE_NONE_ORIG' <<<"$waxstone_none_orig" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/waxstone-chat.png" || fail "ctl screenshot failed (waxstone frame)"
+[ -s "$SHOT_DIR/waxstone-chat.png" ] || fail "the waxstone frame was not written"
+cmp -s "$SHOT_DIR/waxstone-baseline.png" "$SHOT_DIR/waxstone-chat.png" \
+    && fail "the waxstone frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/waxstone-chat.png $(sha256sum "$SHOT_DIR/waxstone-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/waxstone-chat.png") B"
+
 say "the carried feature type writes the jar's boundary layers"
 # /place feature runs a configured feature through LevelRef::place_feature at
 # this pin; the jar's beehive_beeswax_boundaries writes the level's bottom
@@ -1928,6 +2063,13 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
         || fail "control: the unmodded game accepted the glistering_honey_crystal probe: $control_glister"
     if grep -q '] BZ_GLISTER_CONTROL' <<<"$control_glister"; then
         fail "control: the unmodded game ran the glistering_honey_crystal probe: $control_glister"
+    fi
+    control_waxstone=$(ctl command "execute in $DIMENSION if block $WAXSTONE_SX $WAXSTONE_SY $WAXSTONE_SZ the_bumblezone:sugar_infused_stone run say BZ_WAXSTONE_CONTROL" 2>&1 | tr -d '\n')
+    echo "control sugar stone probe: $control_waxstone"
+    grep -Fq "Unknown block type 'the_bumblezone:sugar_infused_stone'" <<<"$control_waxstone" \
+        || fail "control: the unmodded game accepted the sugar_infused_stone probe: $control_waxstone"
+    if grep -q '] BZ_WAXSTONE_CONTROL' <<<"$control_waxstone"; then
+        fail "control: the unmodded game ran the sugar_infused_stone probe: $control_waxstone"
     fi
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
@@ -2159,6 +2301,18 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the differential ceiling cell was glistering_honey_crystal (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the differential plain honeycomb ceiling cell stayed honeycomb_block, not glistering_honey_crystal"
+    # The wax_and_stone_surface_bands leg's inverted claims: the grate cell
+    # was air and the none-band cell was written as carvable_wax. Both are
+    # false for this package (the feature wrote the surface bands; the
+    # none-band filled_porous cell stayed untouched).
+    if ! grep -q '] BZ_WAXSTONE_GRATE' <<<"$waxstone_grate"; then
+        fail "SELFTEST: the wax and stone grate cell was not carvable_wax (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the wax and stone grate cell was carvable_wax, not air"
+    if grep -q '] BZ_WAXSTONE_NONE_WAX' <<<"$waxstone_none_wax"; then
+        fail "SELFTEST: the none-band cell was carvable_wax (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the none-band filled_porous cell stayed untouched, not carvable_wax"
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -2180,4 +2334,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, and the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, and the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle"

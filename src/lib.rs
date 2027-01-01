@@ -345,6 +345,102 @@ impl mod_api::FeatureType for BzGlisteringHoneyCrystalCeilingBands {
     }
 }
 
+/// The jar's `wax_and_stone_surface_bands` feature type: in the configured
+/// biome (`the_bumblezone:howling_constructs` in the carried configured
+/// feature) it checks each column's stored noise biome at its y 60 start
+/// (quart `[x >> 2, 15, z >> 2]`, the chunk section's generation palette),
+/// scans y 60 down to 20 for a block that occludes with an empty-collision
+/// block above it (the floor surface), draws K.jpg's
+/// `OpenSimplex2F(seed).noise3_Classic(x * 0.01, z * 0.01, 0)` and its
+/// `(x * -0.011, z * -0.011)` sibling, and in the jar's two band stages fills
+/// `carvable_wax[carving=grate|bricks]` or
+/// `sugar_infused_stone|cobblestone` downward for `random.nextInt(3) + 4`
+/// occluding blocks, each written with `setBlock(..., false)` (no updates).
+/// The bands and the noise are pure logic in [`runtime`]; this struct is the
+/// typed glue.
+struct BzWaxAndStoneSurfaceBands {
+    carvable_wax: BlockKey,
+    sugar_infused_stone: BlockKey,
+    sugar_infused_cobblestone: BlockKey,
+}
+
+impl mod_api::FeatureType for BzWaxAndStoneSurfaceBands {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let biome = match context.config().get("biome") {
+            Some(mod_api::DatapackValue::Text(biome)) => biome.clone(),
+            _ => return Ok(false),
+        };
+        let Some(seed) = context.seed() else {
+            return Ok(false);
+        };
+        let noise = runtime::OpenSimplex2f::new(seed);
+        let grate = context.state_with(self.carvable_wax, &[("carving", "grate")]);
+        let bricks = context.state_with(self.carvable_wax, &[("carving", "bricks")]);
+        let stone = context.state(self.sugar_infused_stone);
+        let cobblestone = context.state(self.sugar_infused_cobblestone);
+        let (ox, oz) = (origin[0], origin[2]);
+        for x in 0..16_i32 {
+            for z in 0..16_i32 {
+                let bx = ox + x;
+                let bz = oz + z;
+                // The jar's `bulkSectionAccess.getBiome(pos, level)` at the
+                // column's y 60 start: the chunk section's stored noise biome
+                // at quart [x >> 2, 15, z >> 2] (before the block-position
+                // zoom).
+                if context.noise_biome_is([bx >> 2, 60 >> 2, bz >> 2], &biome) != Some(true) {
+                    continue;
+                }
+                // The jar's y 60..=20 scan for a block that occludes with an
+                // empty-collision block above it.
+                let mut previous_occludes = None;
+                let mut surface_y = None;
+                let mut y = 60_i32;
+                while y >= 20 {
+                    let pos = [bx, y, bz];
+                    let current_occludes = context.can_occlude(pos).unwrap_or(true);
+                    if current_occludes && previous_occludes == Some(false) {
+                        surface_y = Some(y);
+                        break;
+                    }
+                    previous_occludes = Some(current_occludes);
+                    y -= 1;
+                }
+                let Some(surface_y) = surface_y else {
+                    continue;
+                };
+                let noise1 = noise.noise3_classic(f64::from(bx) * 0.01, f64::from(bz) * 0.01, 0.0);
+                let noise2 =
+                    noise.noise3_classic(f64::from(bx) * -0.011, f64::from(bz) * -0.011, 0.0);
+                let Some(band) = runtime::wax_and_stone_band(noise1, noise2) else {
+                    continue;
+                };
+                let state = match band {
+                    runtime::WaxStoneBand::WaxGrate => grate,
+                    runtime::WaxStoneBand::WaxBricks => bricks,
+                    runtime::WaxStoneBand::SugarStone => stone,
+                    runtime::WaxStoneBand::SugarCobblestone => cobblestone,
+                };
+                // The jar's `fillDownward`: `random.nextInt(3) + 4` occluding
+                // blocks downward, each written with `setBlock(..., false)`.
+                let depth = context.random().next_int_bound(3) + 4;
+                for offset in 0..depth {
+                    let pos = [bx, surface_y - offset, bz];
+                    if context.can_occlude(pos).unwrap_or(true) {
+                        context.set_block(pos, state, mod_api::BlockUpdateFlags::NONE);
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        Ok(true)
+    }
+}
+
 /// The temple's materials as the host registry resolves them once at startup.
 #[derive(Clone, Copy, Debug)]
 struct TempleMaterials {
@@ -697,7 +793,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The three feature types this port implements; their configured features
+    // The four feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -731,6 +827,20 @@ pub fn register(r: &mut dyn Registrar) {
         BzGlisteringHoneyCrystalCeilingBands {
             filled_porous,
             crystal: glistering,
+        },
+    );
+    let sugar_infused_stone = r.block_key("the_bumblezone:sugar_infused_stone");
+    let sugar_infused_cobblestone = r.block_key("the_bumblezone:sugar_infused_cobblestone");
+    r.register_feature_type(
+        "wax_and_stone_surface_bands",
+        vec![mod_api::DatapackField::required(
+            "biome",
+            mod_api::DatapackFieldKind::Identifier,
+        )],
+        BzWaxAndStoneSurfaceBands {
+            carvable_wax,
+            sugar_infused_stone,
+            sugar_infused_cobblestone,
         },
     );
 }

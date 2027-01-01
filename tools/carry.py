@@ -134,12 +134,15 @@ def check_tree() -> int:
     # them without a level reset or a configured-feature registrar.
     # Since 0.1.17 the pin DOES have a feature-type registrar, and the port
     # carries the configured features whose types it registers (0.1.17's
-    # beehive_beeswax_boundaries and 0.1.20's carvable_wax_roads, both our own
-    # authored data); any other configured feature is still blocked.
+    # beehive_beeswax_boundaries, 0.1.20's carvable_wax_roads, 0.1.21's
+    # glistering_honey_crystal_ceiling_bands and 0.1.22's
+    # wax_and_stone_surface_bands, all our own authored data); any other
+    # configured feature is still blocked.
     allowed_features = {
         "beehive_beeswax_boundaries.json",
         "carvable_wax_roads.json",
         "glistering_honey_crystal_ceiling_bands.json",
+        "wax_and_stone_surface_bands.json",
     }
     feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
     if feature_dir.is_dir():

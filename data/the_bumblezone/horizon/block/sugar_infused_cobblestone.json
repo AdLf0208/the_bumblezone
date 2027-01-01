@@ -1,0 +1,10 @@
+{
+  "template": "minecraft:cobblestone",
+  "properties": {
+    "hardness": 2.0,
+    "explosion_resistance": 6.0,
+    "map_color": 11,
+    "instrument": "BASEDRUM",
+    "requires_tool": true
+  }
+}

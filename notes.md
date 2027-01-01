@@ -334,9 +334,15 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
   `glistering_honey_crystal_ceiling_bands` (the jar's configured feature biome
   `the_bumblezone:bumbling_beepartments`, placed in bumbling_beepartments step 0
   with an empty placement list) is registered and runs in worldgen, and it
-  registers the data-only `the_bumblezone:glistering_honey_crystal` block; the
-  jar's contract carries 23 custom configured types, so 3 are carried and
-  **20 remain uncarried**: the NBT types (`nbt_feature`, `honeycomb_holes`,
+  registers the data-only `the_bumblezone:glistering_honey_crystal` block. **At
+  0632bb9 (0.1.22) the fourth custom type is carried**:
+  `wax_and_stone_surface_bands` (the jar's configured feature biome
+  `the_bumblezone:howling_constructs`, placed in howling_constructs step 0 with
+  an empty placement list) is registered and runs in worldgen, and it registers
+  the data-only `the_bumblezone:sugar_infused_stone` and
+  `the_bumblezone:sugar_infused_cobblestone` blocks; the jar's contract carries
+  23 custom configured types, so 4 are carried and **19 remain uncarried**: the
+  NBT types (`nbt_feature`, `honeycomb_holes`,
   `bee_dungeon`, `spider_infested_bee_dungeon`, `tree_dungeon`), the
   sugar-water fluid types (`cave_sugar_waterfall`, `honeycomb_caves`,
   `pollinated_caves`), the unported block types (`web_wall`/`web_bridge`/
@@ -345,7 +351,6 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
   `sticky_honey_residue`; `giant_honey_crystal_feature` still needs its
   placer/placement even though its `glistering_honey_crystal` block is now
   registered; `honey_crystals_feature` needs `honey_crystal`;
-  `wax_and_stone_surface_bands` needs `sugar_infused_stone`/`:cobblestone`;
   `floral_fill_with_rootmin`/`layered_block_surface` need `pile_of_pollen` and
   the rootmin entity), the entity types (`hanging_garden_mob`,
   `item_frame_with_random_item`) and `two_tone_spike_feature` (its honey/wax
@@ -399,6 +404,7 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 | the jar's `surface_rule` (7 condition types, 13 block results, 8 material states) | carried + tested (0.1.15) | `tools/surface_contract.py` -> `tools/surface_contract.json`; authored 26.3 material rule and noise settings under `data/the_bumblezone/worldgen_pack` (values only, zero jar bytes), applied by the level's vanilla surface stage through `VanillaStages.surface`; in game `[28,41,-13]` top reads `filled_porous_honeycomb_block`, ten below stays `honeycomb_block`, `[64,45,76]` top reads `carvable_wax`; run 51011950759 |
 | the four surface materials (`porous_honeycomb_block`, `filled_porous_honeycomb_block`, `beehive_beeswax`, `carvable_wax`) | registered + tested (0.1.15) | `data/the_bumblezone/horizon/block/*.json` on the `minecraft:honeycomb_block` template; `carvable_wax` declares the jar blockstate's `carving` (9) and `facing` (6) values; placed and read back in game (incl. `carving=wavy`) |
 | `the_bumblezone:glistering_honey_crystal` block | registered + tested (0.1.21) | `data/the_bumblezone/horizon/block/glistering_honey_crystal.json` on the `minecraft:honeycomb_block` template: `facing` enum (6 values, default `up`), hardness 0.4, explosion_resistance 0.4, light 11, map_color 40 (terracotta yellow), instrument `PLING`, `occludes: false`, `redstone_conductor: false`, `requires_tool: false`; placed via `setblock 8 62 8 the_bumblezone:glistering_honey_crystal[facing=down]` and read back in game (`BZ_PLACED_GLISTER`, run 52014233720), and written by the feature with `facing=down` in the ceiling band; the jar's custom honey-crystal sound events are not carried, so the template honeycomb sounds stand in (recorded deviation) |
+| `the_bumblezone:sugar_infused_stone` / `the_bumblezone:sugar_infused_cobblestone` blocks | registered + tested (0.1.22) | `data/the_bumblezone/horizon/block/sugar_infused_stone.json` / `sugar_infused_cobblestone.json` on the `minecraft:stone` / `minecraft:cobblestone` templates: hardness 1.5 / 2.0, explosion_resistance 6.0, map_color 11 (MapColor.STONE), instrument BASEDRUM, requires_tool true; placed via `setblock 8 63 8` / `setblock 8 64 8` and read back in game (`BZ_PLACED_SUGAR_STONE` / `BZ_PLACED_SUGAR_COBBLE`, run 53166719006), and written by the feature (`sugar_infused_stone` at `(-1024,38,-320)`, `sugar_infused_cobblestone` at `(-1010,32,-320)`); recorded deviation: the jar's `neighborChanged`/`onPlace` `sugarifyNeighboringWater` (converting a neighboring convertible water source to sugar water) is not carried because a data-only block has no neighbor/place hook and the sugar-water fluid is not carried |
 | `the_bumblezone:biome_source` id | registered | `register_biome_source("biome_source", …)`; answers the nine carried biomes (`runtime::BIOMES`) through the seven-layer stack |
 | nine `worldgen/biome` definitions | carried (authored) | `tools/biome_contract.json` → `tools/gen_biomes.py`; 9 files, 6,705 B, zero jar-derived bytes; `gen_biomes.py --check` |
 | seven `BzBiomeSource` layer families | carried (pure logic) | `runtime::LAYER_FAMILIES` + `biome_index`; coverage test reaches all nine ids; probed cell readout in game |
@@ -409,10 +415,10 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 | the game's decoded biome view (`LevelRef::biome_properties`/`biome_effects`) | carried + tested (0.1.5) | `runtime::decoded_line`; `/the_bumblezone biome-decoded <biome:id>`; `e2e-human.log` (floral_meadow, hive_pillar, unknown biome, control); run 50481087949 |
 | the game's decoded spawner table (`LevelRef::biome_spawners`) | carried + tested (0.1.6) | `runtime::spawners_decoded_line`; `/the_bumblezone spawners-decoded <biome:id>`; `e2e-016-default.log` (hive_pillar's full decoded line, unknown biome, control); run 50488943116 |
 | biome `music`, `particle` and `ambient_sound` | not ported (no SDK surface registers them) | the 26.3 decoder reads none of them; recorded in the 0.1.4 section |
-| biome carvers / configured features | partially carried (0.1.17: `beehive_beeswax_boundaries`; 0.1.18: the biome step executes it in worldgen; 0.1.20: `carvable_wax_roads` in floral_meadow step 0; 0.1.21: `glistering_honey_crystal_ceiling_bands` in bumbling_beepartments step 0) | `register_feature_type`/`FeatureType` exist and three types are implemented; all three carried placed features use the jar's own empty placement list; `register_placement_modifier_type` exists at ee172b7 but the remaining 20 custom types need unported blocks/fluids/entities/NBT (or a structure query the placement context lacks); the jar declares no carvers |
+| biome carvers / configured features | partially carried (0.1.17: `beehive_beeswax_boundaries`; 0.1.18: the biome step executes it in worldgen; 0.1.20: `carvable_wax_roads` in floral_meadow step 0; 0.1.21: `glistering_honey_crystal_ceiling_bands` in bumbling_beepartments step 0; 0.1.22: `wax_and_stone_surface_bands` in howling_constructs step 0) | `register_feature_type`/`FeatureType` exist and four types are implemented; all four carried placed features use the jar's own empty placement list; `register_placement_modifier_type` exists at 0632bb9 but the remaining 19 custom types need unported blocks/fluids/entities/NBT (or a structure query the placement context lacks); the jar declares no carvers |
 | `dimension_type` values (17 fields) | carried as values | `tools/dimension_contract.json`, Rust data-contract test, in-game readout |
 | fixed time 6000, `natural`, client `effects` | deviation recorded | no SDK field; `has_fixed_time` + `day_cycle = none` |
-| configured / placed features | partially carried (0.1.17; three decoration origins proved 2026-12-24/25; 0.1.20: `carvable_wax_roads` in floral_meadow step 0, proved in a force-loaded floral_meadow chunk; 0.1.21: `glistering_honey_crystal_ceiling_bands` in bumbling_beepartments step 0, proved in a force-loaded bumbling_beepartments chunk) | `beehive_beeswax_boundaries` is registered, its placed id sits in hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749, 51451641321; 0.1.19 proved the four thinned rows at chunk (216,264), the 2026-12-24 harness-only slice proved the same 128-cell oracle at a second hive_pillar origin, chunk (232,232) `[3712,0,3712]` (run 51682054048), and the 2026-12-25 harness-only slice proved it at a third origin on a mixed 3x3 biome neighbourhood, chunk (248,216) `[3968,0,3456]` with 6 of 8 non-hive_pillar neighbours (run 51708236155). 0.1.20 adds the second custom type `carvable_wax_roads`: its configured feature (biome `the_bumblezone:floral_meadow`) and empty-placement placed feature are authored 26.3 data in floral_meadow step 0; in the force-loaded floral_meadow chunk (-15,0) `[-240,0,0]` at seed 20261105 it writes `carvable_wax[carving=bricks]` at `(-239,42,10)` and `[carving=flower]` at `(-238,42,9)`, leaves the differential grass-block column `(-237,39,1)` (y 70 biome bumbling_beepartments) untouched and the interior air cell `(-239,100,10)` empty, and `/the_bumblezone features the_bumblezone:floral_meadow` names `carried the_bumblezone:carvable_wax_roads (step 0)` (run 52000241614; independent oracle `tools/wax_roads_oracle.py`). 0.1.21 adds the third custom type `glistering_honey_crystal_ceiling_bands`: its configured feature (biome `the_bumblezone:bumbling_beepartments`) and empty-placement placed feature are authored 26.3 data in bumbling_beepartments step 0; in the force-loaded bumbling_beepartments chunk (-16,-15) `[-256,0,-240]` at seed 20261105 it writes `glistering_honey_crystal[facing=down]` upward from the ceiling bottom 125 for two blocks `(-256,125,-228)` and `(-256,126,-228)`, leaves the plain-honeycomb ceiling cell `(-256,115,-229)` (zoomed biome bumbling_beepartments at y 100, noise +0.087159 in the same fill band) untouched because the jar requires `filled_porous_honeycomb_block`, stops at the honeycomb block above the band `(-256,127,-228)`, leaves air below `(-256,124,-228)`, and `/the_bumblezone features the_bumblezone:bumbling_beepartments` names `carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)` (run 52014233720; independent oracle `tools/glister_oracle.py`) |
+| configured / placed features | partially carried (0.1.17; three decoration origins proved 2026-12-24/25; 0.1.20: `carvable_wax_roads` in floral_meadow step 0, proved in a force-loaded floral_meadow chunk; 0.1.21: `glistering_honey_crystal_ceiling_bands` in bumbling_beepartments step 0, proved in a force-loaded bumbling_beepartments chunk) | `beehive_beeswax_boundaries` is registered, its placed id sits in hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749, 51451641321; 0.1.19 proved the four thinned rows at chunk (216,264), the 2026-12-24 harness-only slice proved the same 128-cell oracle at a second hive_pillar origin, chunk (232,232) `[3712,0,3712]` (run 51682054048), and the 2026-12-25 harness-only slice proved it at a third origin on a mixed 3x3 biome neighbourhood, chunk (248,216) `[3968,0,3456]` with 6 of 8 non-hive_pillar neighbours (run 51708236155). 0.1.20 adds the second custom type `carvable_wax_roads`: its configured feature (biome `the_bumblezone:floral_meadow`) and empty-placement placed feature are authored 26.3 data in floral_meadow step 0; in the force-loaded floral_meadow chunk (-15,0) `[-240,0,0]` at seed 20261105 it writes `carvable_wax[carving=bricks]` at `(-239,42,10)` and `[carving=flower]` at `(-238,42,9)`, leaves the differential grass-block column `(-237,39,1)` (y 70 biome bumbling_beepartments) untouched and the interior air cell `(-239,100,10)` empty, and `/the_bumblezone features the_bumblezone:floral_meadow` names `carried the_bumblezone:carvable_wax_roads (step 0)` (run 52000241614; independent oracle `tools/wax_roads_oracle.py`). 0.1.21 adds the third custom type `glistering_honey_crystal_ceiling_bands`: its configured feature (biome `the_bumblezone:bumbling_beepartments`) and empty-placement placed feature are authored 26.3 data in bumbling_beepartments step 0; in the force-loaded bumbling_beepartments chunk (-16,-15) `[-256,0,-240]` at seed 20261105 it writes `glistering_honey_crystal[facing=down]` upward from the ceiling bottom 125 for two blocks `(-256,125,-228)` and `(-256,126,-228)`, leaves the plain-honeycomb ceiling cell `(-256,115,-229)` (zoomed biome bumbling_beepartments at y 100, noise +0.087159 in the same fill band) untouched because the jar requires `filled_porous_honeycomb_block`, stops at the honeycomb block above the band `(-256,127,-228)`, leaves air below `(-256,124,-228)`, and `/the_bumblezone features the_bumblezone:bumbling_beepartments` names `carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)` (run 52014233720; independent oracle `tools/glister_oracle.py`). 0.1.22 adds the fourth custom type `wax_and_stone_surface_bands`: its configured feature (biome `the_bumblezone:howling_constructs`) and empty-placement placed feature are authored 26.3 data in howling_constructs step 0; in the force-loaded howling_constructs chunk (-64,-20) `[-1024,0,-320]` at seed 20261105 it writes `carvable_wax[carving=grate]` at `(-1012,33,-312)` down six blocks `y 33..28` (the depth-6 bottom reads grate, `y 27` is not carvable_wax), `carvable_wax[carving=bricks]` at `(-1018,33,-309)`, `sugar_infused_stone` at `(-1024,38,-320)`, `sugar_infused_cobblestone` at `(-1010,32,-320)`, leaves the none-band `filled_porous_honeycomb_block` surface cell `(-1024,37,-319)` untouched (no wax, no stone) and the interior air cell `(-1016,100,-312)` empty; `/the_bumblezone features the_bumblezone:howling_constructs` names `carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0)`; the added step-0 feature shifts the beehive boundary feature's decoration index from 0 to 1, and the updated `tools/wax_oracle.py` masks at chunks (216,264), (232,232) and (248,216) are proved in the same run (53166719006; independent oracle `tools/wax_stone_oracle.py`) |
 | vanilla terrain / level reset | not ported (no use in the artefact) | the hook and the `[native] level_reset` key exist at c666da0 (`surface.json:28933, :77114, :87219`; `horizon-mod-package/src/manifest.rs:256`), R11 is closed, but the jar carries no vanilla override (84 `data/minecraft/` entries, all tags) and never resets a level; 2026-12-23 re-check |
 | structures (33 of 33 carried), recipes, loot, advancements, songs, custom data | structures carried (0.1.10), the rest later | 33 structure declarations + 28 unique `has_structure` tags + regenerated layouts (0.1.8-0.1.10); 204 recipes, 173 loot tables, 162 advancements, songs and custom data remain later slices; no fake data |
 | `hive_temple` structure declaration + its `has_structure` tag | carried + tested (0.1.8) | `tools/structure_contract.json` -> `tools/gen_structure_data.py`; the JSON declaration and tag are our own bytes; `/the_bumblezone structure <id>`; run 50550892079 |
@@ -3052,6 +3058,25 @@ custom honey-crystal sound events are not carried (template honeycomb sounds
 stand in) and a data-only block has no placement-facing hook (default
 `facing=up`, while the feature writes `facing=down` as the jar does).
 
+**Publishing / Cloudflare release validation:** PR **4189**
+(`Update the_bumblezone 0.1.21`, https://github.com/horizon-rust/horizon-mods/pull/4189)
+is **OPEN** (head `802154bdd8221e29b953de636656be88970c6bdc`, branch
+`submit/the_bumblezone-0.1.21`, fork AdLf0208), one commit off `main` adding
+the 0.1.21 `[[versions]]` record newest-first; `main` entry blob at the gate was
+`41789f2c7fb0efd6ce728c9a9c9f46e48e6e943b` carrying 0.1.20; release asset
+`the_bumblezone-0.1.21` 149,911 B sha256
+`35c5192398303f52e512ed8f9f336ef1a1023a666c616dd6b5b81bee78e3b431` on
+AdLf0208/the_bumblezone. `ports/tools/cf-slice.sh validate-release the_bumblezone 0.1.21`
+passed:
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=the_bumblezone version=0.1.21 build=750cecb7-d655-4021-be93-fcf4920978ae trigger=push_event outcome=success version_id=eba36181-c1f3-465a-af12-0ee471a2abf5 sha256=35c5192398303f52e512ed8f9f336ef1a1023a666c616dd6b5b81bee78e3b431 size=149911
+BUILD_UUID=750cecb7-d655-4021-be93-fcf4920978ae
+VERSION_ID=eba36181-c1f3-465a-af12-0ee471a2abf5
+LIVE_VALIDATION=PASS mod=the_bumblezone version=0.1.21 sha256=35c5192398303f52e512ed8f9f336ef1a1023a666c616dd6b5b81bee78e3b431 size_bytes=149911
+EXIT:0
+
+(archived at `ports/_shared/evidence/the_bumblezone/cf-validation-0.1.21.txt`)
+
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
 Visual: screenshots read-open 25 frame(s), sha256 c6c5d6f62e82f2fe6564c6540b3d049c41d73766a41d9474c7f2406ec30dccc8 de4fad03c11fe0a98ccda854e1b652b788f7b16128cacb9e9976398b573be046 43893135c90df040e782b2436c1394a5a5f20cf1755def8de9afc7c46157b2e7 487de0da22593420bd6f75922a894192724d255aa64f7b96cfc5bc91c78b0e00 2e8861c2edff50f8f3f7ca4cc9c089c89b3d51b77c3b7e8fec69461980310b19 03020ad90464e52107f72389fe5317634753045b8d3bc55269f4efea5d1c399c 7dc5a3f2c6aef38e56fbe02f7b1aab8d3a6899f95b2dfbac1a882b2b4d963785 4c6f29ef7841d999e3fdd2baaaa9b49a5a10b0f602b05c55f028aa5e9687dfef 08805fe1e4d3ead990403b3ebfb1522a5816045eb114bc412a154ce8a237df9f 83997a85a059e97ddbce8161b6969619fd62acd2d7581bd23c33ff9ba45d9982 163b853b368fb47d02b82bf6b29edf114b057a35777193e92bb82c5e40819a49 c2f9292eb301c425992e9958995597c147293a1ed98c8ca0c9882008a4728133 6732529048a6c6bf2ce6f14ac9c58146172875d9bb5b359251557d5fb88c5a39 75aaa49b2cff16e7a95b70ef434ac98d5bf4537e37bd8504ce332d5c17ea9961 42ed205ad4b5ebe65cd4b6e7575b6d4ab8a5dfb59197a25a41cba5ee49406b63 cc8942c6eb7c43dab1583254ac0b1d4231a5571c6c54d468eb204a411c91ba3e fa3caee1c382a9a06d9b15815ff63128c4780ab16840e329c9af02457999d17a 931f5f363889d60568267d6c88db585eea7b5f19420a3b9d8fe828e380379697 891b347e1aff51a20a599159588480bed5a32228e0ff86860fbe3b5d5b55a97f 442bc329966f02989a8fb9c69b99f73c3d6e458a86143fad7bd1b1bb756204a2 f4723d38448cf48f52f9eb031088be5b3612538ea82d0f2e7c83ce9a5d336ef9 cdeaee54c94be4bbd0e7e49801eb3d1209375ba8b11eeb15f8fd8e526b985c8d 777d981da9d07f713d1db133e1cc2b8707652cd987177d0a9dd6f7f357f9c2bf 76b5faa53a4c7b12611db0f35a27a115d969c1e19cbf3cb00ac30e038288282e 0d9d464187af92fb8bf22ddb49a57ee3e610c47cdfc94be4c3f8f522a5b7780a, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-52014233720.txt and shots-manifest.txt; the two new 0.1.21 frames glister-baseline/glister-chat show the bumbling_beepartments readout naming carried glistering_honey_crystal_ceiling_bands (step 0) and the BZ_GLISTER_BANDS chunk -16,-15 ceiling 125 glister yes top yes diff-honey yes summary; surface-baseline/chat show BZ_PLACED_GLISTER and the unknown-block refusal; the other frames agree with their parsed assertions, with the known HUD lag on ship/structure/maze/layouts recorded, not hidden; no image/parsed discrepancy found), PNGs deleted
@@ -3095,3 +3120,250 @@ the_bumblezone:wax_and_stone_surface_bands (step 0)`, the unmodded control
 refuses the dimension and the blocks (`Unknown dimension` / `Unknown block
 type 'the_bumblezone:sugar_infused_stone'`), and `SELFTEST=1` (inverted: the
 cell is air) ends `EXIT:1`; a `SHOT_GATE=PASS` frame shows the sentinel.
+
+## Slice 0.1.22 - the fourth custom feature type: wax_and_stone_surface_bands in howling_constructs
+
+**Family:** the jar's fourth custom feature type the port can place today,
+`the_bumblezone:wax_and_stone_surface_bands` (configured feature
+`{"biome": "the_bumblezone:howling_constructs"}`, placed feature with the jar's
+own empty placement list, installed in `howling_constructs` step 0), writing
+`carvable_wax[carving=grate|bricks]` and the port's own registered data-only
+`the_bumblezone:sugar_infused_stone` / `the_bumblezone:sugar_infused_cobblestone`
+blocks in the jar's two OpenSimplex2F bands (`(x * 0.01, z * 0.01)` and
+`(x * -0.011, z * -0.011)`).
+
+**Gap line:** the coverage rows `biome carvers / configured features` and
+`configured / placed features`, and the `Gaps / blocked symbols` bullet
+`blocked(feature-type-not-implemented)`. The measured contract has 57 placed
+ids resolving to 26 distinct configured types (23 custom `the_bumblezone:*` +
+3 vanilla); 4 custom types are now carried and **19 remain uncarried**.
+
+**Pin:** Horizon `0632bb989214233e82dcd837950a521c15d97d02` + mixins
+`4b21053b491513f3991272cca1898e39889de06c`, launcher 0.2.182, game 26.4.1;
+re-cut from the retired ee172b7 pin with
+`ports/tools/repin-port.sh the_bumblezone --apply` (no bump: version stayed
+**0.1.22**; the manifest diff moved only `[native] horizon` to 0632bb9 and
+staged `.horizon/sdk/` from `ports/_shared/sdk/0632bb9/`).
+
+**Carry / contract (values only, zero jar bytes):**
+- `tools/feature_contract.py --check` -> `OK 9 biomes / 57 feature types / 172 entries / carvers 0`;
+  `configs.wax_and_stone_surface_bands = {"biome": "the_bumblezone:howling_constructs"}`
+  and `placement.the_bumblezone:wax_and_stone_surface_bands = []`.
+- `tools/gen_feature_data.py` (`CARRIED` now four) writes our own
+  `worldgen/feature/wax_and_stone_surface_bands.json` (`{"biome":
+  "the_bumblezone:howling_constructs", "type":
+  "the_bumblezone:wax_and_stone_surface_bands"}`) and
+  `worldgen/placed_feature/wax_and_stone_surface_bands.json` (`{"feature":
+  "the_bumblezone:wax_and_stone_surface_bands", "placement": []}`) into both
+  `data/` and the bundled `worldgen_pack`; `tools/gen_biomes.py` puts the placed
+  id into `howling_constructs` step 0 of both authored biome roots;
+  `tools/carry.py` allow-lists the fourth feature file.
+  `gen_feature_data.py --check` -> `OK src/feature_data.rs and 16 worldgen
+  files match the contract`; `gen_biomes.py --check` -> `OK 9 biome files match
+  the generator in both data roots (26438 bytes)`; `carry.py --check` green;
+  `check_provenance.py` reports **0** jar-derived asset bytes (130 tree
+  candidates, 643,252 B; package 127 entries, 0 packaged art files).
+
+**Change (product):**
+- `data/the_bumblezone/horizon/block/sugar_infused_stone.json` and
+  `sugar_infused_cobblestone.json` (new): data-only blocks on the
+  `minecraft:stone` / `minecraft:cobblestone` templates with hardness 1.5 /
+  2.0, explosion_resistance 6.0, map_color 11 (MapColor.STONE), instrument
+  BASEDRUM, requires_tool true. Deviation recorded: the jar's
+  `neighborChanged`/`onPlace` `sugarifyNeighboringWater` is not carried (a
+  data-only block has no neighbor/place hook and the sugar-water fluid is not
+  carried).
+- `src/runtime.rs` gains `WaxStoneBand`
+  (`WaxGrate`/`WaxBricks`/`SugarCobblestone`/`SugarStone`),
+  `wax_and_stone_band(noise1, noise2)` (the jar's two stages: `noise1^2` picks
+  `carvable_wax[carving=grate|bricks]` at `< 0.008f`, `< 0.023f` and the
+  `> 0.3f` outer bands `< 0.4f` bricks / `< 0.6f` grate / `< 0.7f` bricks; else
+  `noise2^2` picks `sugar_infused_cobblestone|stone` at `< 0.01f`, `< 0.04f`
+  and the same outer bands with stone at `< 0.4f`/`< 0.7f` and cobblestone at
+  `< 0.6f`), and the bit-exact K.jpg `OpenSimplex2F` (`new(seed)`,
+  `noise3_classic`, the 48-gradient table, perm table and per-octant lattice
+  chain) that the jar's feature constructs with the level seed;
+  `CARRIED_TYPES` names all four carried types. `src/lib.rs` registers
+  `BzWaxAndStoneSurfaceBands` under `the_bumblezone:wax_and_stone_surface_bands`
+  with the required `biome` identifier config field; its `FeatureType::place`
+  loops the chunk's 16x16 columns (x outer, z inner), checks the stored noise
+  biome at y 60 (`context.noise_biome_is([bx >> 2, 60 >> 2, bz >> 2], &biome)`,
+  the jar's section-palette `getBiome` before zoom), scans y 60 down to 20 for
+  an occluding block with a non-occluding block above (the floor surface),
+  draws `OpenSimplex2f::new(seed).noise3_classic(x * 0.01, z * 0.01, 0)` and
+  `(x * -0.011, z * -0.011)`, applies `wax_and_stone_band`, draws
+  `context.random().next_int_bound(3) + 4` and writes the chosen state downward
+  over that many occluding blocks with `BlockUpdateFlags::NONE` (the jar's
+  `setBlock(..., false)`). Recorded deviation: the jar's surface test uses the
+  previous block's `getCollisionShape(level, pos).isEmpty()`; `FeatureContext`
+  exposes no collision-shape query (only `can_occlude`), so the port uses
+  `can_occlude() == false` as the closest proxy (identical for air above the
+  floor; differs only for a non-occluding block with a non-empty collision shape
+  above the floor).
+- `tools/wax_stone_oracle.py` (new) independently re-derives the placements in
+  plain Python (`--selftest` against the 7 JVM OpenSimplex2F double bit patterns
+  and 5 pinned cell pairs, 16 band thresholds and the pinned plan; `--plan`,
+  `--check-e2e`). `--selftest` -> `SELFTEST OK: 7 OpenSimplex2F reference
+  vectors and 5 pinned cell pairs match the jar bit-for-bit; 16 band thresholds
+  match; plan (-64, -20) has 64 surface columns with the pinned 4 kinds`;
+  `--check-e2e tools/e2e.sh` -> `E2E ORACLE CHECK OK: 64
+  wax_and_stone_surface_bands surface columns at chunk (-64, -20) seed 20261105
+  match the pinned e2e cells`. `tools/wax_oracle.py` updated for the step-0
+  index shift: with `wax_and_stone_surface_bands` in howling_constructs the
+  sorted-biome feature order is wax_and_stone (index 0),
+  beehive_beeswax_boundaries (index 1), carvable_wax_roads (2),
+  glistering_honey_crystal_ceiling_bands (3), so the beehive boundary draws use
+  index 1 and the 24 pinned masks in `tools/e2e.sh` were updated and re-proved
+  in the same run.
+- Version **0.1.22** in `horizon-mod.toml` and `Cargo.toml`; `README.md` and
+  `PROVENANCE.md` updated (own bytes; README is packed, PROVENANCE is not).
+
+**In-game assertion (fail-capable, mirrored `e2e-human.log` of run 53166719006):**
+- `E2E ORACLE CHECK OK: 64 wax_and_stone_surface_bands surface columns at chunk (-64, -20) seed 20261105 match the pinned e2e cells`;
+  `OK WAXSTONE_GRATE_CELL = -1012 33 -312 (carvable_wax[carving=grate], noise1 +0.043041, depth 6)`;
+  `OK WAXSTONE_BRICKS_CELL = -1018 33 -309 (carvable_wax[carving=bricks], noise1 +0.147891, depth 4)`;
+  `OK WAXSTONE_STONE_CELL = -1024 38 -320 (sugar_infused_stone, noise2 -0.176743, depth 5)`;
+  `OK WAXSTONE_COBBLE_CELL = -1010 32 -320 (sugar_infused_cobblestone, noise2 -0.093642, depth 5)`;
+  `OK WAXSTONE_NONE_CELL = -1024 37 -319 (the_bumblezone:filled_porous_honeycomb_block, noise1 +0.463731 noise2 -0.205372, no band)`.
+- `waxstone search reply [-1016,0,-312]: the_bumblezone:the_bumblezone | ... | layers 7 | biome the_bumblezone:howling_constructs (7)`
+- `generated floor [-1024,0,-320]: {"chat":["[Player79545] BZ_WAXSTONE_READY"],"ok":true}`
+- `waxstone grate cell [-1012 33 -312]: ... BZ_WAXSTONE_GRATE`;
+  `waxstone bricks cell [-1018 33 -309]: ... BZ_WAXSTONE_BRICKS`;
+  `waxstone sugar stone cell [-1024 38 -320]: ... BZ_WAXSTONE_STONE`;
+  `waxstone sugar cobble cell [-1010 32 -320]: ... BZ_WAXSTONE_COBBLE`;
+  `waxstone grate depth bottom [-1012 28 -312]: ... BZ_WAXSTONE_BOTTOM`;
+  `waxstone grate depth stop [-1012 27 -312]: {"chat":[],"ok":true}`;
+  `waxstone none-band cell [-1024 37 -319]: ... BZ_WAXSTONE_NONE_ORIG`;
+  `waxstone none-band wax probe [-1024 37 -319]: {"chat":[],"ok":true}`;
+  `waxstone none-band stone probe [-1024 37 -319]: {"chat":[],"ok":true}`;
+  `waxstone interior air cell [-1016 100 -312]: ... BZ_WAXSTONE_MIDDLE`.
+- `placed sugar_infused_stone: ... BZ_PLACED_SUGAR_STONE`;
+  `placed sugar_infused_cobblestone: ... BZ_PLACED_SUGAR_COBBLE` (surface
+  setblock/readback at 8 63 8 / 8 64 8).
+- `reply: the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; carvers 0; 27 placed ids -> 14 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0)`
+- control: `control dimension: {"chat":["Unknown dimension 'the_bumblezone:the_bumblezone'"],"ok":true}`;
+  `control sugar stone probe: {"chat":["Unknown block type 'the_bumblezone:sugar_infused_stone'","...4 38 -320 the_bumblezone:sugar_infused_stone run say BZ_WAXSTONE_CONTROL<--[HERE]"],"ok":true}`.
+- `SELFTEST=1`: `SELFTEST: the wax and stone grate cell was carvable_wax, not air`;
+  `SELFTEST: the none-band filled_porous cell stayed untouched, not carvable_wax`;
+  then `FAIL: SELFTEST: the inverted claims were false; the package answers real
+  values (selftest, must fail)` + `EXIT:1`.
+- The updated beehive masks are proved in the same run: chunk (216,264)
+  `BZ_WAX_THINNED chunk 216,264 y5 10 y6 7 y250 7 y251 13 of 16`; chunk
+  (232,232) `BZ_WAX_CHUNK2 chunk 232,232 y5 14 y6 3 y250 5 y251 11 of 16`;
+  chunk (248,216) `BZ_WAX_CHUNK3 chunk 248,216 y5 9 y6 6 y250 5 y251 9 of 16`.
+
+**Red first:** run **52028268381** (`unit-test-red-022.log`, github
+workflow_dispatch on `test/github-actions-the_bumblezone` at head `cd9ecaa`,
+old pin ee172b7): fmt `EXIT:0`; unit `test result: FAILED. 53 passed; 4
+failed` — `the_carried_types_are_referenced_by_the_biomes` (left 3 types, right
+4), `the_features_readout_prints_the_jar_lists` (howling readout `1 carried`
+without wax_and_stone, expected `2 carried`),
+`the_open_simplex2f_noise_matches_the_jars_vectors` (0x0, want
+0x3fcf4c7933a00f89) and `the_wax_and_stone_bands_follow_the_jars_bands` (0, want
+0x3fa609862c922388) — `EXIT:101`; the e2e job was skipped by the `needs:
+ladder` gate. **Intermediate hosted runs (recorded honestly, not the TDD red or
+green):** 52021314498 (fmt `EXIT:1` on the new tests' formatting; e2e skipped),
+52026216348 (workflow_dispatch on sengi, queued-stalled 905s, cancelled),
+52029133620 (push-triggered on the old pin at head `d318d51`, fmt `EXIT:1` on
+the `noise2` call in `src/lib.rs`; e2e skipped). After the 0632bb9 re-cut and
+the fmt fix the first new-pin run was green.
+
+**Green:** hosted run **53166719006**, branch
+`test/github-actions-the_bumblezone` at
+`206c7e830cab2fc4180953cc4fe9bd07963b46a4` (push-triggered workflow run,
+`sengi-basic-4-ubuntu-2404`; `ROUTE_DECISION backend=sengi kind=full
+run=53166719006 runner_label=sengi-basic-4-ubuntu-2404`): fmt `EXIT:0`; unit
+`test result: ok. 57 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`,
+**0 warnings**; package **two builds byte-identical** (`BUILD_CMP=identical`),
+**157,446 B**, SHA-256
+`4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92`;
+`package-check.log` reads `the_bumblezone 0.1.22 (native-mod, format
+native-1/0632bb989214233e82dcd837950a521c15d97d02/4b21053b491513f3991272cca1898e39889de06c,
+for 26.4.1) 157446 bytes, SHA-256 4f66d532…` `CHECK_EXIT=0`;
+`package-fits.log` reads `0632bb9  made for` `FITS_EXIT=0`;
+`native-build.log` reads `native-0632bb9-382440b83e56 built and selected for
+its instance.` `EXIT:0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=27`). E2E
+`PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+`verify-sdk-package.py the_bumblezone` -> **1/1** (package matches the tree;
+runtime byte-identical `42c0df8c624a`; 57 tests; 0 clippy warnings).
+
+**Coverage rows updated:** `biome carvers / configured features` and
+`configured / placed features` (0.1.22: `wax_and_stone_surface_bands` in
+`howling_constructs` step 0, proved in a force-loaded `howling_constructs`
+chunk; the beehive masks re-proved at the shifted step-0 index); the new
+`the_bumblezone:sugar_infused_stone` / `sugar_infused_cobblestone` block row;
+the `Gaps / blocked symbols` bullet records 4 carried of 23 custom configured
+types and 19 remaining uncarried. `carry.py --check`,
+`feature_contract.py --check`, `gen_feature_data.py --check`,
+`gen_biomes.py --check`, `wax_stone_oracle.py --selftest` and `--check-e2e
+tools/e2e.sh`, `wax_oracle.py --selftest` and `--check-e2e tools/e2e.sh` are all
+green; `check_provenance.py` reports **0** jar-derived asset bytes.
+
+**Upstream defects:** none new in this slice. Recorded deviations: (1) the
+surface scan approximates the jar's `previous.getCollisionShape(level, pos).isEmpty()`
+with `can_occlude() == false` because `FeatureContext` has no collision-shape
+query (only differs for a non-occluding block with non-empty collision above
+the floor); (2) the jar's `neighborChanged`/`onPlace` `sugarifyNeighboringWater`
+on the two data-only blocks is not carried (no neighbor/place hook; the
+sugar-water fluid is not carried).
+
+**Publishing / Cloudflare release validation:** pending publish (filled after
+the publish and Cloudflare validation steps).
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 27 frame(s), sha256 1bd2e9a6e9451f561b7ef9a2efa67b8e22491ea27b82b04cc9eca808dfcac1bc 499badd24d650cc6576e78a6d79821b8a16500cb34c218249640685920a17f4c 6ca4cbd89399acb4b1593391644c9ef88f00dc3512114ebb6882d07469c08346 0fd343ae78a5660578ad28a8314aa21d901a4a5eb8c938a5002a46f3d9ad8fd5 7ad4d0aa9b45d470b8d302f47d0a1fdf7a88168f58d6d50ac24e37396b8acd2c 32130405ac45f49b7a6f2c4710507440879d752a13ba5c590f4a2b8c769636b5 b4c7c504b748e75c1a41f19675ddb0ff9bf95becc96c1f3105ad0208c1e3e760 ebb7eb9f739d71566722b7c58915fd4142f430a7ec9ae0af3bf93d24df12527c a3a47f1451b640f663faa50570540d4542610028e41ffaf4c765cad7f88f72a8 58f407e518e7b84897f33141c1a5d9e895a64a10d3a60ff1bf5c6a93cde6412a 2c222b7e52ad4bfff8aaf78be80b7764c0466370e1049e669e62b56911220629 68c78d452d8080bae865691ebf31db57b2e88d82a86244a4eb0a7520548fda18 64b53f03ed6c1cc43a029d0f45582269293aaf51e13e911ecee197dc8466fdb9 0d8d3d8c0ad76e5bda0f468fa88832ab0346a77e46c400d5b6d5d599b834440b 1cb0982946647a6a3852cc1778805aba614dfdee87adc3b1b7163d06a51b80de 25d1ed74c04af4b8678e9cab48cfff0342f074ff900ed5465a45c6f531c2954b c01ffc4e21426037d44ddfa7cd565913bb58dc10fcdf8badd844946b59072a90 2c9078f78d6d8048bb4381bbb4622854adb6685519ba56df8cde0d147d005444 7d5e15a9372647d433fb670b30e4572afe79ea48dd391f092ed44434a4e8b186 9b285c3b6f9365303a66916da827690f1a8b19150bae7d1911393147fff1bef8 8cca6beea1d6df761131d74cd540a1f41fd0c9d415f0e85e3d5f64a006ee3802 0099e6fe62fdaeb7960292d549fc15f9b69ab26b8bd55ad0565496c87b6acfcc bbf75b9463732eb0ffdd24fe19a5fbc349c91755d42d96d366c2a36223341822 46bb822bb33967db3a2bc093610a807dff9e69e9bb05a1684eab6740cc89ec5a 9cada654dc722b22adc5a03958031bde40bbf1e4139b8daa8054b5e3fdc02473 0f6cf96545c72d9044dcdab6fc519db17e0549b15b0a306fc339166bcf237254 4b7a1926aa8a9a4c3ebf0833d13ce176580eb720668d92c580d4a925196c956d, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-53166719006.txt and shots-manifest.txt; the two new 0.1.22 frames waxstone-baseline/waxstone-chat show the BZ_WAXSTONE_* sentinels, the howling_constructs readout naming carried wax_and_stone_surface_bands (step 0) and the BZ_WAX_STONE chunk -64,-20 grate yes bricks yes stone yes cobble yes none-orig yes summary; the surface frames show BZ_PLACED_SUGAR_STONE/COBBLE and the surface rule; the updated chunk2/chunk3/thinned frames match the shifted beehive masks (10/7/7/13, 14/3/5/11, 9/6/5/9); the other frames agree with their parsed assertions, with the known HUD lag on ship/structure/maze/layouts recorded, not hidden; no image/parsed discrepancy found), PNGs deleted
+
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=53166719006 runner_label=sengi-basic-4-ubuntu-2404; push-triggered workflow run on AdLf0208/the_bumblezone test/github-actions-the_bumblezone at 206c7e8; the TDD red 52028268381 and intermediates 52021314498, 52026216348, 52029133620 were GitHub runs); single backend: no other backend tried
+
+CF: pending publish (filled after the Cloudflare validation step)
+
+## Next slice
+
+**Family:** the jar's next custom feature type with an empty placement list and
+one new data-only block: `the_bumblezone:layered_block_surface` in
+`pollinated_fields` step 4 (`the_bumblezone:pollinated_surface_thin`,
+configured feature `{"biome": "the_bumblezone:pollinated_fields",
+"biome_tag_to_not_fuzz_into": "the_bumblezone:pollinated", "height": 1,
+"state": {"Name": "the_bumblezone:pile_of_pollen", "Properties": {"layers":
+"8"}}, "rare_state": {"Name": "the_bumblezone:pile_of_pollen_suspicious",
+"Properties": {"dusted": "0"}}, "rare_state_chance": 0.1,
+"suspicious_block_loot": "the_bumblezone:archaeology/pollinated_field_suspicious"}`,
+placed feature `placement: []`), writing the port's own registered data-only
+`the_bumblezone:pile_of_pollen` block (layers 1..8; noOcclusion, noCollision,
+strength 0.1, replaceable, pushReaction destroy, snow sound, yellow map color)
+and, if carried, `pile_of_pollen_suspicious` (`dusted` 0..3) in the jar's
+`OpenSimplex2F.noise3_Classic` layer-height bands (`0.035` xz scale, `0.015` y
+scale, `layerHeight = clamp(1, (|noise| * 0.63 + 0.4) * 8, 8)`); the feature
+walks the 3x3 chunks around the origin and writes upward over a sturdy face
+above the sea-level scan, `setBlock(..., false)`, with the rare-state
+`nextFloat() < rareStateChance` draw.
+
+**Gap line:** the coverage rows `biome carvers / configured features` and
+`configured / placed features` (4 of the jar's 23 custom configured types
+carried; `layered_block_surface` is in `pollinated_fields` step 4 /
+`pollinated_pillar` step 4 and needs the `pile_of_pollen` data-only block) and
+the `Gaps / blocked symbols` bullet `blocked(feature-type-not-implemented)`.
+
+**Tier fit:** `deep` (worldgen) — the same feature-type + configured/placed
+feature shape proved in 0.1.17/0.1.20/0.1.21/0.1.22: one data-only block
+registration, an authored 26.3 configured/placed feature pair with the jar's
+empty placement list, and a pure-Rust placer reusing the carried
+`OpenSimplex2F`, with an independent oracle and zero jar bytes. The suspicious
+block's `BrushableBlockEntity` loot table is not expressible through a
+data-only block and must be recorded as a deviation (or the rare state left
+unplaced with `blocked(brushable-block-entity)`).
+
+**Concrete `ctl` assertion:** find a `pollinated_fields` chunk with
+`ctl chat "/the_bumblezone dimension <x> 0 <z> 20261105"` (expect `... | biome
+the_bumblezone:pollinated_fields (2)`), force-load it and before any
+`/place feature` probe the oracle-derived surface cells with `ctl command
+"execute in the_bumblezone:the_bumblezone if block <x> <y> <z>
+the_bumblezone:pile_of_pollen[layers=8] run say BZ_POLLEN_SURFACE"` and a
+differential non-`pollinated_fields` column probe empty, assert `ctl chat
+"/the_bumblezone features the_bumblezone:pollinated_fields"` prints `... carried
+the_bumblezone:pollinated_surface_thin (step 4)`, the unmodded control refuses
+the dimension and the block (`Unknown dimension` / `Unknown block type
+'the_bumblezone:pile_of_pollen'`), and `SELFTEST=1` (inverted: the cell is air)
+ends `EXIT:1`; a `SHOT_GATE=PASS` frame shows the sentinel.

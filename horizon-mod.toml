@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.21"
+version = "0.1.22"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -95,6 +95,19 @@ zSkipping band, and fills up to seven filled porous blocks upward with
 glistering_honey_crystal[facing=down] in its noise band; proved in game in a
 force-loaded bumbling_beepartments chunk before any /place, with a
 plain-honeycomb differential cell and the inverted SELFTEST ending EXIT:1.
+0.1.22 carries the jar's wax_and_stone_surface_bands feature type (the fourth
+custom feature type): its configured feature (biome the_bumblezone:howling_constructs)
+and placed feature (empty placement list) are our own 26.3 data, installed in
+howling_constructs step 0 from the jar's contract, and it registers the two
+data-only blocks the_bumblezone:sugar_infused_stone and
+the_bumblezone:sugar_infused_cobblestone (vanilla stone/cobblestone templates).
+Its placer checks each column's stored noise biome at y 60 (quart
+[x >> 2, 15, z >> 2]), scans y 60..20 for the floor surface, draws K.jpg's
+OpenSimplex2F noise3_Classic at (x * 0.01, z * 0.01) and (x * -0.011, z * -0.011)
+and applies the jar's two band stages to fill carvable_wax[carving=grate|bricks]
+or sugar_infused_stone|cobblestone downward for nextInt(3) + 4 occluding blocks;
+proved in game in a force-loaded howling_constructs chunk before any /place,
+with a none-band differential cell and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""
@@ -105,5 +118,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.4.1"
-horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+horizon = "0632bb989214233e82dcd837950a521c15d97d02"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
