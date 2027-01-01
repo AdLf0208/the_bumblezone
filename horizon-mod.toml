@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.22"
+version = "0.1.23"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -108,6 +108,21 @@ and applies the jar's two band stages to fill carvable_wax[carving=grate|bricks]
 or sugar_infused_stone|cobblestone downward for nextInt(3) + 4 occluding blocks;
 proved in game in a force-loaded howling_constructs chunk before any /place,
 with a none-band differential cell and the inverted SELFTEST ending EXIT:1.
+0.1.23 carries the jar's layered_block_surface feature type (the fifth custom
+feature type): its two configured features (biome the_bumblezone:pollinated_fields
+height 1 / the_bumblezone:pollinated_pillar height 3) and placed features (empty
+placement list) are our own 26.3 data, installed in pollinated_fields and
+pollinated_pillar step 4 from the jar's contract, and it registers the two
+data-only blocks the_bumblezone:pile_of_pollen (layers 1..8) and
+the_bumblezone:pile_of_pollen_suspicious (dusted 0..3). Its placer reads each
+column's stored noise biome at the level top (quart [x >> 2, 63, z >> 2]), skips
+the pollinated tag and halves a pile that fuzzes into a neighbouring target
+biome, scans down to sea level (y 39) for a sturdy floor top, writes
+pile_of_pollen[layers=3..8] upward with K.jpg's OpenSimplex2F layer height at
+(x * 0.035, y * 0.015 + height, z * 0.035), and draws the rare
+pile_of_pollen_suspicious[dusted=0] state; proved in game in a force-loaded
+pollinated_fields chunk before any /place, with a rare cell, a non-pollinated
+differential column and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

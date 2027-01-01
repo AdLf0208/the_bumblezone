@@ -21,7 +21,6 @@ mod structure_data;
 #[cfg(test)]
 #[path = "surface_data.rs"]
 mod surface_data;
-#[cfg(test)]
 #[path = "tag_data.rs"]
 mod tag_data;
 
@@ -949,20 +948,22 @@ pub fn spawners_line(biome: &str) -> String {
 
 /// Feature types this port can actually place today: the jar's
 /// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
-/// `glistering_honey_crystal_ceiling_bands` (0.1.21) and
-/// `wax_and_stone_surface_bands` (0.1.22), whose Java bodies write only blocks
-/// the port carries (the boundary wax; the carving wax and the vanilla dirt
-/// family; the glistering honey crystal and the surface's filled porous
-/// honeycomb; the carving wax and the sugar-infused stone/cobblestone). Every
-/// other configured feature the jar's biomes reference needs a custom
-/// `FeatureType` whose Java body places blocks, fluids, entities or NBT
-/// templates the port does not carry. The readout prints the count of entries
-/// it carries.
-pub const CARRIED_TYPES: [&str; 4] = [
+/// `glistering_honey_crystal_ceiling_bands` (0.1.21),
+/// `wax_and_stone_surface_bands` (0.1.22) and `layered_block_surface`
+/// (0.1.23), whose Java bodies write only blocks the port carries (the
+/// boundary wax; the carving wax and the vanilla dirt family; the glistering
+/// honey crystal and the surface's filled porous honeycomb; the carving wax
+/// and the sugar-infused stone/cobblestone; the layered pile of pollen and its
+/// suspicious variant). Every other configured feature the jar's biomes
+/// reference needs a custom `FeatureType` whose Java body places blocks,
+/// fluids, entities or NBT templates the port does not carry. The readout
+/// prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 5] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
     "the_bumblezone:wax_and_stone_surface_bands",
+    "the_bumblezone:layered_block_surface",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1163,6 +1164,59 @@ pub fn wax_and_stone_band(noise1: f64, noise2: f64) -> Option<WaxStoneBand> {
         }
     }
     None
+}
+
+/// The jar's `layered_block_surface` fuzz-into neighbour probes: the
+/// horizontal directions in the jar's `Direction.Plane.HORIZONTAL` order
+/// (north, east, south, west), each probed two blocks away.
+pub const LAYERED_SURFACE_FUZZ_DIRECTIONS: [[i32; 2]; 4] = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+
+/// The jar's `layered_block_surface` noise scales: `xzScale = 0.035f`,
+/// `yScale = 0.015f` (the Java int-to-float products widened to double).
+pub const LAYERED_SURFACE_XZ_SCALE: f32 = 0.035;
+pub const LAYERED_SURFACE_Y_SCALE: f32 = 0.015;
+
+/// The jar's `layered_block_surface` noise draw for the top placed block:
+/// `noise3_Classic(x * 0.035f, y * 0.015f + height, z * 0.035f)`, each
+/// product computed in f32 as the jar's int-to-float promotion does.
+#[must_use]
+pub fn layered_surface_noise(noise: &OpenSimplex2f, x: i32, y: i32, z: i32, height: i32) -> f64 {
+    let fx = (x as f32) * LAYERED_SURFACE_XZ_SCALE;
+    let fy = (y as f32) * LAYERED_SURFACE_Y_SCALE + (height as f32);
+    let fz = (z as f32) * LAYERED_SURFACE_XZ_SCALE;
+    noise.noise3_classic(f64::from(fx), f64::from(fy), f64::from(fz))
+}
+
+/// The jar's `layered_block_surface` layer height from one noise draw:
+/// `Math.max(1, (int)(((|noise| * 0.63D) + 0.4D) * 8D))`, clamped to 8.
+#[must_use]
+pub fn layered_surface_layer_height(noise: f64) -> i32 {
+    let layer = ((noise.abs() * 0.63 + 0.4) * 8.0) as i32;
+    layer.clamp(1, 8)
+}
+
+/// The jar's `lowerPile` adjustment: `Math.max(1, layerHeight / 2)`.
+#[must_use]
+pub fn layered_surface_lower_pile(layer_height: i32) -> i32 {
+    (layer_height / 2).max(1)
+}
+
+/// Whether the jar's `layered_block_surface` draws the rare state at a height:
+/// `height < configHeight || layerHeight == 8`.
+#[must_use]
+pub fn layered_surface_rare_eligible(height: i32, config_height: i32, layer_height: i32) -> bool {
+    height < config_height || layer_height == 8
+}
+
+/// The carried biome tag members for `tag` (with or without its `#`), or
+/// `None` when the tag is not one of the eight carried biome tags.
+#[must_use]
+pub fn biome_tag_members(tag: &str) -> Option<&'static [&'static str]> {
+    let tag = tag_id(tag);
+    tag_data::BIOME_TAGS
+        .iter()
+        .find(|row| row.tag == tag)
+        .map(|row| row.members)
 }
 
 // ----- OpenSimplex2F noise3_Classic (the jar's wax_and_stone noise) -----
@@ -3348,6 +3402,20 @@ mod tests {
              carried the_bumblezone:wax_and_stone_surface_bands (step 0)"
         );
         assert_eq!(
+            features_line("the_bumblezone:pollinated_fields"),
+            "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; \
+             carvers 0; 19 placed ids -> 13 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:pollinated_surface_thin (step 4)"
+        );
+        assert_eq!(
+            features_line("the_bumblezone:pollinated_pillar"),
+            "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; \
+             carvers 0; 14 placed ids -> 13 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:pollinated_surface_thick (step 4)"
+        );
+        assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
             "the_bumblezone:no_such_biome features: unknown biome"
         );
@@ -3615,6 +3683,58 @@ mod tests {
         assert_eq!(wax_and_stone_band(0.3, 0.85), None);
     }
 
+    /// RED FIRST (slice 0.1.23): the jar's `layered_block_surface` draws
+    /// `OpenSimplex2F(seed).noise3_Classic(x * 0.035f, y * 0.015f + height,
+    /// z * 0.035f)` for the top placed block, maps `|noise|` to a layer height
+    /// in 1..=8, halves it for a fuzz-into neighbour pile, and draws the rare
+    /// state only when `height < configHeight || layerHeight == 8`. The three
+    /// draws are the pinned chunk (-3,1) cells of tools/layered_surface_oracle.py.
+    #[test]
+    fn the_layered_surface_bands_follow_the_jars_rule() {
+        let noise = OpenSimplex2f::new(20_261_105);
+        let rare = layered_surface_noise(&noise, -40, 60, 18, 1);
+        assert_eq!(rare.to_bits(), 0xbfee_ea1b_beaf_6cc9);
+        let layer8 = layered_surface_noise(&noise, -42, 58, 17, 1);
+        assert_eq!(layer8.to_bits(), 0xbfee_e18f_8d0f_50ec);
+        let layer5 = layered_surface_noise(&noise, -48, 55, 16, 1);
+        assert_eq!(layer5.to_bits(), 0xbfe0_4680_751a_346d);
+        assert_eq!(layered_surface_layer_height(rare), 8);
+        assert_eq!(layered_surface_layer_height(layer8), 8);
+        assert_eq!(layered_surface_layer_height(layer5), 5);
+        assert_eq!(layered_surface_layer_height(-0.124_402_227_799_944_5), 3);
+        assert_eq!(layered_surface_layer_height(0.0), 3);
+        assert_eq!(layered_surface_layer_height(0.95), 7);
+        assert_eq!(layered_surface_layer_height(0.96), 8);
+        assert_eq!(layered_surface_layer_height(-1.0), 8);
+        assert_eq!(layered_surface_lower_pile(8), 4);
+        assert_eq!(layered_surface_lower_pile(5), 2);
+        assert_eq!(layered_surface_lower_pile(3), 1);
+        assert_eq!(layered_surface_lower_pile(1), 1);
+        assert!(layered_surface_rare_eligible(1, 1, 8));
+        assert!(!layered_surface_rare_eligible(1, 1, 7));
+        assert!(layered_surface_rare_eligible(1, 3, 8));
+        assert!(layered_surface_rare_eligible(2, 3, 5));
+        assert!(layered_surface_rare_eligible(3, 3, 8));
+        assert!(!layered_surface_rare_eligible(3, 3, 7));
+        assert_eq!(
+            LAYERED_SURFACE_FUZZ_DIRECTIONS,
+            [[0, -2], [2, 0], [0, 2], [-2, 0]]
+        );
+        let pollinated: &[&str] = &[
+            "the_bumblezone:pollinated_pillar",
+            "the_bumblezone:pollinated_fields",
+        ];
+        assert_eq!(
+            biome_tag_members("the_bumblezone:pollinated"),
+            Some(pollinated)
+        );
+        assert_eq!(
+            biome_tag_members("#the_bumblezone:pollinated"),
+            biome_tag_members("the_bumblezone:pollinated")
+        );
+        assert_eq!(biome_tag_members("the_bumblezone:no_such_tag"), None);
+    }
+
     /// Every type the port claims to place must be a type the jar's biomes
     /// actually reference; a carried entry with no reference would be a claim
     /// the contract cannot back.
@@ -3626,9 +3746,10 @@ mod tests {
                 "the_bumblezone:beehive_beeswax_boundaries",
                 "the_bumblezone:carvable_wax_roads",
                 "the_bumblezone:glistering_honey_crystal_ceiling_bands",
-                "the_bumblezone:wax_and_stone_surface_bands"
+                "the_bumblezone:wax_and_stone_surface_bands",
+                "the_bumblezone:layered_block_surface"
             ],
-            "the four feature types this port installs"
+            "the five feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(

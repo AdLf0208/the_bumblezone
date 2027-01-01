@@ -441,6 +441,201 @@ impl mod_api::FeatureType for BzWaxAndStoneSurfaceBands {
     }
 }
 
+/// The jar's `layered_block_surface` feature type: in the configured biome
+/// (`the_bumblezone:pollinated_fields` for `pollinated_surface_thin` and
+/// `the_bumblezone:pollinated_pillar` for `pollinated_surface_thick`) it walks
+/// the chunk's 16x16 columns at the level's top y, reads the chunk section's
+/// stored noise biome there (skipping the tag it must not fuzz into and
+/// halving a neighbouring pile when a target biome sits two blocks away in a
+/// horizontal direction), scans down to the sea level for a sturdy surface
+/// with an air block above, and writes `pile_of_pollen[layers=...]` (or the
+/// rare `pile_of_pollen_suspicious[dusted=0]`) upward for `height` blocks with
+/// `setBlock(..., false)`. The layer height and the rare-state eligibility are
+/// pure logic in [`runtime`]; this struct is the typed glue.
+struct BzLayeredBlockSurface {
+    pile: BlockKey,
+    suspicious: BlockKey,
+    air: BlockKey,
+}
+
+impl mod_api::FeatureType for BzLayeredBlockSurface {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let biome = match context.config().get("biome") {
+            Some(mod_api::DatapackValue::Text(biome)) => biome.clone(),
+            _ => return Ok(false),
+        };
+        let tag = match context.config().get("biome_tag_to_not_fuzz_into") {
+            Some(mod_api::DatapackValue::Text(tag)) => tag.clone(),
+            _ => return Ok(false),
+        };
+        let config_height = match context.config().get("height") {
+            Some(mod_api::DatapackValue::Int(height)) => *height as i32,
+            _ => return Ok(false),
+        };
+        let rare_chance = match context.config().get("rare_state_chance") {
+            Some(mod_api::DatapackValue::Float(chance)) => *chance as f32,
+            _ => return Ok(false),
+        };
+        let Some(seed) = context.seed() else {
+            return Ok(false);
+        };
+        let Some(max_y) = context.max_y() else {
+            return Ok(false);
+        };
+        let Some(sea_level) = context.sea_level() else {
+            return Ok(false);
+        };
+        let noise = runtime::OpenSimplex2f::new(seed);
+        let mut pile_states: Vec<mod_api::BlockState> = Vec::with_capacity(8);
+        for layer in 1..=8_i32 {
+            let value = layer.to_string();
+            let state = context.state_with(self.pile, &[("layers", value.as_str())]);
+            pile_states.push(state);
+        }
+        let rare_state = context.state_with(self.suspicious, &[("dusted", "0")]);
+        let tag_members: &[&str] = match runtime::biome_tag_members(&tag) {
+            Some(members) => members,
+            None => &[],
+        };
+        let (ox, oz) = (origin[0], origin[2]);
+        for x_offset in 0..16_i32 {
+            for z_offset in 0..16_i32 {
+                let bx = ox + x_offset;
+                let bz = oz + z_offset;
+                let mut lower_pile = false;
+                let quart = [bx >> 2, max_y >> 2, bz >> 2];
+                if context.noise_biome_is(quart, &biome) != Some(true) {
+                    let mut in_tag = false;
+                    for member in tag_members {
+                        if context.noise_biome_is(quart, member) == Some(true) {
+                            in_tag = true;
+                            break;
+                        }
+                    }
+                    if in_tag {
+                        continue;
+                    }
+                    let mut skip_spot = true;
+                    for [dx, dz] in runtime::LAYERED_SURFACE_FUZZ_DIRECTIONS {
+                        let nearby = [(bx + dx) >> 2, max_y >> 2, (bz + dz) >> 2];
+                        if context.noise_biome_is(nearby, &biome) == Some(true)
+                            && context.random().next_boolean()
+                        {
+                            skip_spot = false;
+                            lower_pile = true;
+                            break;
+                        }
+                    }
+                    if skip_spot {
+                        continue;
+                    }
+                }
+                let mut previous: Option<mod_api::BlockState> = None;
+                let mut y = max_y;
+                while y >= sea_level - 1 {
+                    let Some(current) = context.block([bx, y, bz]) else {
+                        break;
+                    };
+                    let previous_is_air = previous.is_some_and(|state| state.block() == self.air);
+                    let is_pile =
+                        current.block() == self.pile || current.block() == self.suspicious;
+                    if !context.is_air(current) && previous_is_air && !is_pile {
+                        let sturdy = context
+                            .is_face_sturdy(
+                                [bx, y, bz],
+                                mod_api::BlockFace::Up,
+                                mod_api::SupportType::Full,
+                            )
+                            .unwrap_or(false);
+                        if !sturdy {
+                            previous = Some(current);
+                            y -= 1;
+                            continue;
+                        }
+                        for height in 1..=config_height {
+                            if y + height >= max_y {
+                                break;
+                            }
+                            let final_pos = [bx, y + height, bz];
+                            if height > 1 {
+                                let Some(final_state) = context.block(final_pos) else {
+                                    break;
+                                };
+                                if !context.is_air(final_state) {
+                                    break;
+                                }
+                            }
+                            let mut layer_height = 8;
+                            if height == config_height {
+                                let value =
+                                    runtime::layered_surface_noise(&noise, bx, y, bz, height);
+                                layer_height = runtime::layered_surface_layer_height(value);
+                            }
+                            if lower_pile {
+                                layer_height = runtime::layered_surface_lower_pile(layer_height);
+                            }
+                            let rare = runtime::layered_surface_rare_eligible(
+                                height,
+                                config_height,
+                                layer_height,
+                            ) && context.random().next_float() < rare_chance;
+                            let state = if rare {
+                                rare_state
+                            } else {
+                                pile_states[(layer_height - 1) as usize]
+                            };
+                            context.set_block(final_pos, state, mod_api::BlockUpdateFlags::NONE);
+                        }
+                    }
+                    previous = Some(current);
+                    y -= 1;
+                }
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// The config schema of the jar's `layered_block_surface` feature type: the
+/// carried configured features' fields (the jar's `BiomeBasedLayerConfig`
+/// codec: height, state, rare_state, rare_state_chance,
+/// suspicious_block_loot, biome and biome_tag_to_not_fuzz_into).
+fn layered_surface_schema() -> Vec<mod_api::DatapackField> {
+    use mod_api::{DatapackField, DatapackFieldKind};
+    let state_block = |property: &str| DatapackFieldKind::Object {
+        fields: vec![
+            DatapackField::required("Name", DatapackFieldKind::Identifier),
+            DatapackField::required(
+                "Properties",
+                DatapackFieldKind::Object {
+                    fields: vec![DatapackField::required(
+                        property,
+                        DatapackFieldKind::Text { max_len: 16 },
+                    )],
+                    max_len: 64,
+                },
+            ),
+        ],
+        max_len: 256,
+    };
+    vec![
+        DatapackField::required("biome", DatapackFieldKind::Identifier),
+        DatapackField::required("biome_tag_to_not_fuzz_into", DatapackFieldKind::Identifier),
+        DatapackField::required("height", DatapackFieldKind::Int { min: 0, max: 4064 }),
+        DatapackField::required("state", state_block("layers")),
+        DatapackField::required("rare_state", state_block("dusted")),
+        DatapackField::required(
+            "rare_state_chance",
+            DatapackFieldKind::Float { min: 0.0, max: 1.0 },
+        ),
+        DatapackField::required("suspicious_block_loot", DatapackFieldKind::Identifier),
+    ]
+}
+
 /// The temple's materials as the host registry resolves them once at startup.
 #[derive(Clone, Copy, Debug)]
 struct TempleMaterials {
@@ -793,7 +988,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The four feature types this port implements; their configured features
+    // The five feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -841,6 +1036,18 @@ pub fn register(r: &mut dyn Registrar) {
             carvable_wax,
             sugar_infused_stone,
             sugar_infused_cobblestone,
+        },
+    );
+    let pile_of_pollen = r.block_key("the_bumblezone:pile_of_pollen");
+    let pile_of_pollen_suspicious = r.block_key("the_bumblezone:pile_of_pollen_suspicious");
+    let air = r.block_key("minecraft:air");
+    r.register_feature_type(
+        "layered_block_surface",
+        layered_surface_schema(),
+        BzLayeredBlockSurface {
+            pile: pile_of_pollen,
+            suspicious: pile_of_pollen_suspicious,
+            air,
         },
     );
 }

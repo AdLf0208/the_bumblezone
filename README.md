@@ -10,6 +10,29 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.23)
+
+Carries the jar's fifth custom feature type,
+`the_bumblezone:layered_block_surface`, with its two configured features
+(`pollinated_surface_thin` in `pollinated_fields` step 4, height 1, and
+`pollinated_surface_thick` in `pollinated_pillar` step 4, height 3; both
+placed features have the jar's empty placement list) and registers the two
+data-only blocks `the_bumblezone:pile_of_pollen` (`layers` 1..8, layered
+shapes, no collision) and `the_bumblezone:pile_of_pollen_suspicious` (`dusted`
+0..3). Its placer reads each column's stored noise biome at the level top
+(quart `[x >> 2, 63, z >> 2]`), skips the `the_bumblezone:pollinated` tag and
+halves a pile that fuzzes into a neighbouring target biome, scans down to sea
+level (y 39) for a sturdy floor top, writes `pile_of_pollen[layers=3..8]`
+upward with K.jpg's `OpenSimplex2F(seed).noise3_Classic(x * 0.035, y * 0.015
++ height, z * 0.035)` layer height, and draws
+`pile_of_pollen_suspicious[dusted=0]` with the jar's rare-state chance. In a
+force-loaded `pollinated_fields` chunk at seed 20261105 the layer-8/7/5/3 and
+rare suspicious cells read back before any `/place feature`, a
+non-pollinated column stays air, the `/the_bumblezone features` readouts name
+the carried placed ids in step 4, the unmodded control refuses the block, and
+an inverted `SELFTEST=1` leg exits one. `tools/layered_surface_oracle.py`
+re-derives the placements independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.22)
 
 Carries the jar's fourth custom feature type,
