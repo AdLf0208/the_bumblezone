@@ -58,9 +58,10 @@ FILL_THRESHOLD = float(wro._f32(0.0175))  # Java `double threshold = 0.0175f;`
 SKIP_BASE = float(wro._f32(0.21))  # Java `noise1 - 0.21f`
 BUMBLING_READOUT = (
     "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; "
-    "carvers 0; 12 placed ids -> 10 types (2 carried); "
+    "carvers 0; 12 placed ids -> 10 types (3 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
-    "carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
+    "carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 
 _CONTRACT = json.loads((ROOT / "tools/terrain_contract.json").read_text())

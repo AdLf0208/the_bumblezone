@@ -869,6 +869,246 @@ impl mod_api::FeatureType for BzPollinatedCaves {
     }
 }
 
+/// The jar's `web_wall` feature type: at the chunk middle block of one of the
+/// placed feature's height-range origins, when that block is
+/// `minecraft:cave_air` it grows the connected air space in the X, Y then Z
+/// axis plane through air, `pile_of_pollen` and `honey_web` up to 14 blocks
+/// from the middle (`setIfValidSpace`); the first plane that stays inside that
+/// bound places 12 `sticky_honey_residue_feature` attempts per cell
+/// (`nextInt(9) - 4` offsets) and writes `honey_web` on every cell with the
+/// axis property set (`X` northsouth, `Y` updown, `Z` eastwest), all with no
+/// block updates. The cells are visited in the jar's Java `HashSet<BlockPos>`
+/// iteration order, so the random draws follow it; the pure rules are in
+/// [`runtime`]. The jar's `StickyHoneyResidueFeature` writes
+/// `sticky_honey_residue` on air with all six faces set, keeps only faces
+/// whose neighbour has a full face (the full sturdy face here) and clears
+/// horizontal faces that point out of the sticky block's chunk, and schedules
+/// a block tick (not exposed by `FeatureContext`; the data-only block has no
+/// tick behaviour).
+struct BzWebWall {
+    cave_air: BlockKey,
+    pile: BlockKey,
+    honey_web: BlockKey,
+    sticky: BlockKey,
+}
+
+fn web_wall_block_face(face: runtime::WebWallFace) -> mod_api::BlockFace {
+    match face {
+        runtime::WebWallFace::Down => mod_api::BlockFace::Down,
+        runtime::WebWallFace::Up => mod_api::BlockFace::Up,
+        runtime::WebWallFace::North => mod_api::BlockFace::North,
+        runtime::WebWallFace::South => mod_api::BlockFace::South,
+        runtime::WebWallFace::West => mod_api::BlockFace::West,
+        runtime::WebWallFace::East => mod_api::BlockFace::East,
+    }
+}
+
+impl BzWebWall {
+    /// `BlockState.isFaceFull`: the block at `pos` offers a full face toward
+    /// `face` (`is_face_sturdy` with the full support; the carried terrain
+    /// blocks are full cubes and the piles have no collision).
+    fn face_full(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+        face: runtime::WebWallFace,
+    ) -> bool {
+        context
+            .is_face_sturdy(pos, web_wall_block_face(face), mod_api::SupportType::Full)
+            .unwrap_or(false)
+    }
+
+    /// The jar's `setIfValidSpace`: walks the plane of `axis` from `current`
+    /// through air, `pile_of_pollen` and `honey_web`, adding each new cell to
+    /// `spaces` in the jar's facing order; `None` on a failed world read.
+    fn set_if_valid_space(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        axis: runtime::WebWallAxis,
+        center: [i32; 3],
+        current: [i32; 3],
+        spaces: &mut Vec<[i32; 3]>,
+        seen: &mut std::collections::HashSet<[i32; 3]>,
+    ) -> Option<bool> {
+        for offset in runtime::web_wall_facings(axis) {
+            let [dx, dy, dz] = offset;
+            let next = [current[0] + dx, current[1] + dy, current[2] + dz];
+            if (next[0] - center[0]).abs() > runtime::WEB_WALL_MAX_DISTANCE
+                || (next[1] - center[1]).abs() > runtime::WEB_WALL_MAX_DISTANCE
+                || (next[2] - center[2]).abs() > runtime::WEB_WALL_MAX_DISTANCE
+            {
+                return Some(false);
+            }
+            if seen.contains(&next) {
+                continue;
+            }
+            let state = context.block(next)?;
+            let traversable = context.is_air(state)
+                || state.block() == self.pile
+                || state.block() == self.honey_web;
+            if traversable {
+                spaces.push(next);
+                seen.insert(next);
+                if !self.set_if_valid_space(context, axis, center, next, spaces, seen)? {
+                    return Some(false);
+                }
+            }
+        }
+        Some(true)
+    }
+
+    /// The jar's `StickyHoneyResidueFeature.place` at `pos`.
+    fn place_sticky_honey_residue(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+    ) -> Option<bool> {
+        let state = context.block(pos)?;
+        // The jar refuses `BzTags.AIR_LIKE` (windy_air, heavy_air); neither
+        // block is carried, so `is_air` alone is the carried world's check.
+        if !context.is_air(state) {
+            return Some(false);
+        }
+        let mut survives = false;
+        for face in runtime::WebWallFace::ALL {
+            let [dx, dy, dz] = face.offset();
+            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+            if self.face_full(context, neighbor, face.opposite()) {
+                survives = true;
+                break;
+            }
+        }
+        if !survives {
+            return Some(false);
+        }
+        let mut attached = [false; 6];
+        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+            let [dx, dy, dz] = face.offset();
+            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+            attached[index] = self.face_full(context, neighbor, face.opposite());
+        }
+        let chunk_x = pos[0] >> 4;
+        let chunk_z = pos[2] >> 4;
+        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+            if !runtime::WebWallFace::HORIZONTAL.contains(&face) {
+                continue;
+            }
+            let [dx, dy, dz] = face.offset();
+            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+            if (neighbor[0] >> 4, neighbor[2] >> 4) != (chunk_x, chunk_z) {
+                attached[index] = false;
+            }
+        }
+        if !attached.iter().any(|&value| value) {
+            return Some(false);
+        }
+        let mut properties: Vec<(&str, &str)> = Vec::with_capacity(6);
+        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+            properties.push((
+                face.property(),
+                if attached[index] { "true" } else { "false" },
+            ));
+        }
+        let sticky = context.state_with(self.sticky, &properties);
+        context.set_block(
+            pos,
+            sticky,
+            mod_api::BlockUpdateFlags::NEIGHBORS | mod_api::BlockUpdateFlags::CLIENTS,
+        );
+        Some(true)
+    }
+
+    /// The jar's `HoneyWeb` state at `pos` with `axis`'s property set: keeps
+    /// an existing honey web's other properties, else starts from the default.
+    fn honey_web_state(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+        axis: runtime::WebWallAxis,
+    ) -> mod_api::BlockState {
+        let existing = context
+            .block(pos)
+            .filter(|state| state.block() == self.honey_web);
+        let props = if let Some(existing) = existing {
+            let metadata = context.metadata();
+            let mut props = [false; 3];
+            for (index, name) in runtime::WEB_WALL_HONEY_PROPERTIES.iter().enumerate() {
+                props[index] = existing.property(metadata, name).ok().flatten() == Some("true");
+            }
+            let target = match axis {
+                runtime::WebWallAxis::X => 0,
+                runtime::WebWallAxis::Y => 2,
+                runtime::WebWallAxis::Z => 1,
+            };
+            props[target] = true;
+            props
+        } else {
+            runtime::web_wall_honey_props(axis)
+        };
+        let mut properties: Vec<(&str, &str)> = Vec::with_capacity(3);
+        for (index, name) in runtime::WEB_WALL_HONEY_PROPERTIES.iter().enumerate() {
+            properties.push((*name, if props[index] { "true" } else { "false" }));
+        }
+        context.state_with(self.honey_web, &properties)
+    }
+}
+
+impl mod_api::FeatureType for BzWebWall {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let center = [
+            (origin[0] >> 4) * 16 + 8,
+            origin[1],
+            (origin[2] >> 4) * 16 + 8,
+        ];
+        let Some(state) = context.block(center) else {
+            return Ok(false);
+        };
+        if state.block() != self.cave_air {
+            return Ok(false);
+        }
+        for axis in runtime::WebWallAxis::ALL {
+            let mut spaces = vec![center];
+            let mut seen = std::collections::HashSet::from([center]);
+            let result =
+                self.set_if_valid_space(context, axis, center, center, &mut spaces, &mut seen);
+            let Some(valid) = result else {
+                return Ok(false);
+            };
+            if !valid {
+                continue;
+            }
+            for pos in runtime::java_hash_set_order(&spaces) {
+                for _ in 0..runtime::WEB_WALL_STICKY_ATTEMPTS {
+                    let dx = context
+                        .random()
+                        .next_int_bound(runtime::WEB_WALL_STICKY_SPREAD)
+                        - runtime::WEB_WALL_STICKY_OFFSET;
+                    let dy = context
+                        .random()
+                        .next_int_bound(runtime::WEB_WALL_STICKY_SPREAD)
+                        - runtime::WEB_WALL_STICKY_OFFSET;
+                    let dz = context
+                        .random()
+                        .next_int_bound(runtime::WEB_WALL_STICKY_SPREAD)
+                        - runtime::WEB_WALL_STICKY_OFFSET;
+                    let target = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+                    if self.place_sticky_honey_residue(context, target).is_none() {
+                        return Ok(false);
+                    }
+                }
+                let honey = self.honey_web_state(context, pos, axis);
+                context.set_block(pos, honey, mod_api::BlockUpdateFlags::NONE);
+            }
+            return Ok(true);
+        }
+        Ok(false)
+    }
+}
+
 /// The temple's materials as the host registry resolves them once at startup.
 #[derive(Clone, Copy, Debug)]
 struct TempleMaterials {
@@ -1221,7 +1461,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The six feature types this port implements; their configured features
+    // The seven feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -1295,6 +1535,18 @@ pub fn register(r: &mut dyn Registrar) {
             filled_porous,
             cave_air,
             force_cave_tag,
+        },
+    );
+    let honey_web = r.block_key("the_bumblezone:honey_web");
+    let sticky_honey_residue = r.block_key("the_bumblezone:sticky_honey_residue");
+    r.register_feature_type(
+        "web_wall",
+        Vec::new(),
+        BzWebWall {
+            cave_air,
+            pile: pile_of_pollen,
+            honey_web,
+            sticky: sticky_honey_residue,
         },
     );
 }

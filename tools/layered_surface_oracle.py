@@ -92,17 +92,19 @@ MAX_Y = 255
 SEA_LEVEL = 40
 POLLEN_FIELDS_READOUT = (
     "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 19 placed ids -> 13 types (3 carried); "
+    "carvers 0; 19 placed ids -> 13 types (4 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
-    "carried the_bumblezone:pollinated_surface_thin (step 4)"
+    "carried the_bumblezone:pollinated_surface_thin (step 4); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 POLLEN_PILLAR_READOUT = (
     "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; "
-    "carvers 0; 14 placed ids -> 13 types (3 carried); "
+    "carvers 0; 14 placed ids -> 13 types (4 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
-    "carried the_bumblezone:pollinated_surface_thick (step 4)"
+    "carried the_bumblezone:pollinated_surface_thick (step 4); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 
 _NOISE = wso.OpenSimplex2F(SEED)
@@ -156,17 +158,22 @@ def plan(
     height: int = 1,
     rare_chance: float = 0.1,
     target: str = BIOME,
+    state: dict | None = None,
 ) -> list[dict]:
     """Every column the feature writes in chunk (cx, cz), with its cells.
 
     The world state is the chunk's terrain after the step-0 pollinated_caves
-    feature (cave_air, pile_of_pollen[layers=3] and filled_porous shell cells).
+    feature (cave_air, pile_of_pollen[layers=3] and filled_porous shell cells),
+    or `state` when the caller already simulated it (one simulate per chunk).
     """
     index = seed_index(placed, step)
     rng = wo.WorldgenRandom()
     feature_seed = rng.set_decoration_seed(SEED, cx * 16, cz * 16)
     rng.set_feature_seed(feature_seed, index, step)
-    state = dict(pco.simulate(cx, cz)["state"])
+    if state is None:
+        state = dict(pco.simulate(cx, cz)["state"])
+    else:
+        state = dict(state)
     ox, oz = cx * 16, cz * 16
     entries = []
     for x in range(16):

@@ -18,8 +18,9 @@ actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
 `carvable_wax_roads`, `bumbling_beepartments` step 0's
 `glistering_honey_crystal_ceiling_bands`, `howling_constructs` step 0's
 `wax_and_stone_surface_bands`, `pollinated_fields` / `pollinated_pillar` step
-0's `pollinated_caves`, `pollinated_fields` step 4's `pollinated_surface_thin`
-and `pollinated_pillar` step 4's `pollinated_surface_thick`. Both data roots
+0's `pollinated_caves`, `pollinated_fields` step 4's `pollinated_surface_thin`,
+`pollinated_pillar` step 4's `pollinated_surface_thick`, and `web_wall` in
+step 5 of all nine biomes. Both data roots
 the port keeps mirrored (`data/` and the bundled `worldgen_pack`) are written
 and checked.
 
@@ -46,22 +47,35 @@ STEPS = 7  # vanilla biome.features has 7 decoration steps
 # placed features whose configured type the port registers (see
 # tools/gen_feature_data.py CARRIED). Every other step entry stays out.
 CARRIED_BIOME_PLACED = {
-    "hive_pillar": ("the_bumblezone:beehive_beeswax_boundaries",),
-    "floral_meadow": ("the_bumblezone:carvable_wax_roads",),
+    "hive_pillar": (
+        "the_bumblezone:beehive_beeswax_boundaries",
+        "the_bumblezone:web_wall",
+    ),
+    "hive_wall": ("the_bumblezone:web_wall",),
+    "floral_meadow": (
+        "the_bumblezone:carvable_wax_roads",
+        "the_bumblezone:web_wall",
+    ),
     "bumbling_beepartments": (
         "the_bumblezone:glistering_honey_crystal_ceiling_bands",
+        "the_bumblezone:web_wall",
     ),
     "howling_constructs": (
         "the_bumblezone:wax_and_stone_surface_bands",
+        "the_bumblezone:web_wall",
     ),
     "pollinated_fields": (
         "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thin",
+        "the_bumblezone:web_wall",
     ),
     "pollinated_pillar": (
         "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thick",
+        "the_bumblezone:web_wall",
     ),
+    "sugar_water_floor": ("the_bumblezone:web_wall",),
+    "crystal_canyon": ("the_bumblezone:web_wall",),
 }
 
 

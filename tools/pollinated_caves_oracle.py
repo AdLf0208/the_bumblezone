@@ -77,17 +77,19 @@ CAVE_DIFF_CELL = (-288, 36, -240)
 CAVE_BIOME = "| biome the_bumblezone:pollinated_fields (2)"
 POLLEN_FIELDS_READOUT = (
     "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 19 placed ids -> 13 types (3 carried); "
+    "carvers 0; 19 placed ids -> 13 types (4 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
-    "carried the_bumblezone:pollinated_surface_thin (step 4)"
+    "carried the_bumblezone:pollinated_surface_thin (step 4); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 POLLEN_PILLAR_READOUT = (
     "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; "
-    "carvers 0; 14 placed ids -> 13 types (3 carried); "
+    "carvers 0; 14 placed ids -> 13 types (4 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
-    "carried the_bumblezone:pollinated_surface_thick (step 4)"
+    "carried the_bumblezone:pollinated_surface_thick (step 4); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 
 

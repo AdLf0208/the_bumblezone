@@ -132,7 +132,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "the_bumblezone:web_wall"
+    ],
     []
   ],
   "has_precipitation": false,

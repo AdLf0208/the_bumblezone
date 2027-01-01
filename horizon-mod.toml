@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.24"
+version = "0.1.25"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -139,6 +139,21 @@ band when (noise1 * 3) % 2 < 0.35; proved in game in a force-loaded
 pollinated_fields chunk before any /place, with a carved cave_air cell, a pile
 cell, a shell cell, an untouched filled_porous_honeycomb_block differential
 cell and the inverted SELFTEST ending EXIT:1.
+0.1.25 carries the jar's web_wall feature type (the seventh custom feature
+type): its configured feature {} and placed feature (the jar's vanilla count 5
+/ height_range above_bottom 48 .. below_top 16 / biome placement chain) are our
+own 26.3 data, installed in step 5 of all nine biomes from the jar's contract,
+and it registers the two data-only blocks the_bumblezone:honey_web
+(northsouth/eastwest/updown) and the_bumblezone:sticky_honey_residue
+(up/down/north/south/west/east). Its placer reads the chunk middle block at
+each drawn y (48..239), grows the connected air space in the X, Y then Z axis
+plane through air, pile_of_pollen and honey_web up to 14 blocks, visits the
+plane cells in Java HashSet order, places 12 sticky_honey_residue attempts per
+cell with nextInt(9) - 4 offsets and writes honey_web with the axis property
+set; proved in game in a force-loaded pollinated_fields chunk before any
+/place, with a northsouth honey_web plane, sticky honey residue cells, an
+untouched solid differential cell, the readouts naming web_wall in step 5 and
+the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

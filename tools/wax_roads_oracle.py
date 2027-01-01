@@ -54,9 +54,10 @@ DIFF_BIOME_AT_Y70 = "the_bumblezone:bumbling_beepartments"
 DIFF_BIOME_INDEX_AT_Y70 = 8
 FLORAL_READOUT = (
     "the_bumblezone:floral_meadow features: 22 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 22 placed ids -> 13 types (2 carried); "
+    "carvers 0; 22 placed ids -> 13 types (3 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
-    "carried the_bumblezone:carvable_wax_roads (step 0)"
+    "carried the_bumblezone:carvable_wax_roads (step 0); "
+    "carried the_bumblezone:web_wall (step 5)"
 )
 # The 26.4.1 tag that merges the split 1.21.1 `#minecraft:dirt` family.
 DIRT_FAMILY = {

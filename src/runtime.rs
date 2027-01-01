@@ -950,22 +950,24 @@ pub fn spawners_line(biome: &str) -> String {
 /// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
 /// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
-/// (0.1.23) and `pollinated_caves` (0.1.24), whose Java bodies write only
-/// blocks the port carries (the boundary wax; the carving wax and the vanilla
-/// dirt family; the glistering honey crystal and the surface's filled porous
-/// honeycomb; the carving wax and the sugar-infused stone/cobblestone; the
-/// layered pile of pollen and its suspicious variant; the carved cave air, the
-/// pile of pollen and the filled porous shell). Every other configured feature
-/// the jar's biomes reference needs a custom `FeatureType` whose Java body
-/// places blocks, fluids, entities or NBT templates the port does not carry.
-/// The readout prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 6] = [
+/// (0.1.23), `pollinated_caves` (0.1.24) and `web_wall` (0.1.25), whose Java
+/// bodies write only blocks the port carries (the boundary wax; the carving
+/// wax and the vanilla dirt family; the glistering honey crystal and the
+/// surface's filled porous honeycomb; the carving wax and the sugar-infused
+/// stone/cobblestone; the layered pile of pollen and its suspicious variant;
+/// the carved cave air, the pile of pollen and the filled porous shell; the
+/// honey web and sticky honey residue). Every other configured feature the
+/// jar's biomes reference needs a custom `FeatureType` whose Java body places
+/// blocks, fluids, entities or NBT templates the port does not carry. The
+/// readout prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 7] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
     "the_bumblezone:wax_and_stone_surface_bands",
     "the_bumblezone:layered_block_surface",
     "the_bumblezone:pollinated_caves",
+    "the_bumblezone:web_wall",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1314,6 +1316,195 @@ pub fn pollinated_caves_noise(noise: &OpenSimplex2f, x: i32, y: i32, z: i32) -> 
         f64::from(z) * POLLINATED_CAVES_XZ_SCALE,
         f64::from(y) * POLLINATED_CAVES_Y_SCALE,
     )
+}
+
+// ----- the jar's web_wall feature rules -----
+
+/// The jar's `web_wall` scan radius (`maxDistance = 14`): one axis plane's
+/// connected air space must stay within this Chebyshev distance of the chunk's
+/// middle block.
+pub const WEB_WALL_MAX_DISTANCE: i32 = 14;
+
+/// The jar's sticky honey residue attempts per plane cell (`attempt < 12`) and
+/// the offset spread (`nextInt(9) - 4` on each axis).
+pub const WEB_WALL_STICKY_ATTEMPTS: i32 = 12;
+pub const WEB_WALL_STICKY_SPREAD: i32 = 9;
+pub const WEB_WALL_STICKY_OFFSET: i32 = 4;
+
+/// `Direction.Axis` in the jar's `values()` order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebWallAxis {
+    X,
+    Y,
+    Z,
+}
+
+impl WebWallAxis {
+    /// `Direction.Axis.values()`: X, Y, Z.
+    pub const ALL: [Self; 3] = [Self::X, Self::Y, Self::Z];
+
+    /// The `HoneyWeb` boolean property the jar sets for this axis.
+    #[must_use]
+    pub const fn property(self) -> &'static str {
+        match self {
+            Self::X => "northsouth",
+            Self::Y => "updown",
+            Self::Z => "eastwest",
+        }
+    }
+}
+
+/// The `HoneyWeb` property names in the order of [`web_wall_honey_props`]:
+/// X's northsouth, Z's eastwest, Y's updown.
+pub const WEB_WALL_HONEY_PROPERTIES: [&str; 3] = [
+    WebWallAxis::X.property(),
+    WebWallAxis::Z.property(),
+    WebWallAxis::Y.property(),
+];
+
+/// The jar's `AXIS_TO_FACINGS` offsets, in the `ImmutableSet.of(...)` order.
+#[must_use]
+pub fn web_wall_facings(axis: WebWallAxis) -> [[i32; 3]; 4] {
+    match axis {
+        WebWallAxis::X => [[0, 0, -1], [0, 0, 1], [0, 1, 0], [0, -1, 0]],
+        WebWallAxis::Z => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]],
+        WebWallAxis::Y => [[1, 0, 0], [-1, 0, 0], [0, 0, -1], [0, 0, 1]],
+    }
+}
+
+/// The jar's `HoneyWeb` default state with one axis property set:
+/// `(northsouth, eastwest, updown)`.
+#[must_use]
+pub fn web_wall_honey_props(axis: WebWallAxis) -> [bool; 3] {
+    match axis {
+        WebWallAxis::X => [true, false, false],
+        WebWallAxis::Y => [false, false, true],
+        WebWallAxis::Z => [false, true, false],
+    }
+}
+
+/// One of the six `Direction` values in `Direction.values()` order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebWallFace {
+    Down,
+    Up,
+    North,
+    South,
+    West,
+    East,
+}
+
+impl WebWallFace {
+    /// `Direction.values()`: DOWN, UP, NORTH, SOUTH, WEST, EAST.
+    pub const ALL: [Self; 6] = [
+        Self::Down,
+        Self::Up,
+        Self::North,
+        Self::South,
+        Self::West,
+        Self::East,
+    ];
+
+    /// `Direction.Plane.HORIZONTAL`: NORTH, EAST, SOUTH, WEST.
+    pub const HORIZONTAL: [Self; 4] = [Self::North, Self::East, Self::South, Self::West];
+
+    /// The face's unit offset.
+    #[must_use]
+    pub fn offset(self) -> [i32; 3] {
+        match self {
+            Self::Down => [0, -1, 0],
+            Self::Up => [0, 1, 0],
+            Self::North => [0, 0, -1],
+            Self::South => [0, 0, 1],
+            Self::West => [-1, 0, 0],
+            Self::East => [1, 0, 0],
+        }
+    }
+
+    /// The opposite face.
+    #[must_use]
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Down => Self::Up,
+            Self::Up => Self::Down,
+            Self::North => Self::South,
+            Self::South => Self::North,
+            Self::West => Self::East,
+            Self::East => Self::West,
+        }
+    }
+
+    /// The `StickyHoneyResidue` boolean property for this face.
+    #[must_use]
+    pub fn property(self) -> &'static str {
+        match self {
+            Self::Down => "down",
+            Self::Up => "up",
+            Self::North => "north",
+            Self::South => "south",
+            Self::West => "west",
+            Self::East => "east",
+        }
+    }
+}
+
+/// Java `Vec3i.hashCode()` for a block position: `(y + z * 31) * 31 + x`,
+/// wrapping as Java's 32-bit int arithmetic does.
+#[must_use]
+pub fn java_block_pos_hash(pos: [i32; 3]) -> i32 {
+    pos[1]
+        .wrapping_add(pos[2].wrapping_mul(31))
+        .wrapping_mul(31)
+        .wrapping_add(pos[0])
+}
+
+/// Java `HashMap.hash`: `h ^ (h >>> 16)` over the 32 bits.
+fn java_hash_spread(hash: i32) -> u32 {
+    let bits = hash as u32;
+    bits ^ (bits >> 16)
+}
+
+/// The iteration order of a Java `HashSet<BlockPos>` holding `insertion` in
+/// this insertion order: a `HashMap` with initial capacity 16 and load factor
+/// 0.75, bucket order by the spread hash, insertion order within a bucket.
+#[must_use]
+pub fn java_hash_set_order(insertion: &[[i32; 3]]) -> Vec<[i32; 3]> {
+    let mut buckets: Vec<Vec<[i32; 3]>> = Vec::new();
+    let mut capacity = 0_usize;
+    let mut threshold = 0_usize;
+    let mut size = 0_usize;
+    for &pos in insertion {
+        if buckets.iter().any(|bucket| bucket.contains(&pos)) {
+            continue;
+        }
+        if capacity == 0 {
+            capacity = 16;
+            threshold = 12;
+            buckets = vec![Vec::new(); capacity];
+        }
+        let hash = java_hash_spread(java_block_pos_hash(pos));
+        buckets[(hash as usize) & (capacity - 1)].push(pos);
+        size += 1;
+        if size > threshold {
+            let old_capacity = capacity;
+            let old = std::mem::take(&mut buckets);
+            capacity = old_capacity * 2;
+            threshold = capacity / 4 * 3;
+            buckets = vec![Vec::new(); capacity];
+            for (index, bucket) in old.into_iter().enumerate() {
+                for key in bucket {
+                    let hash = java_hash_spread(java_block_pos_hash(key));
+                    let target = if (hash as usize & old_capacity) == 0 {
+                        index
+                    } else {
+                        index + old_capacity
+                    };
+                    buckets[target].push(key);
+                }
+            }
+        }
+    }
+    buckets.into_iter().flatten().collect()
 }
 
 // ----- OpenSimplex2F noise3_Classic (the jar's wax_and_stone noise) -----
@@ -3474,45 +3665,51 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:hive_pillar"),
             "the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 17 placed ids -> 14 types (1 carried); \
-             carried the_bumblezone:beehive_beeswax_boundaries (step 0)"
+             carvers 0; 17 placed ids -> 14 types (2 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:floral_meadow"),
             "the_bumblezone:floral_meadow features: 22 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 22 placed ids -> 13 types (2 carried); \
+             carvers 0; 22 placed ids -> 13 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
-             carried the_bumblezone:carvable_wax_roads (step 0)"
+             carried the_bumblezone:carvable_wax_roads (step 0); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:bumbling_beepartments"),
             "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 12 placed ids -> 10 types (2 carried); \
+             carvers 0; 12 placed ids -> 10 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
-             carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)"
+             carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:howling_constructs"),
             "the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 27 placed ids -> 14 types (2 carried); \
+             carvers 0; 27 placed ids -> 14 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
-             carried the_bumblezone:wax_and_stone_surface_bands (step 0)"
+             carried the_bumblezone:wax_and_stone_surface_bands (step 0); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_fields"),
             "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 19 placed ids -> 13 types (3 carried); \
+             carvers 0; 19 placed ids -> 13 types (4 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
-             carried the_bumblezone:pollinated_surface_thin (step 4)"
+             carried the_bumblezone:pollinated_surface_thin (step 4); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_pillar"),
             "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 14 placed ids -> 13 types (3 carried); \
+             carvers 0; 14 placed ids -> 13 types (4 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
-             carried the_bumblezone:pollinated_surface_thick (step 4)"
+             carried the_bumblezone:pollinated_surface_thick (step 4); \
+             carried the_bumblezone:web_wall (step 5)"
         );
         assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
@@ -3951,9 +4148,10 @@ mod tests {
                 "the_bumblezone:glistering_honey_crystal_ceiling_bands",
                 "the_bumblezone:wax_and_stone_surface_bands",
                 "the_bumblezone:layered_block_surface",
-                "the_bumblezone:pollinated_caves"
+                "the_bumblezone:pollinated_caves",
+                "the_bumblezone:web_wall"
             ],
-            "the six feature types this port installs"
+            "the seven feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -3978,6 +4176,20 @@ mod tests {
                         && entry.kind == "the_bumblezone:pollinated_caves"
                 }),
                 "{biome} does not reference pollinated_caves in step 0"
+            );
+        }
+        for biome in BIOMES {
+            let row = feature_data::BIOME_FEATURES
+                .iter()
+                .find(|row| row.biome == biome)
+                .expect("carried biome");
+            assert!(
+                row.entries.iter().any(|entry| {
+                    entry.step == 5
+                        && entry.id == "the_bumblezone:web_wall"
+                        && entry.kind == "the_bumblezone:web_wall"
+                }),
+                "{biome} does not reference web_wall in step 5"
             );
         }
     }
@@ -5187,6 +5399,113 @@ mod tests {
             surface_material(surface_data::ROOT, &ceiling),
             Some(FILLED),
             "the ceiling block above y 100 in bumbling_beepartments"
+        );
+    }
+
+    /// RED FIRST (slice 0.1.25): the jar's `web_wall` feature scans the chunk
+    /// middle at one of three axes with the jar's facing order, a 14-block
+    /// bound, a Java `HashSet<BlockPos>` iteration order (the random draws
+    /// follow it), 12 sticky residue attempts per cell with `nextInt(9) - 4`
+    /// offsets, and writes `honey_web` with the axis property set. The two
+    /// `java_hash_set_order` vectors are OpenJDK's `HashSet` iteration order
+    /// over `Vec3i.hashCode` for the same insertion sequences.
+    #[test]
+    #[rustfmt::skip]
+    fn the_web_wall_rule_follows_the_jars_rule() {
+        assert_eq!(WEB_WALL_MAX_DISTANCE, 14);
+        assert_eq!(WEB_WALL_STICKY_ATTEMPTS, 12);
+        assert_eq!(WEB_WALL_STICKY_SPREAD, 9);
+        assert_eq!(WEB_WALL_STICKY_OFFSET, 4);
+        assert_eq!(
+            WebWallAxis::ALL.map(WebWallAxis::property),
+            ["northsouth", "updown", "eastwest"]
+        );
+        assert_eq!(
+            WEB_WALL_HONEY_PROPERTIES,
+            ["northsouth", "eastwest", "updown"]
+        );
+        assert_eq!(web_wall_honey_props(WebWallAxis::X), [true, false, false]);
+        assert_eq!(web_wall_honey_props(WebWallAxis::Y), [false, false, true]);
+        assert_eq!(web_wall_honey_props(WebWallAxis::Z), [false, true, false]);
+        assert_eq!(
+            web_wall_facings(WebWallAxis::X),
+            [[0, 0, -1], [0, 0, 1], [0, 1, 0], [0, -1, 0]]
+        );
+        assert_eq!(
+            web_wall_facings(WebWallAxis::Z),
+            [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]
+        );
+        assert_eq!(
+            web_wall_facings(WebWallAxis::Y),
+            [[1, 0, 0], [-1, 0, 0], [0, 0, -1], [0, 0, 1]]
+        );
+        assert_eq!(
+            WebWallFace::ALL.map(WebWallFace::property),
+            ["down", "up", "north", "south", "west", "east"]
+        );
+        assert_eq!(
+            WebWallFace::ALL.map(WebWallFace::offset),
+            [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]]
+        );
+        assert_eq!(
+            WebWallFace::ALL.map(WebWallFace::opposite),
+            [
+                WebWallFace::Up,
+                WebWallFace::Down,
+                WebWallFace::South,
+                WebWallFace::North,
+                WebWallFace::East,
+                WebWallFace::West
+            ]
+        );
+        assert_eq!(
+            WebWallFace::HORIZONTAL.map(WebWallFace::property),
+            ["north", "east", "south", "west"]
+        );
+        for (pos, want) in [
+            ([8, 100, 8], 10_796),
+            ([-300, 48, -240], -229_452),
+            ([2_000_000_000, 1_000_000, 1_000_000], -1_302_967_296),
+        ] {
+            assert_eq!(java_block_pos_hash(pos), want, "hash of {pos:?}");
+        }
+        let seq1 = [
+            [8, 100, 8], [8, 100, 7], [8, 100, 6], [8, 100, 5], [8, 100, 4], [8, 100, 3],
+            [8, 100, 2], [8, 100, 1], [8, 101, 1], [8, 102, 1], [8, 103, 1], [8, 104, 1],
+            [8, 104, 2], [8, 104, 3], [8, 104, 4], [8, 104, 5], [8, 104, 6], [8, 104, 7],
+            [8, 104, 8], [8, 104, 9], [8, 103, 9], [8, 102, 9], [8, 101, 9], [8, 100, 9],
+            [8, 99, 9], [8, 98, 9], [8, 97, 9], [8, 96, 9], [8, 95, 9], [8, 94, 9], [8, 93, 9],
+        ];
+        assert_eq!(
+            java_hash_set_order(&seq1),
+            vec![
+                [8, 103, 1], [8, 101, 1], [8, 103, 9], [8, 101, 9], [8, 99, 9],
+                [8, 97, 9], [8, 95, 9], [8, 93, 9], [8, 104, 1], [8, 104, 2],
+                [8, 102, 1], [8, 104, 3], [8, 104, 4], [8, 100, 1], [8, 104, 5],
+                [8, 100, 2], [8, 104, 6], [8, 100, 3], [8, 104, 7], [8, 100, 4],
+                [8, 104, 8], [8, 100, 5], [8, 104, 9], [8, 100, 6], [8, 100, 7],
+                [8, 102, 9], [8, 100, 8], [8, 100, 9], [8, 98, 9], [8, 96, 9],
+                [8, 94, 9],
+            ]
+        );
+        let seq2 = [
+            [-300, 48, -240], [-299, 48, -240], [-300, 49, -240], [-300, 48, -241],
+            [-299, 49, -241], [-298, 48, -240], [-297, 47, -239], [-296, 46, -238],
+            [-295, 45, -237], [-294, 44, -236], [-293, 43, -235], [-292, 42, -234],
+            [-291, 41, -233], [-290, 40, -232], [-289, 39, -231], [-288, 38, -230],
+            [-287, 37, -229], [-286, 36, -228], [-285, 35, -227], [-284, 34, -226],
+            [-283, 33, -225], [-282, 32, -224], [-281, 31, -223], [-280, 30, -222],
+            [-279, 29, -221],
+        ];
+        assert_eq!(
+            java_hash_set_order(&seq2),
+            vec![
+                [-296, 46, -238], [-285, 35, -227], [-300, 48, -240], [-299, 48, -240], [-298, 48, -240],
+                [-287, 37, -229], [-289, 39, -231], [-300, 48, -241], [-280, 30, -222], [-291, 41, -233],
+                [-293, 43, -235], [-282, 32, -224], [-284, 34, -226], [-295, 45, -237], [-297, 47, -239],
+                [-286, 36, -228], [-288, 38, -230], [-300, 49, -240], [-299, 49, -241], [-290, 40, -232],
+                [-279, 29, -221], [-292, 42, -234], [-281, 31, -223], [-294, 44, -236], [-283, 33, -225],
+            ]
         );
     }
 }

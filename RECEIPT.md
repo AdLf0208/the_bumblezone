@@ -1,11 +1,11 @@
-# Package receipt — the_bumblezone 0.1.24
+# Package receipt — the_bumblezone 0.1.25
 
 | field | value |
 |---|---|
-| version | `0.1.24` |
+| version | `0.1.25` |
 | file | `the_bumblezone.hmod` |
-| bytes | 173,553 |
-| sha256 | `604289ccd21c062241bbc3196c4168739a8a13dd3f228be0c92d70c183e0e614` |
+| bytes | 183,399 |
+| sha256 | `1d5a707bfa1bf93d91da27baa82e4361ed965cc4b653671c65e09b382f6d4ecf` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `0632bb989214233e82dcd837950a521c15d97d02` |

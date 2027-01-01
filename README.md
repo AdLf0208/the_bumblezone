@@ -11,6 +11,33 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.25)
+
+Carries the jar's seventh custom feature type, `the_bumblezone:web_wall`
+(configured feature `{}`, placed feature with the jar's vanilla placement chain
+`minecraft:count 5`, `minecraft:height_range` `above_bottom 48 .. below_top 16`
+and `minecraft:biome`, installed in step 5 of all nine biomes), and registers
+the two data-only blocks `the_bumblezone:honey_web` (`northsouth`/`eastwest`/
+`updown` axis booleans, three bar shapes, no collision) and
+`the_bumblezone:sticky_honey_residue` (`up`/`down`/`north`/`south`/`west`/`east`
+face booleans, six face plates, no collision, replaceable). Its placer reads
+the chunk middle block at each drawn y in 48..239; when that block is
+`minecraft:cave_air` it grows the connected air space in the X, Y then Z axis
+plane through air, `pile_of_pollen` and `honey_web` up to 14 blocks from the
+middle, visits the first valid plane's cells in the jar's Java `HashSet<BlockPos>`
+iteration order, makes 12 `sticky_honey_residue` attempts per cell with
+`nextInt(9) - 4` offsets (keeping only faces whose neighbour has a full face
+and clearing horizontal faces that leave the sticky block's chunk) and writes
+`honey_web` with the axis property set (`X` northsouth, `Y` updown, `Z`
+eastwest). In a force-loaded `pollinated_fields` chunk at seed 20261105 the
+northsouth `honey_web` plane cells (including one over a `pile_of_pollen`
+cell) and the `sticky_honey_residue` cell read back before any `/place
+feature`, a solid cell one block above the plane stays untouched, the
+`/the_bumblezone features` readout names `the_bumblezone:web_wall (step 5)`,
+the unmodded control refuses the dimension and block, and an inverted
+`SELFTEST=1` leg exits one. `tools/web_wall_oracle.py` re-derives the
+placements independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.24)
 
 Carries the jar's sixth custom feature type, `the_bumblezone:pollinated_caves`

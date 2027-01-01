@@ -122,7 +122,9 @@
     [
       "the_bumblezone:pollinated_surface_thick"
     ],
-    [],
+    [
+      "the_bumblezone:web_wall"
+    ],
     []
   ],
   "has_precipitation": false,
