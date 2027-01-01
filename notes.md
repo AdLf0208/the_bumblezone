@@ -3308,8 +3308,24 @@ the floor); (2) the jar's `neighborChanged`/`onPlace` `sugarifyNeighboringWater`
 on the two data-only blocks is not carried (no neighbor/place hook; the
 sugar-water fluid is not carried).
 
-**Publishing / Cloudflare release validation:** pending publish (filled after
-the publish and Cloudflare validation steps).
+**Publishing / Cloudflare release validation:** `var/autopilot/changelog-the_bumblezone-0.1.22.txt`
+names the exact digest and hosted proof; publish opened **PR 4753**
+(`Update the_bumblezone 0.1.22`,
+https://github.com/horizon-rust/horizon-mods/pull/4753, **OPEN**, head
+`71d2e788e76a328dd7c9e770f0e286bf71437d69`, branch
+`submit/the_bumblezone-0.1.22`, one commit off `main` adding the 0.1.22
+`[[versions]]` record newest-first and naming the superseded merged PR 4189;
+`main` entry blob at the gate was `ba833cbb80a1d3adb5c37e6e5f54930616c0ed45`
+carrying 0.1.21; release asset `the_bumblezone-0.1.22` 157,446 B, digest
+`sha256:4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92` on
+AdLf0208/the_bumblezone). `ports/tools/cf-slice.sh validate-release the_bumblezone 0.1.22`
+passed (archived at `ports/_shared/evidence/the_bumblezone/cf-validation-0.1.22.txt`):
+
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=the_bumblezone version=0.1.22 build=5a51f185-880b-4ffc-aaef-426bcad3038e trigger=push_event outcome=success version_id=f03bde22-acc6-46a9-92a0-e1a7ac422601 sha256=4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92 size=157446
+BUILD_UUID=5a51f185-880b-4ffc-aaef-426bcad3038e
+VERSION_ID=f03bde22-acc6-46a9-92a0-e1a7ac422601
+LIVE_VALIDATION=PASS mod=the_bumblezone version=0.1.22 sha256=4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92 size_bytes=157446
+EXIT:0
 
 Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
@@ -3317,7 +3333,12 @@ Visual: screenshots read-open 27 frame(s), sha256 1bd2e9a6e9451f561b7ef9a2efa67b
 
 CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=53166719006 runner_label=sengi-basic-4-ubuntu-2404; push-triggered workflow run on AdLf0208/the_bumblezone test/github-actions-the_bumblezone at 206c7e8; the TDD red 52028268381 and intermediates 52021314498, 52026216348, 52029133620 were GitHub runs); single backend: no other backend tried
 
-CF: pending publish (filled after the Cloudflare validation step)
+CF: post-publish release validation via `ports/tools/cf-slice.sh validate-release the_bumblezone 0.1.22` (PR 4753, https://github.com/horizon-rust/horizon-mods/pull/4753):
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=the_bumblezone version=0.1.22 build=5a51f185-880b-4ffc-aaef-426bcad3038e trigger=push_event outcome=success version_id=f03bde22-acc6-46a9-92a0-e1a7ac422601 sha256=4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92 size=157446
+BUILD_UUID=5a51f185-880b-4ffc-aaef-426bcad3038e
+VERSION_ID=f03bde22-acc6-46a9-92a0-e1a7ac422601
+LIVE_VALIDATION=PASS mod=the_bumblezone version=0.1.22 sha256=4f66d532a25c89c663f857f7edcd58903b634fdaea084eb32980022008416e92 size_bytes=157446
+EXIT:0
 
 ## Next slice
 
