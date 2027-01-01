@@ -32,7 +32,16 @@ columns, in x-outer/z-inner order, it:
 The game seeds a placed feature with `set_feature_seed(decoration_seed,
 step_local_index, step)`; this tool replays the pin's `build_features_per_step`
 over the authored biome JSONs to derive the step-local indices (thin 1, thick 0
-in step 4; the step-0 order is unchanged).
+in step 4; the step-0 order starts with pollinated_caves at index 0).
+
+Since 0.1.24 the step-0 `the_bumblezone:pollinated_caves` feature runs before
+this step-4 feature in `pollinated_fields` and `pollinated_pillar`: it carves
+`minecraft:cave_air` and writes `pile_of_pollen[layers=3]` and
+`filled_porous_honeycomb_block` into the terrain. The scan below therefore
+reads the world state `tools/pollinated_caves_oracle.py` derives (cave_air is
+air to `is_air` but is NOT the plain `minecraft:air` block the jar tests above
+a surface; a pile is skipped as a surface; a filled porous shell block is a
+sturdy surface).
 
 This tool re-derives the placements in plain Python from the carried value
 contracts (`tools/terrain_contract.json`, `tools/surface_contract.json`) and
@@ -56,6 +65,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pollinated_caves_oracle as pco  # noqa: E402
 import terrain_noise as tn  # noqa: E402
 import wax_oracle as wo  # noqa: E402
 import wax_stone_oracle as wso  # noqa: E402
@@ -82,19 +92,20 @@ MAX_Y = 255
 SEA_LEVEL = 40
 POLLEN_FIELDS_READOUT = (
     "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 19 placed ids -> 13 types (2 carried); "
+    "carvers 0; 19 placed ids -> 13 types (3 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
+    "carried the_bumblezone:pollinated_caves (step 0); "
     "carried the_bumblezone:pollinated_surface_thin (step 4)"
 )
 POLLEN_PILLAR_READOUT = (
     "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; "
-    "carvers 0; 14 placed ids -> 13 types (2 carried); "
+    "carvers 0; 14 placed ids -> 13 types (3 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
+    "carried the_bumblezone:pollinated_caves (step 0); "
     "carried the_bumblezone:pollinated_surface_thick (step 4)"
 )
 
 _NOISE = wso.OpenSimplex2F(SEED)
-_CEILING_CACHE: dict[tuple[int, int], int | None] = {}
 
 
 def stored_biome_at_quart(quart: list[int]) -> str:
@@ -129,87 +140,12 @@ def _bits(value: float) -> int:
 
 
 def feature_step_order() -> dict[int, list[str]]:
-    """Replay the pin's `build_features_per_step` over the authored biomes.
-
-    The game's `ResolvedBiomeSource::possible_biomes()` is a `BTreeSet`, so the
-    registered biome source's biomes arrive sorted by id; the graph walk is the
-    pin's post-order reversed into each step's feature list.
-    """
-    files = sorted((ROOT / "data/the_bumblezone/worldgen/biome").glob("*.json"))
-    biome_lists = []
-    for path in files:
-        data = json.loads(path.read_text())
-        steps = [[str(f) for f in step] for step in data.get("features") or []]
-        biome_lists.append(("the_bumblezone:" + path.stem, steps))
-    encountered: list[str] = []
-    ident: dict[str, int] = {}
-    graph: dict[tuple[int, int], set[tuple[int, int]]] = {}
-    for _name, steps in biome_lists:
-        previous = None
-        for step, features in enumerate(steps):
-            for feature in features:
-                if feature not in ident:
-                    ident[feature] = len(encountered)
-                    encountered.append(feature)
-                node = (step, ident[feature])
-                graph.setdefault(node, set())
-                if previous is not None:
-                    graph[previous].add(node)
-                previous = node
-    colors: dict[tuple[int, int], int] = {}
-    ordered: list[tuple[int, int]] = []
-    stack: list[tuple[tuple[int, int], bool]] = []
-    for root in sorted(graph):
-        if colors.get(root) == 2:
-            continue
-        stack.append((root, False))
-        while stack:
-            node, finish = stack.pop()
-            if finish:
-                colors[node] = 2
-                ordered.append(node)
-                continue
-            if colors.get(node) == 2:
-                continue
-            if colors.get(node) == 1:
-                raise SystemExit("FAIL feature order cycle")
-            colors[node] = 1
-            stack.append((node, True))
-            for nxt in reversed(sorted(graph[node])):
-                stack.append((nxt, False))
-    result: dict[int, list[str]] = {}
-    for step, index in reversed(ordered):
-        result.setdefault(step, []).append(encountered[index])
-    return result
+    """The pin's `build_features_per_step` over the authored biomes."""
+    return wo.feature_step_order()
 
 
 def seed_index(placed: str, step: int) -> int:
-    order = feature_step_order().get(step, [])
-    return order.index(f"the_bumblezone:{placed}")
-
-
-def ceiling_bottom(x: int, z: int) -> int | None:
-    key = (x, z)
-    if key in _CEILING_CACHE:
-        return _CEILING_CACHE[key]
-    biome = wso._BIOME_FN.sample(x, z, SEED)
-    bottom = None
-    for y in range(255, 99, -1):
-        if wso._density(x, y, z, biome) > 0.0:
-            bottom = y
-        elif bottom is not None:
-            break
-    _CEILING_CACHE[key] = bottom
-    return bottom
-
-
-def air_at(x: int, y: int, z: int, top: int) -> bool:
-    if y <= top:
-        return False
-    if y < 100:
-        return True
-    bottom = ceiling_bottom(x, z)
-    return bottom is None or y < bottom
+    return wo.feature_index(placed, step)
 
 
 def plan(
@@ -221,11 +157,16 @@ def plan(
     rare_chance: float = 0.1,
     target: str = BIOME,
 ) -> list[dict]:
-    """Every column the feature writes in chunk (cx, cz), with its cells."""
+    """Every column the feature writes in chunk (cx, cz), with its cells.
+
+    The world state is the chunk's terrain after the step-0 pollinated_caves
+    feature (cave_air, pile_of_pollen[layers=3] and filled_porous shell cells).
+    """
     index = seed_index(placed, step)
     rng = wo.WorldgenRandom()
     feature_seed = rng.set_decoration_seed(SEED, cx * 16, cz * 16)
     rng.set_feature_seed(feature_seed, index, step)
+    state = dict(pco.simulate(cx, cz)["state"])
     ox, oz = cx * 16, cz * 16
     entries = []
     for x in range(16):
@@ -245,43 +186,63 @@ def plan(
                         break
                 if skip:
                     continue
-            top = wso.floor_top(bx, bz)
-            # The scan starts at y 255 (no previous block) and ends at
-            # seaLevel - 1 = 39; the floor top is the only sturdy surface
-            # with air above it, and it must lie inside the scan.
-            if top < SEA_LEVEL - 1 or top >= MAX_Y:
-                continue
-            material = wso.top_material(bx, bz, top)
+            # The scan starts at y 255 (no previous block) and runs down to
+            # seaLevel - 1 = 39: a non-air, non-pile block whose above block
+            # is the plain minecraft:air block (cave_air is NOT plain air) and
+            # whose up face is sturdy (full-cube solid).
+            previous = None
             cells = []
-            for h in range(1, height + 1):
-                if top + h >= MAX_Y:
-                    break
-                if h > 1 and not air_at(bx, top + h, bz, top):
-                    break
-                layer = 8
-                noise = None
-                if h == height:
-                    noise = noise_draw(bx, top, bz, h)
-                    layer = layer_height(noise)
-                if lower:
-                    layer = lower_pile(layer)
-                rare = False
-                if (h < height or layer == 8) and rng.next_float() < wso._f32(rare_chance):
-                    rare = True
-                cells.append(
-                    {
-                        "y": top + h,
-                        "layer": layer,
-                        "rare": rare,
-                        "noise": noise,
-                        "noise_bits": _bits(noise) if noise is not None else None,
-                    }
-                )
+            surface = None
+            y = MAX_Y
+            while y >= SEA_LEVEL - 1:
+                current = state[(bx, y, bz)]
+                previous_is_air = previous is not None and previous == "air"
+                is_pile = current.startswith("pile:")
+                if (not pco.is_air(current)) and previous_is_air and not is_pile:
+                    if pco.is_solid(current):
+                        surface = y
+                        for h in range(1, height + 1):
+                            if y + h >= MAX_Y:
+                                break
+                            if h > 1 and not pco.is_air(state[(bx, y + h, bz)]):
+                                break
+                            layer = 8
+                            noise = None
+                            if h == height:
+                                noise = noise_draw(bx, y, bz, h)
+                                layer = layer_height(noise)
+                            if lower:
+                                layer = lower_pile(layer)
+                            rare = False
+                            if (h < height or layer == 8) and rng.next_float() < wso._f32(
+                                rare_chance
+                            ):
+                                rare = True
+                            state[(bx, y + h, bz)] = "suspicious" if rare else f"pile:{layer}"
+                            cells.append(
+                                {
+                                    "y": y + h,
+                                    "layer": layer,
+                                    "rare": rare,
+                                    "noise": noise,
+                                    "noise_bits": _bits(noise) if noise is not None else None,
+                                }
+                            )
+                previous = current
+                y -= 1
+            if surface is None:
+                continue
+            base_top = wso.floor_top(bx, bz)
+            material = (
+                wso.top_material(bx, bz, base_top)
+                if surface == base_top
+                else "minecraft:honeycomb_block"
+            )
             entries.append(
                 {
                     "bx": bx,
                     "bz": bz,
-                    "top": top,
+                    "top": surface,
                     "lower": lower,
                     "cur": cur,
                     "material": material,
@@ -352,6 +313,7 @@ def selftest() -> int:
     step0 = order.get(0, [])
     step4 = order.get(4, [])
     want_step0 = [
+        "the_bumblezone:pollinated_caves",
         "the_bumblezone:wax_and_stone_surface_bands",
         "the_bumblezone:beehive_beeswax_boundaries",
         "the_bumblezone:carvable_wax_roads",
@@ -444,7 +406,8 @@ def selftest() -> int:
         return 1
     print(
         "SELFTEST OK: 5 OpenSimplex2F reference vectors and 3 pinned cell draws match bit-for-bit; "
-        f"step-4 order is thick 0 / thin 1 and step 0 is unchanged; plan {CHUNK} has "
+        "step-4 order is thick 0 / thin 1 and step 0 starts with pollinated_caves; "
+        f"plan {CHUNK} has "
         f"{len(entries)} pollen columns with layers {layers} and 1 rare cell; "
         f"thick plan {THICK_CHUNK} has {len(thick)} lowered columns"
     )

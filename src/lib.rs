@@ -636,6 +636,239 @@ fn layered_surface_schema() -> Vec<mod_api::DatapackField> {
     ]
 }
 
+/// Tracks each chunk section's non-air block count so the jar's
+/// `LevelChunkSection.hasOnlyAir` skip is reproduced exactly: the 16x16x16
+/// section is scanned once and every write updates the count.
+struct SectionAir {
+    counts: std::collections::BTreeMap<[i32; 3], u32>,
+}
+
+impl SectionAir {
+    fn new() -> Self {
+        Self {
+            counts: std::collections::BTreeMap::new(),
+        }
+    }
+
+    /// Whether the chunk section holding `pos` has only air blocks, or `None`
+    /// once a block read failed.
+    fn only_air(
+        &mut self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+    ) -> Option<bool> {
+        let key = [pos[0] >> 4, pos[1] >> 4, pos[2] >> 4];
+        if let Some(&count) = self.counts.get(&key) {
+            return Some(count == 0);
+        }
+        let (bx, by, bz) = (key[0] << 4, key[1] << 4, key[2] << 4);
+        let mut count = 0_u32;
+        for dy in 0..16 {
+            for dx in 0..16 {
+                for dz in 0..16 {
+                    let state = context.block([bx + dx, by + dy, bz + dz])?;
+                    if !context.is_air(state) {
+                        count += 1;
+                    }
+                }
+            }
+        }
+        self.counts.insert(key, count);
+        Some(count == 0)
+    }
+
+    /// Keep the section's non-air count exact after a write from `old_air` to
+    /// `new_air` at `pos`.
+    fn note_write(&mut self, pos: [i32; 3], old_air: bool, new_air: bool) {
+        if old_air == new_air {
+            return;
+        }
+        let key = [pos[0] >> 4, pos[1] >> 4, pos[2] >> 4];
+        if let Some(count) = self.counts.get_mut(&key) {
+            if new_air {
+                *count = count.saturating_sub(1);
+            } else {
+                *count += 1;
+            }
+        }
+    }
+}
+
+/// The resolved block states the jar's `pollinated_caves` carve writes.
+struct CaveStates {
+    pile: Vec<mod_api::BlockState>,
+    filled_porous: mod_api::BlockState,
+    cave_air: mod_api::BlockState,
+}
+
+/// The jar's `pollinated_caves` feature type: over the chunk's 16x16 columns
+/// at y offsets 15..genDepth-15 (with the jar's all-air section skip) it draws
+/// two OpenSimplex2F noises -- the level seed and seed + 3451 -- at
+/// `(x * 0.01, z * 0.01, y * 0.0325)`, skips z columns on the 0.2/0.4/0.6
+/// bands, and inside the `noise1^2 + noise2^2 + max((30f - yOffset) / 90f, 0)`
+/// radius: carves `minecraft:cave_air`, writes `pile_of_pollen[layers=3]` on a
+/// motion-blocking block with two cave_air blocks above it, and writes
+/// `filled_porous_honeycomb_block` in the 0.0105f..0.015f shell band when
+/// `(noise1 * 3) % 2 < 0.35`. The rule functions are pure in [`runtime`]; this
+/// struct is the typed glue. The jar's NO_CAVES structure-start Y range and
+/// its fluid-state checks are not expressible (`FeatureContext` has no
+/// structure or fluid query; the port places no structures in worldgen and
+/// the carried terrain places no fluids), and `blocksMotion()` is read as the
+/// full upward sturdy face (equal on every carried full-cube terrain block).
+struct BzPollinatedCaves {
+    pile: BlockKey,
+    filled_porous: BlockKey,
+    cave_air: BlockKey,
+    force_cave_tag: Option<TagKey>,
+}
+
+impl BzPollinatedCaves {
+    fn carve(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        sections: &mut SectionAir,
+        pos: [i32; 3],
+        value: f64,
+        noise1: f64,
+        states: &CaveStates,
+    ) {
+        let Some(state) = context.block(pos) else {
+            return;
+        };
+        if context.is_air(state) {
+            return;
+        }
+        // The jar's fluid-state checks are assumed empty (no fluid query in
+        // FeatureContext; the carried terrain places no fluids).
+        if state.block() == self.pile {
+            return;
+        }
+        let force_cave = self
+            .force_cave_tag
+            .is_some_and(|tag| context.block_in_tag(pos, tag) == Some(true));
+        if force_cave {
+            return;
+        }
+        if value > runtime::POLLINATED_CAVES_SHELL_LIMIT {
+            if runtime::pollinated_caves_shell_phase(noise1) {
+                context.set_block(pos, states.filled_porous, mod_api::BlockUpdateFlags::NONE);
+            }
+            return;
+        }
+        let below_pos = [pos[0], pos[1] - 1, pos[2]];
+        let Some(below) = context.block(below_pos) else {
+            return;
+        };
+        let sturdy = context
+            .is_face_sturdy(
+                below_pos,
+                mod_api::BlockFace::Up,
+                mod_api::SupportType::Full,
+            )
+            .unwrap_or(false);
+        let below_motion = !context.is_air(below) && sturdy;
+        if below_motion {
+            let layers = runtime::pollinated_caves_pile_layers(noise1);
+            let index = (layers.clamp(1, 8) - 1) as usize;
+            context.set_block(pos, states.pile[index], mod_api::BlockUpdateFlags::NONE);
+            let height = runtime::pollinated_caves_carve_height(noise1);
+            for offset in 1..=height {
+                let cursor = [pos[0], pos[1] + offset, pos[2]];
+                let Some(old) = context.block(cursor) else {
+                    return;
+                };
+                context.set_block(cursor, states.cave_air, mod_api::BlockUpdateFlags::NONE);
+                sections.note_write(cursor, context.is_air(old), true);
+            }
+        } else {
+            context.set_block(pos, states.cave_air, mod_api::BlockUpdateFlags::NONE);
+            sections.note_write(pos, false, true);
+        }
+    }
+}
+
+impl mod_api::FeatureType for BzPollinatedCaves {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let Some(seed) = context.seed() else {
+            return Ok(false);
+        };
+        let Some(min_y) = context.min_y() else {
+            return Ok(false);
+        };
+        let Some(max_y) = context.max_y() else {
+            return Ok(false);
+        };
+        let gen_depth = max_y - min_y + 1;
+        let noise1_gen = runtime::OpenSimplex2f::new(seed);
+        let second_seed = seed.wrapping_add(runtime::POLLINATED_CAVES_SEED_OFFSET);
+        let noise2_gen = runtime::OpenSimplex2f::new(second_seed);
+        let mut pile = Vec::with_capacity(8);
+        for layer in 1..=8_i32 {
+            let value = layer.to_string();
+            pile.push(context.state_with(self.pile, &[("layers", value.as_str())]));
+        }
+        let states = CaveStates {
+            pile,
+            filled_porous: context.state(self.filled_porous),
+            cave_air: context.state(self.cave_air),
+        };
+        let mut sections = SectionAir::new();
+        let mut y_offset = 15_i32;
+        while y_offset < gen_depth - 14 {
+            let origin_pos = [origin[0], origin[1] + y_offset, origin[2]];
+            let Some(only_air) = sections.only_air(context, origin_pos) else {
+                return Ok(false);
+            };
+            if only_air {
+                y_offset = runtime::pollinated_caves_section_skip(y_offset);
+                continue;
+            }
+            let mut skipped = false;
+            for dx in 0..16_i32 {
+                let mut dz = 0_i32;
+                while dz < 16 {
+                    let pos = [origin[0] + dx, origin[1] + y_offset, origin[2] + dz];
+                    let Some(only_air) = sections.only_air(context, pos) else {
+                        return Ok(false);
+                    };
+                    if only_air {
+                        y_offset = runtime::pollinated_caves_section_skip(y_offset);
+                        skipped = true;
+                        break;
+                    }
+                    let noise1 =
+                        runtime::pollinated_caves_noise(&noise1_gen, pos[0], pos[1], pos[2]).abs();
+                    if noise1 >= runtime::POLLINATED_CAVES_NOISE_GATE {
+                        dz += runtime::pollinated_caves_dz_skip(noise1);
+                    } else {
+                        let noise2 =
+                            runtime::pollinated_caves_noise(&noise2_gen, pos[0], pos[1], pos[2]);
+                        let value = runtime::pollinated_caves_cave_value(noise1, noise2, y_offset);
+                        if value < runtime::POLLINATED_CAVES_CAVE_LIMIT {
+                            self.carve(context, &mut sections, pos, value, noise1, &states);
+                        } else {
+                            dz += runtime::pollinated_caves_dz_skip(value);
+                        }
+                    }
+                    dz += 1;
+                }
+                if skipped {
+                    break;
+                }
+            }
+            if skipped {
+                continue;
+            }
+            y_offset += 1;
+        }
+        Ok(true)
+    }
+}
+
 /// The temple's materials as the host registry resolves them once at startup.
 #[derive(Clone, Copy, Debug)]
 struct TempleMaterials {
@@ -988,7 +1221,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The five feature types this port implements; their configured features
+    // The six feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -1048,6 +1281,20 @@ pub fn register(r: &mut dyn Registrar) {
             pile: pile_of_pollen,
             suspicious: pile_of_pollen_suspicious,
             air,
+        },
+    );
+    let cave_air = r.block_key("minecraft:cave_air");
+    let force_cave_tag = Identifier::parse(runtime::FORCE_CAVE_TO_NOT_CARVE_TAG)
+        .ok()
+        .and_then(|id| mod_api::__private::tag_key(&id));
+    r.register_feature_type(
+        "pollinated_caves",
+        Vec::new(),
+        BzPollinatedCaves {
+            pile: pile_of_pollen,
+            filled_porous,
+            cave_air,
+            force_cave_tag,
         },
     );
 }

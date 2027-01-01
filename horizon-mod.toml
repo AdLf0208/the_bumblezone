@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.23"
+version = "0.1.24"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -123,6 +123,22 @@ pile_of_pollen[layers=3..8] upward with K.jpg's OpenSimplex2F layer height at
 pile_of_pollen_suspicious[dusted=0] state; proved in game in a force-loaded
 pollinated_fields chunk before any /place, with a rare cell, a non-pollinated
 differential column and the inverted SELFTEST ending EXIT:1.
+0.1.24 carries the jar's pollinated_caves feature type (the sixth custom
+feature type): its configured feature {} and placed feature (empty placement
+list) are our own 26.3 data, installed in pollinated_fields and
+pollinated_pillar step 0 from the jar's contract, and it carries the jar's
+force_cave_to_not_carve block tag as our own authored tag file. Its placer
+walks the chunk's 16x16 columns at y offsets 15..genDepth-15 with the jar's
+all-air section skip, draws two OpenSimplex2F noises (the level seed and seed +
+3451) at (x * 0.01, z * 0.01, y * 0.0325), skips z columns on the
+0.2/0.4/0.6 bands, carves minecraft:cave_air inside the
+noise1^2 + noise2^2 + max((30f - yOffset) / 90f, 0) < 0.015f radius, writes
+pile_of_pollen[layers=3] on a motion-blocking block with two cave_air blocks
+above it, and writes filled_porous_honeycomb_block in the 0.0105f..0.015f shell
+band when (noise1 * 3) % 2 < 0.35; proved in game in a force-loaded
+pollinated_fields chunk before any /place, with a carved cave_air cell, a pile
+cell, a shell cell, an untouched filled_porous_honeycomb_block differential
+cell and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

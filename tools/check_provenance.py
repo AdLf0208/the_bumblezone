@@ -40,6 +40,7 @@ AUTHORED = "authored (this port, no upstream byte)"
 CONTRACT = "authored (`tools/carry.py`: values read from the jar, our own bytes)"
 BIOME = "authored (`tools/biome_contract.py` values -> `tools/gen_biomes.py` 26.3 codec shape)"
 TAG = "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py` 26.3 tag shape)"
+BLOCK_TAG = "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py` 26.3 block tag shape)"
 STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own declaration)"
 HAS_STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own tag)"
 FEATURE = "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py` 26.3 shape)"
@@ -93,6 +94,8 @@ def candidates() -> list[tuple[str, bytes, str]]:
                     origin = HAS_STRUCTURE
                 elif rel.startswith("data/the_bumblezone/tags/worldgen/biome/"):
                     origin = TAG
+                elif rel.startswith("data/the_bumblezone/tags/block/"):
+                    origin = BLOCK_TAG
                 else:
                     origin = GEN_ICON
                 out.append((rel, path.read_bytes(), origin))

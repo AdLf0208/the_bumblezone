@@ -10,7 +10,12 @@ carried. This tool reads only *values* from
 
     {"jar_sha256": ..., "biomes": {name: {"carvers": [...], "steps": [[...], ...]}},
      "types": {placed id: configured type},
-     "configs": {configured feature: config values}}
+     "configs": {configured feature: config values},
+     "block_tags": {tag id: [values]}}
+
+The block tag is the jar's `force_cave_to_not_carve` list the carried
+`pollinated_caves` feature tests (values only; `gen_feature_data.py` writes our
+own tag file from it).
 
 `gen_feature_data.py` turns the contract into `src/feature_data.rs`.
 
@@ -35,6 +40,13 @@ DEFAULT_JAR = (
 BIOME_ROOT = "data/the_bumblezone/worldgen/biome/"
 PLACED_ROOT = "data/the_bumblezone/worldgen/placed_feature/"
 CONFIGURED_ROOT = "data/the_bumblezone/worldgen/configured_feature/"
+BLOCK_TAG_ROOT = "data/the_bumblezone/tags/block/"
+# The one block tag the carried feature types test by id: the jar's
+# `force_cave_to_not_carve` list (nested vanilla tags kept verbatim).
+BLOCK_TAGS = {
+    "the_bumblezone:worldgen_checks/force_cave_to_not_carve":
+        "worldgen_checks/force_cave_to_not_carve.json",
+}
 
 
 def load(z: zipfile.ZipFile, name: str) -> dict | None:
@@ -103,9 +115,17 @@ def read(jar: Path) -> dict:
                     if feature not in placed_ids:
                         raise SystemExit(f"FAIL biome {short} names unknown placed feature {feature}")
             biomes[short] = {"carvers": flat, "steps": steps}
+        block_tags = {}
+        for tag_id, rel in sorted(BLOCK_TAGS.items()):
+            value = load(z, BLOCK_TAG_ROOT + rel)
+            values = value.get("values") if isinstance(value, dict) else None
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                raise SystemExit(f"FAIL block tag {tag_id} has no string values list")
+            block_tags[tag_id] = values
     return {
         "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),
         "biomes": biomes,
+        "block_tags": block_tags,
         "configs": dict(sorted(configs.items())),
         "placement": dict(sorted(placement.items())),
         "types": dict(sorted(types.items())),
@@ -127,10 +147,12 @@ def main() -> int:
             print(f"FAIL {CONTRACT.relative_to(ROOT)} differs from the jar", file=sys.stderr)
             return 1
         total = sum(len([f for s in b["steps"] for f in s]) for b in want["biomes"].values())
+        tags = sum(len(values) for values in want["block_tags"].values())
         print(
             f"OK    {len(want['biomes'])} biomes / {len(want['types'])} feature types / "
             f"{total} entries / carvers "
-            f"{sum(len(b['carvers']) for b in want['biomes'].values())}"
+            f"{sum(len(b['carvers']) for b in want['biomes'].values())} / "
+            f"block tags {len(want['block_tags'])} ({tags} values)"
         )
         return 0
     CONTRACT.write_text(text)

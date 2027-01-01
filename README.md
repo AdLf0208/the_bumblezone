@@ -2,13 +2,36 @@
 
 A clean-room Rust rewrite of *The Bumblezone* by **TelepathicGrunt**
 (<https://github.com/TelepathicGrunt/Bumblezone>) for Horizon at pin
-`c666da0ce8ba97d5542e9d321d40f9df10455e29` (mixins `4b21053b491513f3991272cca1898e39889de06c`).
+`0632bb989214233e82dcd837950a521c15d97d02` (mixins `4b21053b491513f3991272cca1898e39889de06c`,
+launcher 0.2.182, game 26.4.1).
 
 **Licence:** code LGPL-3.0-only (the jar's `LICENSE.txt` beats its `mods.toml` MIT
 claim); assets All Rights Reserved. No upstream art is carried — every visual is
 regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The code
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
+
+## What this slice does (0.1.24)
+
+Carries the jar's sixth custom feature type, `the_bumblezone:pollinated_caves`
+(configured feature `{}`, placed feature with the jar's empty placement list,
+installed in `pollinated_fields` step 0 and `pollinated_pillar` step 0) and the
+jar's `force_cave_to_not_carve` block tag as our own authored tag file. Its
+placer walks the chunk's 16x16 columns at y offsets 15..genDepth-15 with the
+jar's all-air section skip, draws two `OpenSimplex2F` noises (the level seed
+and seed + 3451) at `(x * 0.01, z * 0.01, y * 0.0325)`, skips z columns on the
+0.2/0.4/0.6 bands, carves `minecraft:cave_air` inside the `noise1^2 + noise2^2
++ max((30f - yOffset) / 90f, 0) < 0.015f` radius, writes
+`pile_of_pollen[layers=3]` on a motion-blocking block with two `cave_air`
+blocks above it, and writes `filled_porous_honeycomb_block` in the
+0.0105f..0.015f shell band when `(noise1 * 3) % 2 < 0.35`. In a force-loaded
+`pollinated_fields` chunk at seed 20261105 the carved `cave_air` cell, the
+`pile_of_pollen[layers=3]` cell and the shell cell read back before any
+`/place feature`, an untouched `filled_porous_honeycomb_block` surface cell
+stays unchanged, the `/the_bumblezone features` readouts name the carried
+placed id in step 0, the unmodded control refuses the dimension and block, and
+an inverted `SELFTEST=1` leg exits one. `tools/pollinated_caves_oracle.py`
+re-derives the placements independently (`--selftest`, `--plan`, `--check-e2e`).
 
 ## What this slice does (0.1.23)
 

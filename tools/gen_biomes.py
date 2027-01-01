@@ -17,10 +17,11 @@ actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
 `hive_pillar` step 0's `beehive_beeswax_boundaries`, `floral_meadow` step 0's
 `carvable_wax_roads`, `bumbling_beepartments` step 0's
 `glistering_honey_crystal_ceiling_bands`, `howling_constructs` step 0's
-`wax_and_stone_surface_bands`, `pollinated_fields` step 4's
-`pollinated_surface_thin` and `pollinated_pillar` step 4's
-`pollinated_surface_thick`. Both data roots the port keeps mirrored
-(`data/` and the bundled `worldgen_pack`) are written and checked.
+`wax_and_stone_surface_bands`, `pollinated_fields` / `pollinated_pillar` step
+0's `pollinated_caves`, `pollinated_fields` step 4's `pollinated_surface_thin`
+and `pollinated_pillar` step 4's `pollinated_surface_thick`. Both data roots
+the port keeps mirrored (`data/` and the bundled `worldgen_pack`) are written
+and checked.
 
     python3 tools/gen_biomes.py           # write the files
     python3 tools/gen_biomes.py --check   # assert the tree matches this generator
@@ -54,9 +55,11 @@ CARRIED_BIOME_PLACED = {
         "the_bumblezone:wax_and_stone_surface_bands",
     ),
     "pollinated_fields": (
+        "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thin",
     ),
     "pollinated_pillar": (
+        "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thick",
     ),
 }

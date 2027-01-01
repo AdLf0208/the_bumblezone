@@ -21,8 +21,9 @@ x-outer/z-inner order, it:
      sugar_infused_stone, `> 0.3f` and `< 0.4f` stone, `< 0.6f` cobblestone,
      `< 0.7f` stone);
   4. on a match draws `random.nextInt(3) + 4` (the feature's placed-feature
-     random, `set_feature_seed(decoration_seed, 0, 0)` because the carried
-     step-0 feature order puts this feature first) and fills that many
+     random, seeded with the step-0 index `tools/wax_oracle.py`
+     `feature_index` derives from the authored biomes: 1 since 0.1.24's
+     pollinated_caves is index 0) and fills that many
      occluding blocks downward from the surface with the chosen state,
      writing with `setBlockState(..., false)` (no updates).
 
@@ -56,8 +57,8 @@ CHUNK = (-64, -20)
 ORIGIN = (-1024, -320)
 CENTER = (-1016, -312)
 GRATE_CELL = (-1012, 33, -312)
-GRATE_BOTTOM_CELL = (-1012, 28, -312)
-GRATE_STOP_CELL = (-1012, 27, -312)
+GRATE_BOTTOM_CELL = (-1012, 29, -312)
+GRATE_STOP_CELL = (-1012, 28, -312)
 BRICKS_CELL = (-1018, 33, -309)
 STONE_CELL = (-1024, 38, -320)
 COBBLE_CELL = (-1010, 32, -320)
@@ -345,7 +346,9 @@ def plan(cx: int, cz: int) -> list[dict]:
     with the depth drawn for each touched column in the jar's order."""
     rng = wo.WorldgenRandom()
     feature_seed = rng.set_decoration_seed(SEED, cx * 16, cz * 16)
-    rng.set_feature_seed(feature_seed, 0, 0)
+    rng.set_feature_seed(
+        feature_seed, wo.feature_index("wax_and_stone_surface_bands", 0), 0
+    )
     ox, oz = cx * 16, cz * 16
     entries = []
     for x in range(16):
@@ -440,9 +443,9 @@ def selftest() -> int:
     entries = plan(*CHUNK)
     by_cell = {(e["bx"], e["top"], e["bz"]): e for e in entries}
     want_cells = [
-        (GRATE_CELL, "grate", 6, "minecraft:dirt"),
+        (GRATE_CELL, "grate", 5, "minecraft:dirt"),
         (BRICKS_CELL, "bricks", 4, "the_bumblezone:beehive_beeswax"),
-        (STONE_CELL, "stone", 5, "the_bumblezone:filled_porous_honeycomb_block"),
+        (STONE_CELL, "stone", 4, "the_bumblezone:filled_porous_honeycomb_block"),
         (COBBLE_CELL, "cobble", 5, "the_bumblezone:filled_porous_honeycomb_block"),
     ]
     for cell, kind, depth, material in want_cells:
@@ -463,7 +466,7 @@ def selftest() -> int:
     if stored_biome_at_quart([CENTER[0] >> 2, 0, CENTER[1] >> 2]) != BIOME:
         print("FAIL the chunk centre is not howling_constructs at y 0", file=sys.stderr)
         bad += 1
-    if GRATE_BOTTOM_CELL[1] != GRATE_CELL[1] - 5 or GRATE_STOP_CELL[1] != GRATE_BOTTOM_CELL[1] - 1:
+    if GRATE_BOTTOM_CELL[1] != GRATE_CELL[1] - 4 or GRATE_STOP_CELL[1] != GRATE_BOTTOM_CELL[1] - 1:
         print("FAIL the grate depth cells disagree with the oracle depth", file=sys.stderr)
         bad += 1
     if bad:
@@ -528,9 +531,9 @@ def check_e2e(path: Path) -> int:
     entries = plan(*CHUNK)
     by_cell = {(e["bx"], e["top"], e["bz"]): e for e in entries}
     for cell, kind, depth in (
-        (GRATE_CELL, "grate", 6),
+        (GRATE_CELL, "grate", 5),
         (BRICKS_CELL, "bricks", 4),
-        (STONE_CELL, "stone", 5),
+        (STONE_CELL, "stone", 4),
         (COBBLE_CELL, "cobble", 5),
     ):
         entry = by_cell.get(cell)
@@ -539,8 +542,8 @@ def check_e2e(path: Path) -> int:
     none_entry = by_cell.get(NONE_CELL)
     if none_entry is None or none_entry["kind"] is not None:
         problems.append(f"oracle none cell {NONE_CELL} is {none_entry}, expected no band")
-    if GRATE_CELL[1] - 5 != GRATE_BOTTOM_CELL[1] or GRATE_BOTTOM_CELL[1] - 1 != GRATE_STOP_CELL[1]:
-        problems.append("grate bottom/stop cells disagree with the depth 6 fill")
+    if GRATE_CELL[1] - 4 != GRATE_BOTTOM_CELL[1] or GRATE_BOTTOM_CELL[1] - 1 != GRATE_STOP_CELL[1]:
+        problems.append("grate bottom/stop cells disagree with the depth 5 fill")
     if stored_biome_at_quart([CENTER[0] >> 2, 0, CENTER[1] >> 2]) != BIOME:
         problems.append("the chunk centre readout is not howling_constructs at y 0")
     for cell in (GRATE_CELL, BRICKS_CELL, STONE_CELL, COBBLE_CELL, NONE_CELL):

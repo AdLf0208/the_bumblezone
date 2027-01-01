@@ -34,7 +34,12 @@
 # decoration: its pile_of_pollen layers 3..8, its rare
 # pile_of_pollen_suspicious[dusted=0] cell, its untouched non-pollinated
 # differential column and its step-4 readouts come from
-# tools/layered_surface_oracle.py (--selftest and --check-e2e gated).
+# tools/layered_surface_oracle.py (--selftest and --check-e2e gated). The sixth
+# carried feature type, pollinated_caves, runs in a force-loaded pollinated_fields
+# chunk (-18,-15) during decoration: its cave_air cell, its
+# pile_of_pollen[layers=3] cell, its filled_porous shell cell and its untouched
+# base filled_porous_honeycomb_block differential cell come from
+# tools/pollinated_caves_oracle.py (--selftest and --check-e2e gated).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -109,8 +114,8 @@ WAXSTONE_Z=-320
 WAXSTONE_CENTER_X=-1016
 WAXSTONE_CENTER_Z=-312
 WAXSTONE_GRATE_CELL="-1012 33 -312"
-WAXSTONE_GRATE_BOTTOM_CELL="-1012 28 -312"
-WAXSTONE_GRATE_STOP_CELL="-1012 27 -312"
+WAXSTONE_GRATE_BOTTOM_CELL="-1012 29 -312"
+WAXSTONE_GRATE_STOP_CELL="-1012 28 -312"
 WAXSTONE_BRICKS_CELL="-1018 33 -309"
 WAXSTONE_STONE_CELL="-1024 38 -320"
 WAXSTONE_COBBLE_CELL="-1010 32 -320"
@@ -135,8 +140,24 @@ POLLEN_LAYER3_CELL="-48 65 25"
 POLLEN_LAYER7_CELL="-45 55 16"
 POLLEN_DIFF_CELL="-239 43 10"
 POLLEN_BIOME="| biome the_bumblezone:pollinated_fields (2)"
-POLLEN_FIELDS_READOUT="the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_surface_thin (step 4)"
-POLLEN_PILLAR_READOUT="the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_surface_thick (step 4)"
+POLLEN_FIELDS_READOUT="the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thin (step 4)"
+POLLEN_PILLAR_READOUT="the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thick (step 4)"
+# The carried pollinated_caves feature (pollinated_fields / pollinated_pillar
+# step 0, configured feature {}, empty placement list, configured biomes
+# the_bumblezone:pollinated_fields and :pollinated_pillar): the force-loaded
+# pollinated_fields chunk (-18,-15) at [-288,0,-240] whose base surface is
+# filled_porous_honeycomb_block, its chunk-centre readout cell, and the cells
+# tools/pollinated_caves_oracle.py --plan 20261105 -18 -15 derives. The
+# oracle's --check-e2e gate below verifies every one.
+POLLEN_CAVE_X=-288
+POLLEN_CAVE_Z=-240
+POLLEN_CAVE_CENTER_X=-280
+POLLEN_CAVE_CENTER_Z=-232
+POLLEN_CAVE_CELL="-288 31 -234"
+POLLEN_CAVE_PILE_CELL="-288 30 -234"
+POLLEN_CAVE_SHELL_CELL="-288 29 -232"
+POLLEN_CAVE_DIFF_CELL="-288 36 -240"
+POLLEN_CAVE_BIOME="| biome the_bumblezone:pollinated_fields (2)"
 BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
 BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
 SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
@@ -189,6 +210,8 @@ python3 "$(dirname "$0")/wax_stone_oracle.py" --check-e2e "$0" \
     || fail "the wax-and-stone harness cells disagree with tools/wax_stone_oracle.py"
 python3 "$(dirname "$0")/layered_surface_oracle.py" --check-e2e "$0" \
     || fail "the layered-surface harness cells disagree with tools/layered_surface_oracle.py"
+python3 "$(dirname "$0")/pollinated_caves_oracle.py" --check-e2e "$0" \
+    || fail "the pollinated-caves harness cells disagree with tools/pollinated_caves_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -339,10 +362,13 @@ say "the biome function and the two noises shape every column (terrain layers)"
 # one deep biome dominates (hive_pillar 22 -> +2.57) and near zero only where
 # the window averages out. Pinned by tools/terrain_noise.py --probe (an
 # independent Python sampler), not assumed:
-#   (0,0)   term +2.3091: the whole column is solid.
+#   (0,0)   term +2.3091: the column is solid except the carried
+#           pollinated_caves step-0 carve (pile_of_pollen[layers=3] at y 46,
+#           cave_air at 47..52; the 3x3 neighbourhood holds pollinated biomes).
 #   (14,0)  term +2.2438: the noise-only slab (41/231) becomes a cave 102..119.
 #   (52,40) term -0.3721: the floor drops 40 -> 33 and the ceiling rises 236 -> 240.
-#   (28,-13) term -0.0158: both noise-only boundaries 41/232 are kept.
+#   (28,-13) term -0.0158: both noise-only boundaries 41/232 are kept (with the
+#           pollinated_caves pile at 35 and cave_air at 36..37).
 #
 # The `execute in` probes read the dimension's server world directly. `ctl block`
 # reads the client world, which streams chunks around the player - so the leg
@@ -370,6 +396,8 @@ echo "server probe [28,41,-13]: $kept_floor_probe"
 # What these legs claim is that the ceiling run reaches y 250 and is solid.
 ceiling_top_probe=$(ctl command "execute in $DIMENSION unless block 0 250 0 minecraft:air run say BZ_CEILING_TOP_SOLID" 2>&1 | tr -d '\n')
 echo "server probe [0,250,0]: $ceiling_top_probe"
+cave0_air_probe=$(ctl command "execute in $DIMENSION if block 0 47 0 minecraft:cave_air run say BZ_CAVE0_AIR" 2>&1 | tr -d '\n')
+echo "server probe [0,47,0]: $cave0_air_probe"
 before=$(ctl state)
 home_dim=$(jq -r '.dimension' <<<"$before")
 home_pos=$(jq -r '.player.position | join(" ")' <<<"$before")
@@ -441,8 +469,12 @@ if [ "$SELFTEST" != 1 ]; then
         || fail "the server does not read the kept floor at [28,41,-13]: $kept_floor_probe"
     grep -q 'BZ_CEILING_TOP_SOLID' <<<"$ceiling_top_probe" \
         || fail "the server does not read the ceiling block at [0,250,0]: $ceiling_top_probe"
-    [ "$(solid_count "$solid_server")" -eq 31 ] \
-        || fail "the positive biome term did not fill [0,30..60,0]: $solid_server"
+    [ "$(solid_count "$solid_server")" -eq 25 ] \
+        || fail "the positive biome term did not fill [0,30..60,0] minus the pollinated_caves carve: $solid_server"
+    [ "$(jq -r '.blocks[] | select(.[1] == 46) | .[3]' <<<"$solid_server")" = "the_bumblezone:pile_of_pollen[layers=3]" ] \
+        || fail "pollinated_caves wrote no pile_of_pollen[layers=3] at [0,46,0]: $solid_server"
+    grep -q 'BZ_CAVE0_AIR' <<<"$cave0_air_probe" \
+        || fail "pollinated_caves carved no minecraft:cave_air at [0,47,0]: $cave0_air_probe"
     [ "$(jq -r '[.blocks[][1]] | max' <<<"$cave_floor_server")" = 101 ] \
         || fail "the biome term did not pin the cave floor top at 101 in [14,*,0]: $cave_floor_server"
     [ "$(solid_count "$cave_floor_server")" -eq 7 ] \
@@ -457,8 +489,10 @@ if [ "$SELFTEST" != 1 ]; then
         || fail "the moved floor run is not 30..33: $moved_floor_server"
     [ "$(jq -r '[.blocks[][1]] | max' <<<"$kept_floor_server")" = 41 ] \
         || fail "the small term moved the kept column [28,*,-13] off the noise-only 41: $kept_floor_server"
-    [ "$(solid_count "$kept_floor_server")" -eq 12 ] \
-        || fail "the kept floor run is not 30..41: $kept_floor_server"
+    [ "$(solid_count "$kept_floor_server")" -eq 10 ] \
+        || fail "the kept floor run is not 30..41 minus the pollinated_caves carve: $kept_floor_server"
+    [ "$(jq -r '.blocks[] | select(.[1] == 35) | .[3]' <<<"$kept_floor_server")" = "the_bumblezone:pile_of_pollen[layers=3]" ] \
+        || fail "pollinated_caves wrote no pile_of_pollen[layers=3] at [28,35,-13]: $kept_floor_server"
     [ "$(solid_count "$ceiling_top_server")" -eq 2 ] \
         || fail "the ceiling layer did not reach the top y 255: $ceiling_top_server"
     grep -Fq '"block":"minecraft:honeycomb_block"' <<<"$solid_state" \
@@ -519,10 +553,12 @@ echo "surface top [64,45,76] crystal_canyon: $surf_cc_top; ten below [64,35,76]:
 # second plain-Python implementation of the density and the seven-layer biome
 # source, plus the rule's own evaluator): at seed 20261105 (-144,-20) has floor
 # top 44 and its biome cell is floral_meadow at y 41..46, so the rule's floral
-# branch paints grass_block on the top and dirt below it; (-320,-200) has
-# ceiling bottom 231 with bumbling_beepartments at y 229..233, so the ceiling
-# run's bottom block is filled porous honeycomb. The bounded waits cover a
-# freshly force-loaded chunk's generation.
+# branch paints grass_block on the top and dirt below it; (-320,-199) has
+# ceiling bottom 232 with bumbling_beepartments there, so the ceiling run's
+# bottom block is filled porous honeycomb (the old (-320,231,-200) ceiling
+# bottom is carved to cave_air by the carried pollinated_caves step-0 feature,
+# so the probe uses the untouched ceiling bottom (-320,232,-199)). The bounded
+# waits cover a freshly force-loaded chunk's generation.
 ctl command "execute in $DIMENSION run forceload add -144 -20" >/dev/null
 ctl command "execute in $DIMENSION run forceload add -320 -200" >/dev/null
 ctl wait 20 >/dev/null
@@ -537,11 +573,11 @@ probe_until() { # <x> <y> <z> <block> <marker>: bounded wait for a server-side b
 }
 floral_top=$(probe_until -144 44 -20 'minecraft:grass_block[snowy=false]' BZ_FLORAL_TOP)
 floral_dirt=$(probe_until -144 42 -20 minecraft:dirt BZ_FLORAL_DIRT)
-bumble_ceil=$(probe_until -320 231 -200 the_bumblezone:filled_porous_honeycomb_block BZ_BUMBLE_CEIL)
+bumble_ceil=$(probe_until -320 232 -199 the_bumblezone:filled_porous_honeycomb_block BZ_BUMBLE_CEIL)
 floral_air=$(ctl command "execute in $DIMENSION if block -144 45 -20 minecraft:air run say BZ_FLORAL_AIR" 2>&1 | tr -d '\n')
-bumble_air=$(ctl command "execute in $DIMENSION if block -320 230 -200 minecraft:air run say BZ_BUMBLE_AIR" 2>&1 | tr -d '\n')
+bumble_air=$(ctl command "execute in $DIMENSION if block -320 231 -199 minecraft:air run say BZ_BUMBLE_AIR" 2>&1 | tr -d '\n')
 echo "surface floral top [(-144,44,-20)]: $floral_top; top-2: $floral_dirt; above: $floral_air"
-echo "surface bumbling ceiling bottom [(-320,231,-200)]: $bumble_ceil; below: $bumble_air"
+echo "surface bumbling ceiling bottom [(-320,232,-199)]: $bumble_ceil; below: $bumble_air"
 
 # The last two unread materials. Columns derived independently by
 # `tools/terrain_noise.py --surface` (a second plain-Python implementation of
@@ -552,10 +588,12 @@ echo "surface bumbling ceiling bottom [(-320,231,-200)]: $bumble_ceil; below: $b
 #    surface depth 2, secondary -0.226: the bumbling floor branch's stone_depth
 #    (secondary 4) holds (1 <= 1 + 2 + 1), so the top is beehive_beeswax and
 #    never the honeycomb fallback;
-#  - (-484,300): floor top 94, the zoomed biome is hive_wall, surface depth 0,
-#    secondary -0.282: the hive branch's first condition (not y_above 40 with
-#    the depth multiplier) is false at depth 0, so the porous condition paints
-#    porous_honeycomb_block - not the filled variant;
+#  - (-484,292): floor top 86, the zoomed biome is hive_wall, surface depth 0:
+#    the hive branch's first condition (not y_above 40 with the depth
+#    multiplier) is false at depth 0, so the porous condition paints
+#    porous_honeycomb_block - not the filled variant (the old (-484,94,300)
+#    depth-0 top is overwritten by a pollinated_caves filled_porous shell cell,
+#    so the probe uses the untouched depth-0 column (-484,292));
 #  - (-484,300) ceiling face: ceiling bottom 112, the zoomed biome at y 112 is
 #    hive_pillar, surface depth 0, secondary -0.282. The hive porous condition
 #    is a *floor-type* stone_depth (surface_type floor), so it reads the
@@ -571,11 +609,11 @@ ctl command "execute in $DIMENSION run forceload add -484 300" >/dev/null
 ctl wait 20 >/dev/null
 wax_floor=$(probe_until -256 43 46 the_bumblezone:beehive_beeswax BZ_BEESWAX_FLOOR)
 wax_plain=$(ctl command "execute in $DIMENSION if block -256 43 46 minecraft:honeycomb_block run say BZ_BEESWAX_PLAIN" 2>&1 | tr -d '\n')
-porous_top=$(probe_until -484 94 300 the_bumblezone:porous_honeycomb_block BZ_POROUS_DEPTH0)
-porous_filled=$(ctl command "execute in $DIMENSION if block -484 94 300 the_bumblezone:filled_porous_honeycomb_block run say BZ_POROUS_FILLED" 2>&1 | tr -d '\n')
-porous_plain=$(ctl command "execute in $DIMENSION if block -484 94 300 minecraft:honeycomb_block run say BZ_POROUS_PLAIN" 2>&1 | tr -d '\n')
+porous_top=$(probe_until -484 86 292 the_bumblezone:porous_honeycomb_block BZ_POROUS_DEPTH0)
+porous_filled=$(ctl command "execute in $DIMENSION if block -484 86 292 the_bumblezone:filled_porous_honeycomb_block run say BZ_POROUS_FILLED" 2>&1 | tr -d '\n')
+porous_plain=$(ctl command "execute in $DIMENSION if block -484 86 292 minecraft:honeycomb_block run say BZ_POROUS_PLAIN" 2>&1 | tr -d '\n')
 echo "surface bumbling floor top [(-256,43,46)]: $wax_floor; honeycomb: $wax_plain"
-echo "surface hive depth-0 top [(-484,94,300)]: $porous_top; filled: $porous_filled; honeycomb: $porous_plain"
+echo "surface hive depth-0 top [(-484,86,292)]: $porous_top; filled: $porous_filled; honeycomb: $porous_plain"
 porous_ceil=$(ctl command "execute in $DIMENSION if block -484 112 300 the_bumblezone:porous_honeycomb_block run say BZ_POROUS_CEIL" 2>&1 | tr -d '\n')
 porous_ceil_filled=$(ctl command "execute in $DIMENSION if block -484 112 300 the_bumblezone:filled_porous_honeycomb_block run say BZ_POROUS_CEIL_FILLED" 2>&1 | tr -d '\n')
 porous_ceil_plain=$(probe_until -484 112 300 minecraft:honeycomb_block BZ_POROUS_CEIL_PLAIN)
@@ -652,7 +690,7 @@ if [ "$SELFTEST" != 1 ]; then
     grep -q BZ_FLORAL_AIR <<<"$floral_air" \
         || fail "the floral_meadow floor top has no air above it: $floral_air"
     grep -q BZ_BUMBLE_CEIL <<<"$bumble_ceil" \
-        || fail "the bumbling_beepartments ceiling bottom [(-320,231,-200)] is not filled porous honeycomb: $bumble_ceil"
+        || fail "the bumbling_beepartments ceiling bottom [(-320,232,-199)] is not filled porous honeycomb: $bumble_ceil"
     grep -q BZ_BUMBLE_AIR <<<"$bumble_air" \
         || fail "the bumbling_beepartments ceiling bottom has no cave below it: $bumble_air"
     grep -q BZ_BEESWAX_FLOOR <<<"$wax_floor" \
@@ -661,7 +699,7 @@ if [ "$SELFTEST" != 1 ]; then
         fail "the bumbling_beepartments floor top is plain honeycomb as well: $wax_plain"
     fi
     grep -q BZ_POROUS_DEPTH0 <<<"$porous_top" \
-        || fail "the depth-0 hive column top [(-484,94,300)] is not porous_honeycomb_block: $porous_top"
+        || fail "the depth-0 hive column top [(-484,86,292)] is not porous_honeycomb_block: $porous_top"
     if grep -q BZ_POROUS_FILLED <<<"$porous_filled"; then
         fail "the depth-0 hive column top is the filled variant: $porous_filled"
     fi
@@ -1448,37 +1486,37 @@ say "the thinned boundary rows follow the jar's per-row chance (decoration oracl
 # the decorated chunk (216,264): z=8 -> cells (x=0..15, z=8), x=8 -> cells
 # (x=8, z=0..15). Every cell is a server-side `if block` probe of
 # the_bumblezone:beehive_beeswax, so each bit is a fail-capable assertion.
-THIN_Z8_5="1001011101100111"
-THIN_Z8_6="1001001100101010"
-THIN_Z8_250="0110001000101110"
-THIN_Z8_251="1101111101101111"
-THIN_X8_5="1101110101000111"
-THIN_X8_6="1101100000001110"
-THIN_X8_250="0101011000000000"
-THIN_X8_251="0000101101110111"
+THIN_Z8_5="1101111001001110"
+THIN_Z8_6="1010000011011101"
+THIN_Z8_250="1000101000100000"
+THIN_Z8_251="1010011001101101"
+THIN_X8_5="1011111000011110"
+THIN_X8_6="1000011111000000"
+THIN_X8_250="0000000101000010"
+THIN_X8_251="1111101001101110"
 # The second hive_pillar decoration origin, chunk (232,232) at [3712,0,3712],
 # has its own decoration seed and therefore its own eight masks:
 # tools/wax_oracle.py --plan 20261105 232 232 (verified by --check-e2e).
-CHUNK2_Z8_5="1111011101111111"
-CHUNK2_Z8_6="0001100000000001"
-CHUNK2_Z8_250="0000000011001101"
-CHUNK2_Z8_251="0011010111110111"
-CHUNK2_X8_5="0111100000100000"
-CHUNK2_X8_6="0000100000101011"
-CHUNK2_X8_250="0110010010000010"
-CHUNK2_X8_251="0110011110110011"
+CHUNK2_Z8_5="1001110001111011"
+CHUNK2_Z8_6="1101000000000011"
+CHUNK2_Z8_250="0000010011000100"
+CHUNK2_Z8_251="0110110011111111"
+CHUNK2_X8_5="1111111100110001"
+CHUNK2_X8_6="0001010100011000"
+CHUNK2_X8_250="1101000010001010"
+CHUNK2_X8_251="0011111010010111"
 # The third hive_pillar decoration origin, chunk (248,216) at [3968,0,3456],
 # whose 3x3 quart neighbourhood is mixed (six non-hive_pillar neighbours).
 # Its eight masks come from tools/wax_oracle.py --plan 20261105 248 216
 # (verified by --check-e2e).
-CHUNK3_Z8_5="1110101110001010"
-CHUNK3_Z8_6="0101010000010110"
-CHUNK3_Z8_250="1010011001000000"
-CHUNK3_Z8_251="0101110110011010"
-CHUNK3_X8_5="1101011110111101"
-CHUNK3_X8_6="0001100000011000"
-CHUNK3_X8_250="0000100000000000"
-CHUNK3_X8_251="0111001110111011"
+CHUNK3_Z8_5="1111111111111111"
+CHUNK3_Z8_6="0110111010000100"
+CHUNK3_Z8_250="0010000000000110"
+CHUNK3_Z8_251="1011111111011111"
+CHUNK3_X8_5="1111101011101001"
+CHUNK3_X8_6="0101001010111110"
+CHUNK3_X8_250="1010010000000000"
+CHUNK3_X8_251="0110011110111011"
 thin_mask_z_at() { # <origin_x> <origin_z> <y> <fixed_z> <marker>: cells x=0..15 -> 16-char mask
     local ox=$1 oz=$2 y=$3 fz=$4 marker=$5 x reply mask=""
     for x in $(seq 0 15); do
@@ -1979,7 +2017,7 @@ if [ "$SELFTEST" != 1 ]; then
     grep -q '] BZ_WAXSTONE_COBBLE' <<<"$waxstone_cobble" \
         || fail "wax_and_stone_surface_bands wrote no sugar_infused_cobblestone at [$WAXSTONE_COBBLE_CELL]: $waxstone_cobble"
     grep -q '] BZ_WAXSTONE_BOTTOM' <<<"$waxstone_bottom" \
-        || fail "the grate fill did not reach its 6th block down at [$WAXSTONE_GRATE_BOTTOM_CELL]: $waxstone_bottom"
+        || fail "the grate fill did not reach its 5th block down at [$WAXSTONE_GRATE_BOTTOM_CELL]: $waxstone_bottom"
     if grep -q '] BZ_WAXSTONE_STOP' <<<"$waxstone_stop"; then
         fail "the grate fill went past its depth at [$WAXSTONE_GRATE_STOP_CELL]: $waxstone_stop"
     fi
@@ -2110,6 +2148,82 @@ cmp -s "$SHOT_DIR/pollen-baseline.png" "$SHOT_DIR/pollen-chat.png" \
     && fail "the pollen frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/pollen-chat.png $(sha256sum "$SHOT_DIR/pollen-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/pollen-chat.png") B"
 
+say "the carried pollinated_caves feature runs during pollinated_fields decoration"
+# The jar's pollinated_caves placed feature sits in pollinated_fields step 0
+# (and pollinated_pillar step 0) with an empty placement list, so during
+# decoration the feature origin is the chunk origin. In the force-loaded
+# pollinated_fields chunk (-18,-15) at [-288,0,-240] it draws OpenSimplex2F
+# noises (seed and seed + 3451) at (x * 0.01, z * 0.01, y * 0.0325), carves
+# minecraft:cave_air and writes pile_of_pollen[layers=3] and
+# filled_porous_honeycomb_block shell cells. tools/pollinated_caves_oracle.py
+# re-derives every cell and --check-e2e pinned the cells below before launch.
+# No /place feature ran.
+POLLEN_CAVE_BIOME_REPLY=$(dimension_biome_at "$POLLEN_CAVE_CENTER_X" "$POLLEN_CAVE_CENTER_Z")
+echo "pollen caves search reply [$POLLEN_CAVE_CENTER_X,0,$POLLEN_CAVE_CENTER_Z]: $POLLEN_CAVE_BIOME_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$POLLEN_CAVE_BIOME" <<<"$POLLEN_CAVE_BIOME_REPLY" \
+        || fail "the pollinated_caves chunk's y=0 readout is not pollinated_fields: $POLLEN_CAVE_BIOME_REPLY"
+fi
+ctl command "execute in $DIMENSION run forceload add $POLLEN_CAVE_X $POLLEN_CAVE_Z" >/dev/null
+pollen_cave_ready=""
+for i in $(seq 1 40); do
+    pollen_cave_ready=$(ctl command "execute in $DIMENSION unless block $POLLEN_CAVE_X 0 $POLLEN_CAVE_Z minecraft:air run say BZ_POLLEN_CAVE_READY" 2>&1 | tr -d '\n')
+    if grep -q BZ_POLLEN_CAVE_READY <<<"$pollen_cave_ready"; then break; fi
+    ctl wait 5 >/dev/null
+done
+echo "generated floor [$POLLEN_CAVE_X,0,$POLLEN_CAVE_Z]: $pollen_cave_ready"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_POLLEN_CAVE_READY' <<<"$pollen_cave_ready" \
+        || fail "the pollinated_fields chunk (-18,-15) did not generate: $pollen_cave_ready"
+fi
+read -r POLLEN_CAVE_CX POLLEN_CAVE_CY POLLEN_CAVE_CZ <<<"$POLLEN_CAVE_CELL"
+read -r POLLEN_CAVE_PX POLLEN_CAVE_PY POLLEN_CAVE_PZ <<<"$POLLEN_CAVE_PILE_CELL"
+read -r POLLEN_CAVE_SX POLLEN_CAVE_SY POLLEN_CAVE_SZ <<<"$POLLEN_CAVE_SHELL_CELL"
+read -r POLLEN_CAVE_DX POLLEN_CAVE_DY POLLEN_CAVE_DZ <<<"$POLLEN_CAVE_DIFF_CELL"
+pollen_cave=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_CX $POLLEN_CAVE_CY $POLLEN_CAVE_CZ minecraft:cave_air run say BZ_POLLEN_CAVE" 2>&1 | tr -d '\n')
+echo "pollen cave cell [$POLLEN_CAVE_CELL]: $pollen_cave"
+pollen_cave_pile=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_PX $POLLEN_CAVE_PY $POLLEN_CAVE_PZ the_bumblezone:pile_of_pollen[layers=3] run say BZ_POLLEN_CAVE_PILE" 2>&1 | tr -d '\n')
+echo "pollen cave pile cell [$POLLEN_CAVE_PILE_CELL]: $pollen_cave_pile"
+pollen_cave_shell=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_SX $POLLEN_CAVE_SY $POLLEN_CAVE_SZ the_bumblezone:filled_porous_honeycomb_block run say BZ_POLLEN_CAVE_SHELL" 2>&1 | tr -d '\n')
+echo "pollen cave shell cell [$POLLEN_CAVE_SHELL_CELL]: $pollen_cave_shell"
+pollen_cave_diff=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_DX $POLLEN_CAVE_DY $POLLEN_CAVE_DZ the_bumblezone:filled_porous_honeycomb_block run say BZ_POLLEN_CAVE_DIFF" 2>&1 | tr -d '\n')
+echo "pollen cave differential untouched cell [$POLLEN_CAVE_DIFF_CELL]: $pollen_cave_diff"
+pollen_cave_diff_air=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_DX $POLLEN_CAVE_DY $POLLEN_CAVE_DZ minecraft:cave_air run say BZ_POLLEN_CAVE_DIFF_CAVE" 2>&1 | tr -d '\n')
+echo "pollen cave differential cave probe [$POLLEN_CAVE_DIFF_CELL]: $pollen_cave_diff_air"
+pollen_cave_diff_pile=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_DX $POLLEN_CAVE_DY $POLLEN_CAVE_DZ the_bumblezone:pile_of_pollen run say BZ_POLLEN_CAVE_DIFF_PILE" 2>&1 | tr -d '\n')
+echo "pollen cave differential pile probe [$POLLEN_CAVE_DIFF_CELL]: $pollen_cave_diff_pile"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_POLLEN_CAVE' <<<"$pollen_cave" \
+        || fail "pollinated_caves wrote no minecraft:cave_air at [$POLLEN_CAVE_CELL]: $pollen_cave"
+    grep -q '] BZ_POLLEN_CAVE_PILE' <<<"$pollen_cave_pile" \
+        || fail "pollinated_caves wrote no pile_of_pollen[layers=3] at [$POLLEN_CAVE_PILE_CELL]: $pollen_cave_pile"
+    grep -q '] BZ_POLLEN_CAVE_SHELL' <<<"$pollen_cave_shell" \
+        || fail "pollinated_caves wrote no filled_porous_honeycomb_block shell at [$POLLEN_CAVE_SHELL_CELL]: $pollen_cave_shell"
+    grep -q '] BZ_POLLEN_CAVE_DIFF' <<<"$pollen_cave_diff" \
+        || fail "the differential cell [$POLLEN_CAVE_DIFF_CELL] is not the untouched filled_porous_honeycomb_block: $pollen_cave_diff"
+    if grep -q '] BZ_POLLEN_CAVE_DIFF_CAVE' <<<"$pollen_cave_diff_air"; then
+        fail "pollinated_caves carved the differential cell [$POLLEN_CAVE_DIFF_CELL] to cave_air: $pollen_cave_diff_air"
+    fi
+    if grep -q '] BZ_POLLEN_CAVE_DIFF_PILE' <<<"$pollen_cave_diff_pile"; then
+        fail "pollinated_caves wrote pile_of_pollen on the differential cell [$POLLEN_CAVE_DIFF_CELL]: $pollen_cave_diff_pile"
+    fi
+fi
+probe_biome "/the_bumblezone features the_bumblezone:pollinated_fields" "the_bumblezone:pollinated_fields features: 19 entries"
+echo "probe /the_bumblezone features the_bumblezone:pollinated_fields (caves)"
+echo "reply: $PROBE_LINES"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$POLLEN_FIELDS_READOUT" <<<"$PROBE_LINES" \
+        || fail "the pollinated_fields feature readout did not name the carried pollinated_caves in step 0: $PROBE_LINES"
+fi
+ctl screenshot "$SHOT_DIR/pollen-caves-baseline.png" || fail "ctl screenshot failed (pollen caves baseline)"
+ctl command "execute in $DIMENSION run say BZ_POLLEN_CAVE_SUMMARY chunk $((POLLEN_CAVE_X / 16)),$((POLLEN_CAVE_Z / 16)) cave $(grep -q '] BZ_POLLEN_CAVE' <<<"$pollen_cave" && echo yes || echo no) pile $(grep -q '] BZ_POLLEN_CAVE_PILE' <<<"$pollen_cave_pile" && echo yes || echo no) shell $(grep -q '] BZ_POLLEN_CAVE_SHELL' <<<"$pollen_cave_shell" && echo yes || echo no) diff $(grep -q '] BZ_POLLEN_CAVE_DIFF' <<<"$pollen_cave_diff" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/pollen-caves-chat.png" || fail "ctl screenshot failed (pollen caves frame)"
+[ -s "$SHOT_DIR/pollen-caves-chat.png" ] || fail "the pollen caves frame was not written"
+cmp -s "$SHOT_DIR/pollen-caves-baseline.png" "$SHOT_DIR/pollen-caves-chat.png" \
+    && fail "the pollen caves frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/pollen-caves-chat.png $(sha256sum "$SHOT_DIR/pollen-caves-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/pollen-caves-chat.png") B"
+
 say "the carried feature type writes the jar's boundary layers"
 # /place feature runs a configured feature through LevelRef::place_feature at
 # this pin; the jar's beehive_beeswax_boundaries writes the level's bottom
@@ -2203,6 +2317,13 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
         || fail "control: the unmodded game accepted the pile_of_pollen probe: $control_pollen"
     if grep -q '] BZ_POLLEN_CONTROL' <<<"$control_pollen"; then
         fail "control: the unmodded game ran the pile_of_pollen probe: $control_pollen"
+    fi
+    control_cave=$(ctl command "execute in $DIMENSION if block $POLLEN_CAVE_CX $POLLEN_CAVE_CY $POLLEN_CAVE_CZ minecraft:cave_air run say BZ_POLLEN_CAVE_CONTROL" 2>&1 | tr -d '\n')
+    echo "control pollen cave probe: $control_cave"
+    grep -qi "unknown dimension" <<<"$control_cave" \
+        || fail "control: the unmodded game accepted the BZ dimension for the cave probe: $control_cave"
+    if grep -q '] BZ_POLLEN_CAVE_CONTROL' <<<"$control_cave"; then
+        fail "control: the unmodded game ran the cave probe: $control_cave"
     fi
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
@@ -2306,9 +2427,10 @@ if [ "$SELFTEST" = 1 ]; then
     fi
     echo "SELFTEST: the chunk2 thinned rows were thinned, not all wax (y5 $CHUNK2_Z8_5_GOT y6 $CHUNK2_Z8_6_GOT y250 $CHUNK2_Z8_250_GOT y251 $CHUNK2_Z8_251_GOT)"
     # The third origin's inverted claim: all four thinned rows at chunk
-    # (248,216) are all wax (no thinning). False for this package.
-    if [ "$CHUNK3_Z8_5_GOT" = "1111111111111111" ] || [ "$CHUNK3_Z8_6_GOT" = "1111111111111111" ] \
-        || [ "$CHUNK3_Z8_250_GOT" = "1111111111111111" ] || [ "$CHUNK3_Z8_251_GOT" = "1111111111111111" ]; then
+    # (248,216) are all wax (no thinning). False for this package: y 6, 250
+    # and 251 are thinned (y 5 happens to be all wax under the 0.1.24 seed).
+    if [ "$CHUNK3_Z8_5_GOT" = "1111111111111111" ] && [ "$CHUNK3_Z8_6_GOT" = "1111111111111111" ] \
+        && [ "$CHUNK3_Z8_250_GOT" = "1111111111111111" ] && [ "$CHUNK3_Z8_251_GOT" = "1111111111111111" ]; then
         fail "SELFTEST: the chunk3 thinned rows were all wax (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the chunk3 thinned rows were thinned, not all wax (y5 $CHUNK3_Z8_5_GOT y6 $CHUNK3_Z8_6_GOT y250 $CHUNK3_Z8_250_GOT y251 $CHUNK3_Z8_251_GOT)"
@@ -2458,6 +2580,19 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the differential column was pile_of_pollen (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the differential column stayed air, not pile_of_pollen"
+    # The pollinated_caves leg's inverted claims: the carved cell is solid (not
+    # cave_air) and the pile cell is not pile_of_pollen. Both are false for
+    # this package (the feature carved cave_air and wrote pile_of_pollen).
+    if grep -q '] BZ_POLLEN_CAVE' <<<"$pollen_cave"; then
+        echo "SELFTEST: the carved cell was cave_air, not solid"
+    else
+        fail "SELFTEST: the carved cell was solid (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_POLLEN_CAVE_PILE' <<<"$pollen_cave_pile"; then
+        echo "SELFTEST: the pile cell was pile_of_pollen, not solid"
+    else
+        fail "SELFTEST: the pile cell was not pile_of_pollen (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -2470,6 +2605,13 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the positive biome term left the column air (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the positive biome term filled the column, not air"
+    # The [0,30..60,0] column's inverted claim: pollinated_caves left it
+    # untouched (no cave_air carve). False for this package.
+    if grep -q '] BZ_CAVE0_AIR' <<<"$cave0_air_probe"; then
+        echo "SELFTEST: the [0,30..60,0] column carried the pollinated_caves carve, not an untouched fill"
+    else
+        fail "SELFTEST: the [0,30..60,0] column was untouched by pollinated_caves (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
     # The kept column's inverted claim: the small term moves it anyway. It is
     # false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$kept_floor_server")" != 41 ]; then
@@ -2479,4 +2621,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, and the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, and the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle"

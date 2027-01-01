@@ -19,10 +19,11 @@ horizon-core/src/random.rs` and `random/worldgen.rs`):
     `set_decoration_seed(world_seed, chunk_x*16, chunk_z*16)` and then
     `set_feature_seed(feature_seed, index, step)`; the game sorts the carried
     step-0 features across the biome source's sorted biomes (reversed
-    post-order), so with 0.1.22's wax_and_stone_surface_bands in
-    howling_constructs the order is wax_and_stone_surface_bands (index 0),
-    beehive_beeswax_boundaries (index 1), carvable_wax_roads (2),
-    glistering_honey_crystal_ceiling_bands (3); beehive's step is 0;
+    post-order); this tool replays the pin's `build_features_per_step` over
+    the authored biome JSONs (since 0.1.24 the order is pollinated_caves (0),
+    wax_and_stone_surface_bands (1), beehive_beeswax_boundaries (2),
+    carvable_wax_roads (3), glistering_honey_crystal_ceiling_bands (4));
+    beehive's step is 0;
   * the feature draws in its own order: the ceiling run top-down
     (255, 254, 253, 252, 251, 250), then the floor run bottom-up (0..6); the
     rows with diff <= 4 are always filled and draw nothing; the thinned rows
@@ -46,9 +47,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import struct
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 
 MASK64 = (1 << 64) - 1
 GOLDEN_RATIO = 0x9E37_79B9_7F4A_7C15
@@ -201,6 +206,67 @@ class WorldgenRandom:
         self.set_seed(_s64(seed + index + step * 10000))
 
 
+def feature_step_order() -> dict[int, list[str]]:
+    """Replay the pin's `build_features_per_step` over the authored biomes.
+
+    The game's `ResolvedBiomeSource::possible_biomes()` is a `BTreeSet`, so the
+    registered biome source's biomes arrive sorted by id; the graph walk is the
+    pin's post-order reversed into each step's feature list.
+    """
+    files = sorted((ROOT / "data/the_bumblezone/worldgen/biome").glob("*.json"))
+    biome_lists = []
+    for path in files:
+        data = json.loads(path.read_text())
+        steps = [[str(f) for f in step] for step in data.get("features") or []]
+        biome_lists.append(("the_bumblezone:" + path.stem, steps))
+    encountered: list[str] = []
+    ident: dict[str, int] = {}
+    graph: dict[tuple[int, int], set[tuple[int, int]]] = {}
+    for _name, steps in biome_lists:
+        previous = None
+        for step, features in enumerate(steps):
+            for feature in features:
+                if feature not in ident:
+                    ident[feature] = len(encountered)
+                    encountered.append(feature)
+                node = (step, ident[feature])
+                graph.setdefault(node, set())
+                if previous is not None:
+                    graph[previous].add(node)
+                previous = node
+    colors: dict[tuple[int, int], int] = {}
+    ordered: list[tuple[int, int]] = []
+    stack: list[tuple[tuple[int, int], bool]] = []
+    for root in sorted(graph):
+        if colors.get(root) == 2:
+            continue
+        stack.append((root, False))
+        while stack:
+            node, finish = stack.pop()
+            if finish:
+                colors[node] = 2
+                ordered.append(node)
+                continue
+            if colors.get(node) == 2:
+                continue
+            if colors.get(node) == 1:
+                raise SystemExit("FAIL feature order cycle")
+            colors[node] = 1
+            stack.append((node, True))
+            for nxt in reversed(sorted(graph[node])):
+                stack.append((nxt, False))
+    result: dict[int, list[str]] = {}
+    for step, index in reversed(ordered):
+        result.setdefault(step, []).append(encountered[index])
+    return result
+
+
+def feature_index(placed: str, step: int) -> int:
+    """The step-local index `set_feature_seed` mixes into the feature seed."""
+    order = feature_step_order().get(step, [])
+    return order.index(f"the_bumblezone:{placed}")
+
+
 def wax_boundary_layers(min_y: int, max_y: int) -> list[tuple[int, int]]:
     rows = [(y, max_y + 1 - y) for y in range(max_y - 5, max_y + 1)][::-1]
     rows += [(y, y - min_y) for y in range(min_y, min_y + 7)]
@@ -216,7 +282,9 @@ def decoration_rows(seed: int, chunk_x: int, chunk_z: int) -> list[dict]:
     the 16x16 cells the seeded draw writes wax into."""
     rng = WorldgenRandom()
     feature_seed = rng.set_decoration_seed(seed, chunk_x * 16, chunk_z * 16)
-    rng.set_feature_seed(feature_seed, 1, 0)
+    rng.set_feature_seed(
+        feature_seed, feature_index("beehive_beeswax_boundaries", 0), 0
+    )
     out = []
     for y, diff in wax_boundary_layers(0, 255):
         threshold = wax_layer_threshold(diff)

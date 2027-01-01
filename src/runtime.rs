@@ -949,21 +949,23 @@ pub fn spawners_line(biome: &str) -> String {
 /// Feature types this port can actually place today: the jar's
 /// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
-/// `wax_and_stone_surface_bands` (0.1.22) and `layered_block_surface`
-/// (0.1.23), whose Java bodies write only blocks the port carries (the
-/// boundary wax; the carving wax and the vanilla dirt family; the glistering
-/// honey crystal and the surface's filled porous honeycomb; the carving wax
-/// and the sugar-infused stone/cobblestone; the layered pile of pollen and its
-/// suspicious variant). Every other configured feature the jar's biomes
-/// reference needs a custom `FeatureType` whose Java body places blocks,
-/// fluids, entities or NBT templates the port does not carry. The readout
-/// prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 5] = [
+/// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
+/// (0.1.23) and `pollinated_caves` (0.1.24), whose Java bodies write only
+/// blocks the port carries (the boundary wax; the carving wax and the vanilla
+/// dirt family; the glistering honey crystal and the surface's filled porous
+/// honeycomb; the carving wax and the sugar-infused stone/cobblestone; the
+/// layered pile of pollen and its suspicious variant; the carved cave air, the
+/// pile of pollen and the filled porous shell). Every other configured feature
+/// the jar's biomes reference needs a custom `FeatureType` whose Java body
+/// places blocks, fluids, entities or NBT templates the port does not carry.
+/// The readout prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 6] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
     "the_bumblezone:wax_and_stone_surface_bands",
     "the_bumblezone:layered_block_surface",
+    "the_bumblezone:pollinated_caves",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1217,6 +1219,101 @@ pub fn biome_tag_members(tag: &str) -> Option<&'static [&'static str]> {
         .iter()
         .find(|row| row.tag == tag)
         .map(|row| row.members)
+}
+
+// ----- the jar's pollinated_caves feature rules -----
+
+/// The jar's `pollinated_caves` noise scales: `noise3_Classic(x * 0.01D,
+/// z * 0.01D, y * 0.0325D)`.
+pub const POLLINATED_CAVES_XZ_SCALE: f64 = 0.01;
+pub const POLLINATED_CAVES_Y_SCALE: f64 = 0.0325;
+
+/// The second generator's seed offset: `new OpenSimplex2F(seed + 3451)`.
+pub const POLLINATED_CAVES_SEED_OFFSET: i64 = 3451;
+
+/// `noise1 >= 0.037D` leaves the cave branch (and `z` skips on these bands).
+pub const POLLINATED_CAVES_NOISE_GATE: f64 = 0.037;
+pub const POLLINATED_CAVES_SKIP_BAND_1: f64 = 0.2;
+pub const POLLINATED_CAVES_SKIP_BAND_2: f64 = 0.4;
+pub const POLLINATED_CAVES_SKIP_BAND_3: f64 = 0.6;
+
+/// `finalNoise < 0.015f` carves; `finalNoise > 0.0105f` writes the filled
+/// porous honeycomb shell when `(noise * 3) % 2 < 0.35D`. The jar compares the
+/// double against the float literals widened to double.
+pub const POLLINATED_CAVES_CAVE_LIMIT: f64 = 0.015_f32 as f64;
+pub const POLLINATED_CAVES_SHELL_LIMIT: f64 = 0.0105_f32 as f64;
+pub const POLLINATED_CAVES_SHELL_PHASE: f64 = 0.35;
+
+/// The block tag the jar's `carve` refuses to cut (`BzTags.FORCE_CAVE_TO_NOT_CARVE`).
+pub const FORCE_CAVE_TO_NOT_CARVE_TAG: &str =
+    "the_bumblezone:worldgen_checks/force_cave_to_not_carve";
+
+/// The jar's `Math.max((30f - y) / 90f, 0)` widened to double: the float
+/// subtraction and division first, as the jar's float literals do.
+#[must_use]
+pub fn pollinated_caves_height_pressure(y_offset: i32) -> f64 {
+    let pressure = (30.0_f32 - y_offset as f32) / 90.0_f32;
+    f64::from(pressure.max(0.0_f32))
+}
+
+/// The jar's `finalNoise = noise1^2 + noise2^2 + heightPressure`.
+#[must_use]
+pub fn pollinated_caves_cave_value(noise1: f64, noise2: f64, y_offset: i32) -> f64 {
+    noise1 * noise1 + noise2 * noise2 + pollinated_caves_height_pressure(y_offset)
+}
+
+/// The jar's z skip: `z += 6/4/2` on `>= 0.6/0.4/0.2`, else 0.
+#[must_use]
+pub fn pollinated_caves_dz_skip(value: f64) -> i32 {
+    if value >= POLLINATED_CAVES_SKIP_BAND_3 {
+        6
+    } else if value >= POLLINATED_CAVES_SKIP_BAND_2 {
+        4
+    } else if value >= POLLINATED_CAVES_SKIP_BAND_1 {
+        2
+    } else {
+        0
+    }
+}
+
+/// The jar's pile layers: `(int) Math.max(Math.min((noise + 1D) * 3D, 8), 1)`.
+#[must_use]
+pub fn pollinated_caves_pile_layers(noise: f64) -> i32 {
+    ((noise + 1.0) * 3.0).clamp(1.0, 8.0) as i32
+}
+
+/// The jar's cave clearance height:
+/// `Math.abs((int)((noise * 1000) % 0.8D)) * 4 + 2`. In the carve branch
+/// `noise < 0.037`, so the remainder is below 0.8 and the truncation is 0: the
+/// jar clears 2 blocks above every pile.
+#[must_use]
+pub fn pollinated_caves_carve_height(noise: f64) -> i32 {
+    (((noise * 1000.0) % 0.8) as i32).abs() * 4 + 2
+}
+
+/// The jar's filled porous shell phase: `(noise * 3) % 2 < 0.35D`.
+#[must_use]
+pub fn pollinated_caves_shell_phase(noise: f64) -> bool {
+    (noise * 3.0) % 2.0 < POLLINATED_CAVES_SHELL_PHASE
+}
+
+/// The jar's all-air section skip: `y += 16 - (y % 16)` then the loop's own
+/// `y++` (the next y offset the jar visits, which also skips the first block
+/// of the following section).
+#[must_use]
+pub fn pollinated_caves_section_skip(y_offset: i32) -> i32 {
+    y_offset + 16 - (y_offset % 16) + 1
+}
+
+/// The jar's noise draw for one cell: `noise3_Classic(x * 0.01, z * 0.01,
+/// y * 0.0325)` (block coordinates in, the jar's argument order).
+#[must_use]
+pub fn pollinated_caves_noise(noise: &OpenSimplex2f, x: i32, y: i32, z: i32) -> f64 {
+    noise.noise3_classic(
+        f64::from(x) * POLLINATED_CAVES_XZ_SCALE,
+        f64::from(z) * POLLINATED_CAVES_XZ_SCALE,
+        f64::from(y) * POLLINATED_CAVES_Y_SCALE,
+    )
 }
 
 // ----- OpenSimplex2F noise3_Classic (the jar's wax_and_stone noise) -----
@@ -3404,15 +3501,17 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:pollinated_fields"),
             "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 19 placed ids -> 13 types (2 carried); \
+             carvers 0; 19 placed ids -> 13 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thin (step 4)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_pillar"),
             "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 14 placed ids -> 13 types (2 carried); \
+             carvers 0; 14 placed ids -> 13 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thick (step 4)"
         );
         assert_eq!(
@@ -3735,6 +3834,110 @@ mod tests {
         assert_eq!(biome_tag_members("the_bumblezone:no_such_tag"), None);
     }
 
+    /// RED FIRST (slice 0.1.24): the jar's `pollinated_caves` feature draws two
+    /// OpenSimplex2F noises (the level seed and seed + 3451) at
+    /// `(x * 0.01, z * 0.01, y * 0.0325)`, adds the `(30f - yOffset) / 90f`
+    /// height pressure, carves `final < 0.015f`, writes the filled porous
+    /// shell in `0.0105f..0.015f` when `(noise * 3) % 2 < 0.35`, and writes
+    /// `pile_of_pollen[layers = (int) max(min((noise + 1) * 3, 8), 1)]` with
+    /// `abs((int)((noise * 1000) % 0.8)) * 4 + 2` (always 2) cave air above.
+    /// The noise vectors are the jar's own OpenSimplex2F class run on the JVM;
+    /// the cell values are the pinned chunk (-18,-15) cells of
+    /// tools/pollinated_caves_oracle.py.
+    #[test]
+    fn the_pollinated_caves_rule_follows_the_jars_rule() {
+        let seed = 20_261_105_i64;
+        let noise1 = OpenSimplex2f::new(seed);
+        let noise2 = OpenSimplex2f::new(seed + POLLINATED_CAVES_SEED_OFFSET);
+        let cells = [
+            (
+                -48,
+                40,
+                16,
+                0x3fcd_3034_a05e_303e_u64,
+                0x3f42_c265_120e_dc76_u64,
+            ),
+            (-42, 17, 59, 0x3fd1_e659_9de2_8022, 0x3fe7_bcf5_82cc_1939),
+            (-40, 100, 24, 0xbf98_7954_6482_f3c7, 0xbfcc_7a82_dfa4_98b1),
+            (-1, 0, 0, 0xbf59_24ac_7787_12e9, 0xbf9d_8a45_3fe8_318b),
+        ];
+        for (x, y, z, want1, want2) in cells {
+            let got1 = pollinated_caves_noise(&noise1, x, y, z).to_bits();
+            let got2 = pollinated_caves_noise(&noise2, x, y, z).to_bits();
+            assert_eq!(got1, want1, "noise1 at ({x},{y},{z})");
+            assert_eq!(got2, want2, "noise2 at ({x},{y},{z})");
+        }
+        assert_eq!(
+            pollinated_caves_height_pressure(15).to_bits(),
+            0x3fc5_5555_6000_0000
+        );
+        assert_eq!(
+            pollinated_caves_height_pressure(29).to_bits(),
+            0x3f86_c16c_2000_0000
+        );
+        assert_eq!(pollinated_caves_height_pressure(30), 0.0);
+        assert_eq!(pollinated_caves_height_pressure(31), 0.0);
+        assert_eq!(pollinated_caves_height_pressure(241), 0.0);
+        assert!(pollinated_caves_height_pressure(15) > POLLINATED_CAVES_CAVE_LIMIT);
+        assert!(pollinated_caves_height_pressure(29) < POLLINATED_CAVES_CAVE_LIMIT);
+        // The pinned chunk (-18,-15) cells: (-288,31,-234) cave_air,
+        // (-288,30,-234) pile_of_pollen[layers=3], (-288,29,-232) shell,
+        // (-288,36,-240) untouched differential.
+        let value_at = |x: i32, y: i32, z: i32| {
+            let n1 = pollinated_caves_noise(&noise1, x, y, z).abs();
+            let n2 = pollinated_caves_noise(&noise2, x, y, z);
+            (n1, pollinated_caves_cave_value(n1, n2, y))
+        };
+        let (cave_n1, cave) = value_at(-288, 31, -234);
+        assert_eq!(cave_n1.to_bits(), 0x3f8d_de10_9458_3a3f);
+        assert_eq!(cave.to_bits(), 0x3f7a_1c6b_9194_5c56);
+        assert!(cave < POLLINATED_CAVES_CAVE_LIMIT);
+        assert!(cave <= POLLINATED_CAVES_SHELL_LIMIT);
+        let (_, pile) = value_at(-288, 30, -234);
+        assert_eq!(pile.to_bits(), 0x3f60_89a7_5c18_a498);
+        assert!(pile < POLLINATED_CAVES_CAVE_LIMIT);
+        let (shell_n1, shell) = value_at(-288, 29, -232);
+        assert_eq!(shell.to_bits(), 0x3f88_b8a7_b96d_92fc);
+        assert!(shell > POLLINATED_CAVES_SHELL_LIMIT && shell < POLLINATED_CAVES_CAVE_LIMIT);
+        assert!(pollinated_caves_shell_phase(shell_n1));
+        let (_, diff) = value_at(-288, 36, -240);
+        assert_eq!(diff.to_bits(), 0x3fc8_87e5_1bea_854d);
+        assert!(diff >= POLLINATED_CAVES_CAVE_LIMIT);
+        for (noise, want) in [(0.0, 3), (0.037, 3), (0.5, 4), (1.0, 6)] {
+            assert_eq!(pollinated_caves_pile_layers(noise), want, "layers({noise})");
+        }
+        for noise in [0.0, 0.001, 0.017, 0.036_999, 0.1, 0.5] {
+            assert_eq!(
+                pollinated_caves_carve_height(noise),
+                2,
+                "carve height({noise})"
+            );
+        }
+        assert!(pollinated_caves_shell_phase(0.0));
+        assert!(!pollinated_caves_shell_phase(0.12));
+        for (value, want) in [(0.0, 0), (0.19, 0), (0.2, 2), (0.4, 4), (0.6, 6), (0.99, 6)] {
+            assert_eq!(pollinated_caves_dz_skip(value), want, "dz skip({value})");
+        }
+        assert_eq!(pollinated_caves_section_skip(15), 17);
+        assert_eq!(pollinated_caves_section_skip(16), 33);
+        assert_eq!(pollinated_caves_section_skip(17), 33);
+        assert_eq!(pollinated_caves_section_skip(32), 49);
+        assert_eq!(pollinated_caves_section_skip(208), 225);
+        assert_eq!(pollinated_caves_section_skip(225), 241);
+        assert_eq!(pollinated_caves_section_skip(240), 257);
+        assert_eq!(
+            FORCE_CAVE_TO_NOT_CARVE_TAG,
+            "the_bumblezone:worldgen_checks/force_cave_to_not_carve"
+        );
+        assert_eq!(POLLINATED_CAVES_XZ_SCALE, 0.01);
+        assert_eq!(POLLINATED_CAVES_Y_SCALE, 0.0325);
+        assert_eq!(POLLINATED_CAVES_SEED_OFFSET, 3451);
+        assert_eq!(POLLINATED_CAVES_NOISE_GATE, 0.037);
+        assert_eq!(POLLINATED_CAVES_CAVE_LIMIT, 0.015_f32 as f64);
+        assert_eq!(POLLINATED_CAVES_SHELL_LIMIT, 0.0105_f32 as f64);
+        assert_eq!(POLLINATED_CAVES_SHELL_PHASE, 0.35);
+    }
+
     /// Every type the port claims to place must be a type the jar's biomes
     /// actually reference; a carried entry with no reference would be a claim
     /// the contract cannot back.
@@ -3747,9 +3950,10 @@ mod tests {
                 "the_bumblezone:carvable_wax_roads",
                 "the_bumblezone:glistering_honey_crystal_ceiling_bands",
                 "the_bumblezone:wax_and_stone_surface_bands",
-                "the_bumblezone:layered_block_surface"
+                "the_bumblezone:layered_block_surface",
+                "the_bumblezone:pollinated_caves"
             ],
-            "the five feature types this port installs"
+            "the six feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -3757,6 +3961,23 @@ mod tests {
                     .iter()
                     .any(|row| row.entries.iter().any(|entry| entry.kind == kind)),
                 "{kind} is not referenced by any carried biome"
+            );
+        }
+        for biome in [
+            "the_bumblezone:pollinated_fields",
+            "the_bumblezone:pollinated_pillar",
+        ] {
+            let row = feature_data::BIOME_FEATURES
+                .iter()
+                .find(|row| row.biome == biome)
+                .expect("carried pollinated biome");
+            assert!(
+                row.entries.iter().any(|entry| {
+                    entry.step == 0
+                        && entry.id == "the_bumblezone:pollinated_caves"
+                        && entry.kind == "the_bumblezone:pollinated_caves"
+                }),
+                "{biome} does not reference pollinated_caves in step 0"
             );
         }
     }
