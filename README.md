@@ -11,6 +11,31 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.31)
+
+Carries the jar's carried-block loot family: of the 13 carried block
+declarations, 12 have a jar block loot table. The 8 whose entries name only
+carried block items or vanilla items are authored in the 26.4 loot-table shape
+in both data roots — `beehive_beeswax`, `porous_honeycomb_block`,
+`sugar_infused_cobblestone` and `sugar_infused_stone` drop themselves x1;
+`filled_porous_honeycomb_block` drops `minecraft:honeycomb` x1 plus
+`the_bumblezone:porous_honeycomb_block` x1 with a plain pickaxe and itself x1
+with silk touch; `honey_web`, `redstone_honey_web` and `sticky_honey_residue`
+have empty pools and drop nothing. The jar's three `data/minecraft/tags/block/
+mineable/{axe,pickaxe,shovel}.json` additions for the carried blocks are
+carried too (`correct_for_drops` needs `mineable/pickaxe` for the two
+`requires_tool` sugar-infused blocks). The other 4 carried-block tables name
+unported items (`carvable_wax_*`, `honey_crystal_shards`, `pollen_puff`) and
+are recorded `blocked(unported-item)` in `tools/loot_contract.json`;
+`pile_of_pollen_suspicious` has no table and stays
+`blocked(brushable-block-entity)`. `/the_bumblezone loot` prints the compiled
+contract, and `tools/loot_check.py` breaks each carried block in survival on
+the sky platform with the right tool (including the silk-touch vs plain
+pickaxe differential and the `mineable/axe` speed differential), asserting the
+`ctl break` drop record and that every broken cell is air; the unmodded control
+refuses `give the_bumblezone:beehive_beeswax` and the inverted `SELFTEST=1`
+run ends `EXIT:1`.
+
 ## What this slice does (0.1.30)
 
 Carries the jar's carried-block recipe family: of the jar's 181

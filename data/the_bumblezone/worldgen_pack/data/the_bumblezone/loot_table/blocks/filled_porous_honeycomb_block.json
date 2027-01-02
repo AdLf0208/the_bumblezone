@@ -1,0 +1,61 @@
+{
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "children": [
+            {
+              "condition": "minecraft:tool/can_silk_touch",
+              "name": "the_bumblezone:filled_porous_honeycomb_block",
+              "type": "minecraft:item"
+            },
+            {
+              "modifier": [
+                {
+                  "enchantment": "minecraft:fortune",
+                  "formula": "minecraft:ore_drops",
+                  "type": "minecraft:apply_bonus"
+                },
+                {
+                  "type": "minecraft:explosion_decay"
+                }
+              ],
+              "name": "minecraft:honeycomb",
+              "type": "minecraft:item"
+            }
+          ],
+          "type": "minecraft:alternatives"
+        }
+      ],
+      "name": "pool1",
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "term": "minecraft:tool/can_silk_touch",
+            "type": "minecraft:inverted"
+          }
+        ],
+        "type": "minecraft:all_of"
+      },
+      "entries": [
+        {
+          "name": "the_bumblezone:porous_honeycomb_block",
+          "type": "minecraft:item"
+        }
+      ],
+      "name": "pool2",
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "the_bumblezone:blocks",
+  "type": "minecraft:block"
+}

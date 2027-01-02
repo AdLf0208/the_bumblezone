@@ -2487,11 +2487,12 @@ pub fn register_commands(event: &mut RegisterCommandsEvent<'_>) {
         .commands
         .push(Command::new("the_bumblezone structure <structure:id>"));
     event.commands.push(Command::new("the_bumblezone recipes"));
+    event.commands.push(Command::new("the_bumblezone loot"));
 }
 
 /// Answer only our own `dimension`, `spawners`, `features`, `biome`,
-/// `biome-decoded`, `spawners-decoded`, `biome-tag`, `structure` and `recipes`
-/// usages; let everything else through.
+/// `biome-decoded`, `spawners-decoded`, `biome-tag`, `structure`, `recipes` and
+/// `loot` usages; let everything else through.
 pub fn run_command(host: &mut dyn ServerHost, event: &mut RunModCommandEvent<'_>) -> Flow {
     const NAME: &str = "the_bumblezone";
     if event.command.literals.first().map(String::as_str) != Some(NAME) {
@@ -2674,6 +2675,7 @@ pub fn run_command(host: &mut dyn ServerHost, event: &mut RunModCommandEvent<'_>
             return Flow::Cancel;
         }
         Some("recipes") => runtime::recipes_line(),
+        Some("loot") => runtime::loot_line(),
         _ => return Flow::Continue,
     };
     let _ = host.commands().feedback(Text::literal(line));
@@ -2821,6 +2823,7 @@ mod tests {
                 "the_bumblezone biome-tag <biome:id> <tag:text>",
                 "the_bumblezone structure <structure:id>",
                 "the_bumblezone recipes",
+                "the_bumblezone loot",
             ]
         );
         assert!(usages.iter().all(|usage| !usage.contains('[')));

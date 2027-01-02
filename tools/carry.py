@@ -191,8 +191,50 @@ def check_tree() -> int:
                 problems.append(
                     f"{recipe_root.relative_to(ROOT)}: blocked recipe families packed: {extra}"
                 )
-    for banned in ("data/minecraft",
-                   "data/the_bumblezone/dimension_type", "data/the_bumblezone/dimension"):
+    # The carried block-loot family (0.1.31): only the eight tables whose
+    # entries are carried block items or vanilla items are packed; the four
+    # naming unported items and the three mineable tool tags the jar adds for
+    # its carried blocks are recorded in tools/loot_contract.json.
+    allowed_loot = {
+        "blocks/beehive_beeswax.json",
+        "blocks/filled_porous_honeycomb_block.json",
+        "blocks/honey_web.json",
+        "blocks/porous_honeycomb_block.json",
+        "blocks/redstone_honey_web.json",
+        "blocks/sticky_honey_residue.json",
+        "blocks/sugar_infused_cobblestone.json",
+        "blocks/sugar_infused_stone.json",
+    }
+    for loot_root in (
+        ROOT / "data/the_bumblezone/loot_table",
+        ROOT / "data/the_bumblezone/worldgen_pack/data/the_bumblezone/loot_table",
+    ):
+        if loot_root.is_dir():
+            extra = sorted(
+                path.relative_to(loot_root).as_posix()
+                for path in loot_root.rglob("*.json")
+                if path.relative_to(loot_root).as_posix() not in allowed_loot
+            )
+            if extra:
+                problems.append(
+                    f"{loot_root.relative_to(ROOT)}: blocked loot families packed: {extra}"
+                )
+    allowed_minecraft = {
+        "data/minecraft/tags/block/mineable/axe.json",
+        "data/minecraft/tags/block/mineable/pickaxe.json",
+        "data/minecraft/tags/block/mineable/shovel.json",
+    }
+    minecraft_dir = ROOT / "data/minecraft"
+    if minecraft_dir.exists():
+        extra = sorted(
+            path.relative_to(ROOT).as_posix()
+            for path in minecraft_dir.rglob("*")
+            if path.is_file()
+            and path.relative_to(ROOT).as_posix() not in allowed_minecraft
+        )
+        if extra:
+            problems.append(f"data/minecraft: blocked families packed: {extra}")
+    for banned in ("data/the_bumblezone/dimension_type", "data/the_bumblezone/dimension"):
         if (ROOT / banned).exists():
             problems.append(f"{banned}: packed but blocked at this pin")
 

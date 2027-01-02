@@ -45,6 +45,8 @@ STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own
 HAS_STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own tag)"
 FEATURE = "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py` 26.3 shape)"
 RECIPE = "authored (`tools/recipe_contract.json` values -> `tools/gen_recipe_data.py` 26.3 shape)"
+LOOT = "authored (`tools/loot_contract.json` values -> `tools/gen_loot_data.py` 26.4 shape)"
+TOOL_TAG = "authored (`tools/loot_contract.json` mineable tag values -> `tools/gen_loot_data.py` tag shape)"
 LGPL = "authored (canonical LGPL-3.0 text from the system SPDX collection)"
 
 
@@ -70,9 +72,11 @@ def candidates() -> list[tuple[str, bytes, str]]:
         "src/structure_data.rs": "authored (`tools/structure_contract.json` values -> `tools/gen_structure_data.py`)",
         "src/feature_data.rs": "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py`)",
         "src/recipe_data.rs": "authored (`tools/recipe_contract.json` values -> `tools/gen_recipe_data.py`)",
+        "src/loot_data.rs": "authored (`tools/loot_contract.json` values -> `tools/gen_loot_data.py`)",
         "tools/dimension_contract.json": CONTRACT,
         "tools/feature_contract.json": FEATURE,
         "tools/recipe_contract.json": "authored (`tools/recipe_contract.py`: values read from the jar, our own bytes)",
+        "tools/loot_contract.json": "authored (`tools/loot_contract.py`: values read from the jar, our own bytes)",
         "tools/attribute_contract.json": "authored (`tools/attribute_contract.py`: values read from the jar, our own bytes)",
         "tools/structure_contract.json": "authored (`tools/structure_contract.py`: values read from the jar, our own bytes)",
     }
@@ -99,6 +103,10 @@ def candidates() -> list[tuple[str, bytes, str]]:
                     origin = TAG
                 elif rel.startswith("data/the_bumblezone/tags/block/"):
                     origin = BLOCK_TAG
+                elif rel.startswith("data/minecraft/tags/block/mineable/"):
+                    origin = TOOL_TAG
+                elif rel.startswith("data/the_bumblezone/loot_table/") or "/loot_table/" in rel:
+                    origin = LOOT
                 elif rel.startswith("data/the_bumblezone/recipe/") or "/recipe/" in rel:
                     origin = RECIPE
                 else:
