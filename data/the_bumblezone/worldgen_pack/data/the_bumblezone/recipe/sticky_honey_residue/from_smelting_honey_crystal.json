@@ -1,0 +1,12 @@
+{
+  "category": "blocks",
+  "cookingtime": 420,
+  "experience": 3.7,
+  "group": "the_bumblezone:sticky_honey_residue",
+  "ingredient": "the_bumblezone:honey_crystal",
+  "result": {
+    "count": 4,
+    "id": "the_bumblezone:sticky_honey_residue"
+  },
+  "type": "minecraft:smelting"
+}

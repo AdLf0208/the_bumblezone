@@ -1,0 +1,11 @@
+{
+  "category": "blocks",
+  "cookingtime": 50,
+  "experience": 0.05,
+  "group": "the_bumblezone:stone",
+  "ingredient": "the_bumblezone:sugar_infused_stone",
+  "result": {
+    "id": "minecraft:stone"
+  },
+  "type": "minecraft:smelting"
+}

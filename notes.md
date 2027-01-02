@@ -433,9 +433,28 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
   no vanilla stages (`ModLevel::Terrain`) sets none. The carried structure places in any level with a
   vanilla pipeline (proved in the Overworld); a structure-generating BZ generator belongs to the
   terrain slice.
-- **Not in scope of the artefact's first slice:** 906 structures, 548 tags, 204
-  recipes, 173 loot tables, 162 advancements, songs, patterns and custom data
-  families are recorded in the inventory above for later slices.
+- **`blocked(unported-item)` recipes (0.1.30):** of the jar's 181
+  `data/the_bumblezone/recipe/**` files, 10 name only carried block items (the
+  13 block declarations under `data/the_bumblezone/horizon/block/`) or vanilla
+  items and are carried; the other **171** name at least one unported item or
+  tag (e.g. `honey_crystal_shards`, `pollen_puff`, `sugar_water_bucket`,
+  `royal_jelly_bottle`, the `carvable_wax_*` carved items, `luminescent_wax_*`,
+  `string_curtain_*`, `super_candle_*`, `ancient_wax_*`) and are recorded
+  `blocked(unported-item)` with their missing ids in
+  `tools/recipe_contract.json`; none is faked. The jar's custom recipe
+  serializers (`the_bumblezone:container_shapeless_recipe_bz`,
+  `nbt_keeping_shapeless_recipe`, `potion_candle_recipe`) are not registered by
+  the port; the three carried `the_bumblezone:itemstack_smelting_recipe`
+  recipes are a vanilla `SmeltingRecipe` subclass with an `ItemStack` result
+  and translate faithfully to `minecraft:smelting` with the same result count
+  (26.4.1 reads `ItemStackTemplate` `count` 1..=99). Upstream inconsistency
+  recorded (not fixed because the recipe is blocked on the unported
+  `honey_crystal_shield`): `sticky_honey_residue/from_smelting_honey_crystal_shield.json`
+  writes `"Count": 5` where the item-stack codec reads `"count"`.
+- **Not in scope of the artefact's first slice:** 906 structures, 548 tags, 173
+  loot tables, 162 advancements, songs, patterns and custom data
+  families are recorded in the inventory above for later slices (10 of the 181
+  recipes were carried in 0.1.30).
 
 ## Coverage table
 
@@ -470,7 +489,8 @@ Evidence for both rows: `ports/_shared/evidence/the_bumblezone/pin-gaps.log`.
 | fixed time 6000, `natural`, client `effects` | deviation recorded | no SDK field; `has_fixed_time` + `day_cycle = none` |
 | configured / placed features | partially carried (0.1.17; three decoration origins proved 2026-12-24/25; 0.1.20: `carvable_wax_roads` in floral_meadow step 0, proved in a force-loaded floral_meadow chunk; 0.1.21: `glistering_honey_crystal_ceiling_bands` in bumbling_beepartments step 0, proved in a force-loaded bumbling_beepartments chunk; 0.1.22: `wax_and_stone_surface_bands` in howling_constructs step 0; 0.1.23: `layered_block_surface` in pollinated_fields and pollinated_pillar step 4) | `beehive_beeswax_boundaries` is registered, its placed id sits in hive_pillar step 0 and placed in game by `/place feature`; since 0.1.18 the generator asks for the FEATURES status, so the same step executes it during chunk generation (force-loaded hive_pillar chunk, wax floor read before any `/place`); runs 51429130749, 51451641321; 0.1.19 proved the four thinned rows at chunk (216,264), the 2026-12-24 harness-only slice proved the same 128-cell oracle at a second hive_pillar origin, chunk (232,232) `[3712,0,3712]` (run 51682054048), and the 2026-12-25 harness-only slice proved it at a third origin on a mixed 3x3 biome neighbourhood, chunk (248,216) `[3968,0,3456]` with 6 of 8 non-hive_pillar neighbours (run 51708236155). 0.1.20 adds the second custom type `carvable_wax_roads`: its configured feature (biome `the_bumblezone:floral_meadow`) and empty-placement placed feature are authored 26.3 data in floral_meadow step 0; in the force-loaded floral_meadow chunk (-15,0) `[-240,0,0]` at seed 20261105 it writes `carvable_wax[carving=bricks]` at `(-239,42,10)` and `[carving=flower]` at `(-238,42,9)`, leaves the differential grass-block column `(-237,39,1)` (y 70 biome bumbling_beepartments) untouched and the interior air cell `(-239,100,10)` empty, and `/the_bumblezone features the_bumblezone:floral_meadow` names `carried the_bumblezone:carvable_wax_roads (step 0)` (run 52000241614; independent oracle `tools/wax_roads_oracle.py`). 0.1.21 adds the third custom type `glistering_honey_crystal_ceiling_bands`: its configured feature (biome `the_bumblezone:bumbling_beepartments`) and empty-placement placed feature are authored 26.3 data in bumbling_beepartments step 0; in the force-loaded bumbling_beepartments chunk (-16,-15) `[-256,0,-240]` at seed 20261105 it writes `glistering_honey_crystal[facing=down]` upward from the ceiling bottom 125 for two blocks `(-256,125,-228)` and `(-256,126,-228)`, leaves the plain-honeycomb ceiling cell `(-256,115,-229)` (zoomed biome bumbling_beepartments at y 100, noise +0.087159 in the same fill band) untouched because the jar requires `filled_porous_honeycomb_block`, stops at the honeycomb block above the band `(-256,127,-228)`, leaves air below `(-256,124,-228)`, and `/the_bumblezone features the_bumblezone:bumbling_beepartments` names `carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0)` (run 52014233720; independent oracle `tools/glister_oracle.py`). 0.1.22 adds the fourth custom type `wax_and_stone_surface_bands`: its configured feature (biome `the_bumblezone:howling_constructs`) and empty-placement placed feature are authored 26.3 data in howling_constructs step 0; in the force-loaded howling_constructs chunk (-64,-20) `[-1024,0,-320]` at seed 20261105 it writes `carvable_wax[carving=grate]` at `(-1012,33,-312)` down six blocks `y 33..28` (the depth-6 bottom reads grate, `y 27` is not carvable_wax), `carvable_wax[carving=bricks]` at `(-1018,33,-309)`, `sugar_infused_stone` at `(-1024,38,-320)`, `sugar_infused_cobblestone` at `(-1010,32,-320)`, leaves the none-band `filled_porous_honeycomb_block` surface cell `(-1024,37,-319)` untouched (no wax, no stone) and the interior air cell `(-1016,100,-312)` empty; `/the_bumblezone features the_bumblezone:howling_constructs` names `carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0)`; the added step-0 feature shifts the beehive boundary feature's decoration index from 0 to 1, and the updated `tools/wax_oracle.py` masks at chunks (216,264), (232,232) and (248,216) are proved in the same run (53166719006; independent oracle `tools/wax_stone_oracle.py`). 0.1.23 adds the fifth custom type `layered_block_surface`: its configured features `pollinated_surface_thin` (biome `the_bumblezone:pollinated_fields`, height 1, rare chance 0.1) and `pollinated_surface_thick` (biome `the_bumblezone:pollinated_pillar`, height 3, rare chance 0.01) with empty-placement placed features are authored 26.3 data in pollinated_fields and pollinated_pillar step 4; in the force-loaded pollinated_fields chunk (-3,1) `[-48,0,16]` at seed 20261105 the feature reads the y-255 stored biome (quart `[x>>2,63,z>>2]`), scans y 255 down to 39 for the sturdy floor top, and writes 256 `pile_of_pollen` columns in layers 3..8 with one rare `pile_of_pollen_suspicious[dusted=0]` at `(-40,61,18)`; the pinned cells are `pile_of_pollen[layers=8]` at `(-42,59,17)`, `layers=5` at `(-48,56,16)`, `layers=3` at `(-48,65,25)`, `layers=7` at `(-45,55,16)`, the rare suspicious cell at `(-40,61,18)`, air and no pile at the non-pollinated differential column `(-239,43,10)` (y-255 stored biome hive_pillar, floor top 42), and the readouts `the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_surface_thin (step 4)` and `the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_surface_thick (step 4)` (run 53177689932; independent oracle `tools/layered_surface_oracle.py`; the step-4 order thick 0 / thin 1 leaves the step-0 beehive index unchanged). 0.1.24 adds the sixth custom type `pollinated_caves`: its configured feature `{}` and empty-placement placed feature are authored 26.3 data in pollinated_fields and pollinated_pillar step 0 (the jar's step-0 list is beehive then pollinated_caves; the port installs only the carried placed features, so pollinated_caves is index 0 of the step-0 order, shifting wax_and_stone_surface_bands to 1 and beehive_beeswax_boundaries to 2 — the wax and wax-stone oracles' masks/cells are re-derived and proved in the same run); in the force-loaded pollinated_fields chunk (-18,-15) `[-288,0,-240]` at seed 20261105 it carves `minecraft:cave_air` at `(-288,31,-234)`, writes `pile_of_pollen[layers=3]` at `(-288,30,-234)` and the `filled_porous_honeycomb_block` shell at `(-288,29,-232)`, leaves the untouched base `filled_porous_honeycomb_block` differential cell `(-288,36,-240)` unchanged, and the readouts `the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thin (step 4)` and `the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thick (step 4)` (run 53198483378; independent oracle `tools/pollinated_caves_oracle.py`; the step-0 order is pollinated_caves 0, wax_and_stone_surface_bands 1, beehive_beeswax_boundaries 2, carvable_wax_roads 3, glistering_honey_crystal_ceiling_bands 4; the carried caves feature also runs in chunks whose 3x3 biome neighbourhood holds pollinated biomes, so the terrain probes at [0,30..60,0], [28,30..60,-13] and the surface probes moved to untouched cells where recorded). 0.1.25 adds the seventh custom type `web_wall`: its configured feature `{}` and placed feature with the jar's vanilla `minecraft:count 5` / `minecraft:height_range` (`above_bottom 48 .. below_top 16`) / `minecraft:biome` chain are authored 26.3 data in step 5 of all nine biomes (step 5 index 0; the step-0/4 orders unchanged); in the force-loaded pollinated_fields chunk (-63,6) `[-1008,0,96]` at seed 20261105 (3x3 neighbourhood pollinated_fields alone) the 4th height draw (y 223, after the earlier three fail the chunk-middle cave_air check) grows an X-axis (northsouth) plane of 3 `honey_web[northsouth=true,eastwest=false,updown=false]` cells at `(-1000,223,104)`, `(-1000,221,104)` (a `pile_of_pollen[layers=3]` cell the plane crosses) and `(-1000,222,104)`, places 5 `sticky_honey_residue` cells (`(-1004,226,100)` `[up=true,down=false]`, `(-1003,225,103)`, `(-1000,221,107)`, `(-998,224,100)`, `(-996,223,100)`), leaves the solid differential cell `(-1000,224,104)` untouched, and `/the_bumblezone features the_bumblezone:pollinated_fields` and the other eight biomes name `carried the_bumblezone:web_wall (step 5)` (run 53212962477; independent oracle `tools/web_wall_oracle.py`). 0.1.26 adds the eighth custom type `sticky_honey_residue_feature`: its configured feature `{}` and five placed features (`sticky_honey_residue_feature` with rarity_filter 3 / the port's `random_3d_cluster_placement` count 1 allow_underwater false / biome, installed in step 6 of the eight biomes whose jar step names it; `sticky_honey_residue_common` with count 50 in crystal_canyon; `sticky_honey_residue_common_ceiling` count 6 height_range 205..240 and `sticky_honey_residue_common_floor` count 6 height_range 40..60 in howling_constructs; and the authored but biome-unreferenced `structure_spawned/sticky_honey_residue` with count 80 / random_offset) are authored 26.3 data (step-6 order: sticky_honey_residue_feature 0, common_ceiling 1, common_floor 2, common 3; step-0/4/5 orders unchanged); in the force-loaded pollinated_fields chunk (-63,6) `[-1008,0,96]` at seed 20261105 (3x3 neighbourhood pollinated_fields alone), after step 0's pollinated_caves, step 4's pollinated_surface_thin and step 5's web_wall, the step-6 rarity draw passes (0.0796597), the first cluster centres on y 190 (the second on y 54) and emits 223 positions, placing 24 `sticky_honey_residue` cells at y 198..203; the pinned cell `(-1000,202,105)` reads `sticky_honey_residue[up=true,south=true,west=true]` (`BZ_STICKY_RESIDUE`/`BZ_STICKY_RESIDUE_FACE`), the emitted air cell `(-999,202,105)` stays air (`BZ_STICKY_RESIDUE_DIFF_AIR`, no `BZ_STICKY_RESIDUE_DIFF`), and the pollinated_fields readout names `carried the_bumblezone:sticky_honey_residue_feature (step 6)` (the bumbling readout 4 carried, howling 6 carried, pollinated_pillar 5 carried; run 53221354977; independent oracle `tools/sticky_residue_oracle.py`). 0.1.27 adds the ninth custom type `web_ceiling`: its configured feature `{}` and placed feature `web_ceiling_middle` (the jar's vanilla count 90 / in_square / height_range absolute 100..136 / environment_scan up max_steps 32 allowed `minecraft:air` target `the_bumblezone:glistering_honey_crystal` or `the_bumblezone:filled_porous_honeycomb_block` at offset [0,1,0]) are authored 26.3 data in bumbling_beepartments step 5 after web_wall (step-5 order web_wall 0, web_ceiling_middle 1; step-0/4/6 orders unchanged), and it registers the data-only `the_bumblezone:redstone_honey_web` block. In the force-loaded bumbling_beepartments chunk (-16,-15) `[-256,0,-240]` at seed 20261105 three emissions write 17 cells (10 `redstone_honey_web` with `power=0`, 7 `honey_web`): copy 0's X strip at `(-256,115,-231)` `redstone_honey_web[northsouth=true]` with `(-256,111,-231)` `honey_web[northsouth=true]` (kept: copy 40's scan hits that honey_web and emits nothing), copy 18's X strip at `(-255,116,-232)` `redstone_honey_web[northsouth=true]` with `(-255,113,-232)` `honey_web[northsouth=true]`, and copy 20's Z strip at `(-255,116,-231)` `redstone_honey_web[eastwest=true,power=0]` with `(-255,111,-231)` `honey_web[eastwest=true]`; the air differential cell `(-256,100,-231)` stays air, the bumbling readout names `carried the_bumblezone:web_ceiling_middle (step 5)` (12 entries, 10 types, 5 carried), and the unmodded control refuses `the_bumblezone:redstone_honey_web` (run 53231453810; independent oracle `tools/web_ceiling_oracle.py`). 0.1.28 adds the tenth custom type `web_bridge`: its configured feature `{}` and placed features `web_bridge_lower` (weighted_list count `{0:9, 1:1}`, `the_bumblezone:fixed_offset` `[8,0,8]`, trapezoid height_range absolute 50..90 plateau 75, matching_blocks `minecraft:air` offset `[0,0,0]`) and `web_bridge_upper` (weights `{0:7, 1:1}`, height 140..210) are authored 26.3 data in crystal_canyon, hive_pillar, hive_wall and sugar_water_floor step 5 (step-5 order web_wall 0, web_bridge_lower 1, web_bridge_upper 2; bumbling_beepartments keeps web_wall 0, web_ceiling_middle 1; step-0/4/6 orders unchanged), and it carries the block tag `the_bumblezone:web_bridge/valid_surfaces` (11 values). In the force-loaded floral_meadow chunk (-15,0) `[-240,0,0]` at seed 20261105 (3x3 biome neighbourhood covers all four target biomes; feature seed -2168131966583472479), the lower copy draws count 0 (8 of 10) and the upper copy draws count 1 (7 of 8) at y 151 with placement origin `(-232,151,8)` (chunk origin `(-240,0,8)` + fixed_offset `[8,0,8]`), slope `0xc1ac175c`, slope step `0xbe859fa8`, start `(-241,151,8)`, end `(-224,147,8)`, absDx 17, dy -4, base 4: the feature writes 94 `honey_web[eastwest=true]` cells (93 inside the chunk) plus 9 `sticky_honey_residue` cells; the pinned cells are `(-240,151,8)` `honey_web[eastwest=true]` (`BZ_WEB_BRIDGE`, axis negative probe empty), `(-232,150,8)` (`BZ_WEB_BRIDGE_MID`), `(-225,148,8)` (`BZ_WEB_BRIDGE_END`), the untouched air origin `(-232,151,8)` (`BZ_WEB_BRIDGE_ORIGIN_AIR`, honey_web probe empty) and the untouched air differential cell `(-232,147,8)` (`BZ_WEB_BRIDGE_DIFF_AIR`); the readouts name `carried the_bumblezone:web_bridge_lower (step 5)` / `carried the_bumblezone:web_bridge_upper (step 5)` in crystal_canyon (22 entries, 14 types, 6 carried), hive_pillar/hive_wall (17 entries, 14 types, 5 carried) and sugar_water_floor (22 entries, 14 types, 5 carried), and the unmodded control refuses `the_bumblezone:honey_web` (run 53252921427; independent oracle `tools/web_bridge_oracle.py`). 0.1.29 adds the eleventh custom type `honey_crystals_feature`: its two configured features `honey_crystals_feature` (`{"exposed": false}`) and `honey_crystals_exposed_feature` (`{"exposed": true}`) and four placed features in step 6 of seven biomes — `honey_crystals_super_common` (vanilla count 25 + count 200 + in_square + height_range uniform above_bottom 20..below_top 10 + biome, in crystal_canyon), `honey_crystals_common` (count 4, in crystal_canyon and hive_wall), `honey_crystals_uncommon` (count 2, in hive_pillar) and `honey_crystals_rare` (count 1, in howling_constructs, pollinated_fields, pollinated_pillar and sugar_water_floor), the last three through the third custom `the_bumblezone:random_3d_underground_chunk_placement` + biome chain — and registers the data-only `the_bumblezone:honey_crystal` block. In the force-loaded pollinated_fields chunk (-63,6) `[-1008,0,96]` at seed 20261105, after step 0's pollinated_caves, step 4's pollinated_surface_thin and step 5's web_wall, `honey_crystals_rare` (step-6 index 0, feature seed 4690791428644435649) draws centres y 43, 43, emits 362 positions (all passing the biome filter) and places one `honey_crystal[facing=down,waterlogged=false]` at `(-1004,43,109)` on the honeycomb block above; the emitted cave_air cell `(-1008,44,107)` has a sturdy west support but the exact `minecraft:air` cell seven blocks above refuses it (`BZ_HONEY_CRYSTAL_DIFF_AIR`); the readouts name `carried the_bumblezone:honey_crystals_rare (step 6)` in pollinated_fields (19 entries, 13 types, 6 carried), `honey_crystals_super_common`/`honey_crystals_common` in crystal_canyon (22 entries, 14 types, 8 carried), `honey_crystals_uncommon` in hive_pillar (17 entries, 14 types, 6 carried), `honey_crystals_common` in hive_wall (6 carried), `honey_crystals_rare` in howling_constructs (27 entries, 14 types, 7 carried), pollinated_pillar (14 entries, 13 types, 6 carried) and sugar_water_floor (22 entries, 14 types, 6 carried), the unmodded control refuses `the_bumblezone:honey_crystal` (run 53267394597; independent oracle `tools/honey_crystals_oracle.py`; the sticky residue step-6 feature moved to index 4 and its leg to chunk (-63,9) where its rarity roll passes and places 22 cells). |
 | vanilla terrain / level reset | not ported (no use in the artefact) | the hook and the `[native] level_reset` key exist at c666da0 (`surface.json:28933, :77114, :87219`; `horizon-mod-package/src/manifest.rs:256`), R11 is closed, but the jar carries no vanilla override (84 `data/minecraft/` entries, all tags) and never resets a level; 2026-12-23 re-check |
-| structures (33 of 33 carried), recipes, loot, advancements, songs, custom data | structures carried (0.1.10), the rest later | 33 structure declarations + 28 unique `has_structure` tags + regenerated layouts (0.1.8-0.1.10); 204 recipes, 173 loot tables, 162 advancements, songs and custom data remain later slices; no fake data |
+| structures (33 of 33 carried), recipes, loot, advancements, songs, custom data | structures carried (0.1.10), the carried-block recipe subset carried (0.1.30), the rest later | 33 structure declarations + 28 unique `has_structure` tags + regenerated layouts (0.1.8-0.1.10); 10 of the 181 recipes carried (0.1.30), 171 recorded `blocked(unported-item)`; 173 loot tables, 162 advancements, songs and custom data remain later slices; no fake data |
+| recipes (181 jar files: 10 carried, 171 `blocked(unported-item)`) | carried + tested (0.1.30) | `tools/recipe_contract.py` -> `tools/recipe_contract.json`; `tools/gen_recipe_data.py` -> 20 authored 26.3 recipe JSONs (10 x both data roots) + `src/recipe_data.rs`; `/the_bumblezone recipes` readout; `tools/craft_check.py` crafts the four crafting recipes in a real crafting table and smelts the six smelting recipes in a furnace at their jar cookingtime (run 53284001686; 10 `recipe give` unlocks, 3 pattern/ingredient controls empty, chained honey_web -> redstone_honey_web, stick furnace control empty); the other 171 name an unported item/tag and are recorded `blocked(unported-item)` with their missing ids in `tools/recipe_contract.json` |
 | `hive_temple` structure declaration + its `has_structure` tag | carried + tested (0.1.8) | `tools/structure_contract.json` -> `tools/gen_structure_data.py`; the JSON declaration and tag are our own bytes; `/the_bumblezone structure <id>`; run 50550892079 |
 | the other ten structures (nine tiny_structures + `honey_cave_room`), their tags and regenerated layouts | carried + tested (0.1.9) | 11 declarations and tags in `tools/structure_contract.json` -> `tools/gen_structure_data.py`; `runtime::regenerated` layouts; both Java type ids registered; ship and cave room placed and read back in game; run 50749754578 |
 | `the_bumblezone:generic_optimized_structure` type + the temple piece | carried + tested (0.1.8, regenerated) | `BzStructureType`/`BzTemplePiece` -> `runtime::hive_temple`; placed and read back in the Overworld; the BZ level's `/place structure` is `blocked(no-structure-locator-for-mod-terrain)` |
@@ -5069,6 +5089,15 @@ Visual: screenshots read-open 41 frame(s), sha256 3a3923ea042a8d0cad758c78860879
 
 CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=53267394597 runner_label=sengi-basic-4-ubuntu-2404; workflow_dispatch run on AdLf0208/the_bumblezone test/github-actions-the_bumblezone at 333d3547; the TDD red 53260645952 and intermediates 53260191459, 53264805626, 53265437012 were sengi runs on the same branch); single backend: no other backend tried
 
+**Publishing / Cloudflare release validation:** `var/autopilot/changelog-the_bumblezone-0.1.29.txt` names the exact digest and hosted proof; PR 4793 (`Update the_bumblezone 0.1.28`) was verified **MERGED** (mergedAt `2027-01-02T05:56:45Z`) with no open PR for the id (`[]`) and `main` entry blob `b1d6b81c72a73b98ae9895fdad27738b184398e1` carrying 0.1.28 newest-first before publishing, so publish opened a **fresh PR 4807** off `main` (`Update the_bumblezone 0.1.29`, https://github.com/horizon-rust/horizon-mods/pull/4807, **OPEN**, branch `submit/the_bumblezone-0.1.29`, head `984ca34b1120017c41b8797dd5b9aac3862c3e09`, branch entry blob `5d24bdef018d3d23c95e3a62a150cffb0fa793d3` with versions `['0.1.29', '0.1.28', '0.1.27', ...]` newest-first; it supersedes the merged PR 4793; release tag `the_bumblezone-0.1.29` asset `the_bumblezone.hmod` 217,476 B, digest `sha256:9f77cef01d776e1085231815071e1f915cf604d6ff7e058dc5e296a587433beb` on AdLf0208/the_bumblezone). `ports/tools/cf-slice.sh validate-release the_bumblezone 0.1.29` passed (archived at `ports/_shared/evidence/the_bumblezone/cf-validation-0.1.29.txt`):
+
+CF: post-publish release validation via `ports/tools/cf-slice.sh validate-release the_bumblezone 0.1.29` (PR 4807, https://github.com/horizon-rust/horizon-mods/pull/4807):
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=the_bumblezone version=0.1.29 build=1e75c4b0-1762-49c7-a934-af186a98181f trigger=push_event outcome=success version_id=b11a1038-d20c-4877-b75e-9f64ba062d8f sha256=9f77cef01d776e1085231815071e1f915cf604d6ff7e058dc5e296a587433beb size=217476
+BUILD_UUID=1e75c4b0-1762-49c7-a934-af186a98181f
+VERSION_ID=b11a1038-d20c-4877-b75e-9f64ba062d8f
+LIVE_VALIDATION=PASS mod=the_bumblezone version=0.1.29 sha256=9f77cef01d776e1085231815071e1f915cf604d6ff7e058dc5e296a587433beb size_bytes=217476
+EXIT:0
+
 ## Next slice
 
 **Family:** the carried blocks' recipe and loot family: carry the subset of the jar's 181 `data/the_bumblezone/recipe/**/*.json` files whose ingredients and results are carried block items (the block declarations register `the_bumblezone:sticky_honey_residue`, `honey_web`, `redstone_honey_web`, `carvable_wax`, `pile_of_pollen`, `honey_crystal`, `glistering_honey_crystal`, `sugar_infused_stone`/`cobblestone`, `beehive_beeswax`, `porous_honeycomb_block`, `filled_porous_honeycomb_block`) or vanilla items, e.g. `honey_web` (shaped 3 `sticky_honey_residue` -> `honey_web`), `redstone_honey_web/from_honey_web` (shapeless `honey_web` + `minecraft:redstone` -> `redstone_honey_web`), `carvable_wax/from_honeycomb` and the smelting recipes that only name carried blocks, authored as 26.3 recipe JSON in both data roots and checked by a new `tools/recipe_contract.py`; recipes needing unported items (`honey_crystal_shards`, `pollen_puff`, `sugar_water_bucket`, ...) are recorded as `blocked(unported-item)` rather than faked.
@@ -5078,3 +5107,191 @@ CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=53267394597 runner
 **Tier fit:** `deep` (worldgen/dimension port with data-tier content) — carried-over authored data with a fail-capable in-game crafting assertion, no new Java algorithm; the same zero-jar-byte contract tools and oracle discipline as 0.1.17-0.1.29.
 
 **Concrete `ctl` assertion:** in a creative world (`tools/e2e.sh`, `--offscreen`), give 3 `the_bumblezone:sticky_honey_residue` and open a crafting table (`ctl menu` / `click-slot` to place the three in a vertical column) and assert the crafted `the_bumblezone:honey_web` result slot id/count is 1 and the three ingredients were consumed; then craft `the_bumblezone:redstone_honey_web` from one `the_bumblezone:honey_web` + one `minecraft:redstone` in the same menu and assert the result id/count; the unmodded control refuses `give the_bumblezone:sticky_honey_residue` (`Unknown item`), and `SELFTEST=1` (inverted: the recipe result is not `honey_web`) ends `EXIT:1`; a `SHOT_GATE=PASS` frame shows the crafted item in the inventory.
+
+## Slice 0.1.30 - the carried blocks' recipe family
+
+**Family:** the jar's carried-block recipe family: of the jar's 181
+`data/the_bumblezone/recipe/**/*.json` files, the ten whose ingredients and
+result are carried block items or vanilla items are authored as 26.3 recipe
+JSON in both data roots - `honey_web.json` (shaped 3
+`the_bumblezone:sticky_honey_residue` -> 1 `the_bumblezone:honey_web`),
+`redstone_honey_web/from_honey_web.json` (shapeless `the_bumblezone:honey_web`
++ `minecraft:redstone` -> 1 `the_bumblezone:redstone_honey_web`),
+`carvable_wax/from_honeycomb.json` (9 `minecraft:honeycomb` -> 1
+`the_bumblezone:carvable_wax`), `beehive_beeswax_to_bee_nest.json` (8
+`the_bumblezone:beehive_beeswax` around 1 `minecraft:honeycomb` -> 1
+`minecraft:bee_nest`), `carvable_wax/from_smelting_beehive_beeswax.json`
+(smelting `beehive_beeswax` -> `carvable_wax` x1, 160t, 0.08xp),
+`cobblestone_smelting_sugar_infused_cobblestone.json` (smelting
+`sugar_infused_cobblestone` -> `minecraft:cobblestone` x1, 50t, 0.05xp),
+`stone_smelting_sugar_infused_stone.json` (smelting `sugar_infused_stone` ->
+`minecraft:stone` x1, 50t, 0.05xp), and the three
+`the_bumblezone:itemstack_smelting_recipe` recipes translated to
+`minecraft:smelting` with their result count:
+`sticky_honey_residue/from_smelting_glistering_honey_crystal.json` (x9, 1000t,
+6.0xp), `sticky_honey_residue/from_smelting_honey_block.json` (x6, 520t,
+4.0xp) and `sticky_honey_residue/from_smelting_honey_crystal.json` (x4, 420t,
+3.7xp). The other 171 recipes name an unported item or tag and are recorded
+`blocked(unported-item)` with their missing ids in `tools/recipe_contract.json`
+rather than faked.
+
+**Gap line:** the coverage row `structures (33 of 33 carried), recipes, loot,
+advancements, songs, custom data` and `Gaps / blocked symbols`; no carried
+recipe existed before this slice.
+
+**Artefact re-derivation (the 7.17.3 jar wins):**
+- `data/the_bumblezone/recipe/**` has 181 files: 113
+  `minecraft:crafting_shaped`, 44 `minecraft:crafting_shapeless`, 6
+  `the_bumblezone:container_shapeless_recipe_bz`, 6 `minecraft:stonecutting`,
+  4 `minecraft:smelting`, 4 `the_bumblezone:itemstack_smelting_recipe`, 2
+  `the_bumblezone:nbt_keeping_shapeless_recipe`, 2
+  `the_bumblezone:potion_candle_recipe`.
+- Carried block items: the 13 block declarations under
+  `data/the_bumblezone/horizon/block/` (beehive_beeswax, carvable_wax,
+  filled_porous_honeycomb_block, glistering_honey_crystal, honey_crystal,
+  honey_web, pile_of_pollen, pile_of_pollen_suspicious,
+  porous_honeycomb_block, redstone_honey_web, sticky_honey_residue,
+  sugar_infused_cobblestone, sugar_infused_stone).
+- `the_bumblezone:itemstack_smelting_recipe` (`ItemStackSmeltingRecipe.java`
+  in the upstream source) extends vanilla `SmeltingRecipe` and reads its
+  result as an `ItemStack.CODEC` (`result` with `count`); 26.4.1's
+  `minecraft:smelting` reads `ItemStackTemplate` with `count` 1..=99
+  (`horizon-client/src/crafting.rs` `Template::parse`/`template_count`, cooking
+  parse), so the three carried ones translate faithfully to
+  `minecraft:smelting` with the same count, experience and cookingtime.
+- Upstream inconsistency recorded: `sticky_honey_residue/from_smelting_honey_crystal_shield.json`
+  writes `"Count": 5` where the item-stack codec reads `"count"`; the recipe is
+  blocked on the unported `honey_crystal_shield` and is not carried; when the
+  shield is carried the port must write `count: 5`.
+
+**Pin:** Horizon `0632bb989214233e82d837950a521c15d97d02` + mixins
+`4b21053b491513f3991272cca1898e39889de06c`, launcher 0.2.182, game 26.4.1;
+the manifest was already re-cut at 0.1.22 (no re-cut needed; version bumped to
+**0.1.30**).
+
+**Carry / contract (values only, zero jar bytes):**
+- `tools/recipe_contract.py` reads the jar's 181 recipe files, derives the
+  carried/blocked split and the authored 26.3 recipe objects, and writes
+  `tools/recipe_contract.json` (`--check` -> `OK    181 recipes: 10 carried,
+  171 blocked`).
+- `tools/gen_recipe_data.py` writes the 10 authored recipe JSONs into both
+  data roots (`data/the_bumblezone/recipe/**` and
+  `data/the_bumblezone/worldgen_pack/data/the_bumblezone/recipe/**`) and
+  compiles `src/recipe_data.rs` (`CarriedRecipe` rows, `TOTAL_RECIPES = 181`,
+  `BLOCKED_RECIPES = 171`); `--check` -> `OK    src/recipe_data.rs and 20
+  recipe files (10 carried x 2 data roots) match the contract; 171
+  blocked(unported-item) of 181` (the e2e also runs this gate).
+- `tools/carry.py` allow-lists the 10 carried recipe paths in both roots
+  (`--check` -> `OK    snapshot/jar agree on 23 keys; ids in src/runtime.rs;
+  blocked families absent`); `tools/check_provenance.py` reports **0**
+  jar-derived asset bytes (210 tree candidates, 916,077 B; package 206 entries,
+  229,090 B, 0 packaged art files).
+- The other contract tools stay green (`feature_contract.py`,
+  `gen_feature_data.py`, `gen_biomes.py`, `biome_contract.py`,
+  `spawner_contract.py`, `gen_spawner_data.py`, `attribute_contract.py`,
+  `gen_attribute_data.py`, `gen_biome_tags.py`, `structure_contract.py`,
+  `gen_structure_data.py`, `surface_contract.py`).
+
+**Change (product):**
+- `src/runtime.rs` gains `carried_recipes()` (the compiled `CARRIED_RECIPES`
+  rows) and `recipes_line()` (header `the_bumblezone recipes: 10 carried of
+  181; 171 blocked(unported-item)` plus each carried recipe's path -> result
+  xcount (kind [cookingtime t experience xp])).
+- `src/lib.rs` registers the `the_bumblezone recipes` usage and answers it in
+  `run_command` with `runtime::recipes_line()`.
+- `tools/craft_check.py` (new) crafts the four crafting recipes in a real
+  crafting table (slots 100-108, result 200) with three pattern/ingredient
+  controls, chains the crafted `honey_web` + redstone into
+  `redstone_honey_web` in the same menu, and smelts the six smelting recipes
+  in a real furnace (slot 0 input, 1 fuel, 2 output) at each jar cookingtime
+  (input still there/output empty before the cookingtime, exact result count
+  after, stick control empty); the platform floats in the Overworld sky at
+  (0..8, 240, 0..8) above terrain and aquifers and the player stays creative
+  until it is confirmed, then survival for the crafting. `tools/e2e.sh` adds
+  the `gen_recipe_data.py --check` gate, the `/the_bumblezone recipes` readout
+  probe, the craft_check leg with `recipe-baseline.png` / `recipe-chat.png` /
+  `recipe-inventory.png` frames (the inventory frame asserts the open screen
+  carries the crafted `the_bumblezone:redstone_honey_web` stack), the unmodded
+  control `give the_bumblezone:sticky_honey_residue` refusal (`unknown item`),
+  and the SELFTEST inverted claims. Version **0.1.30** in `horizon-mod.toml`
+  and `Cargo.toml`; `README.md` and `PROVENANCE.md` updated.
+
+**Red first:** run **53274273203** (`unit-test-red-030.log`, sengi,
+`test/github-actions-the_bumblezone` at `958f50f`): fmt `EXIT:0`; unit
+`test result: FAILED. 63 passed; 3 failed` -
+`the_carried_recipes_use_only_carried_or_vanilla_items` (left 0, right 10),
+`the_recipes_readout_prints_the_jar_lists` (`not implemented: recipes slice`)
+and `tests::the_readouts_are_declared_as_plain_usages` (missing
+`the_bumblezone recipes`) - `EXIT:101`; e2e skipped by `needs: ladder`.
+**Intermediate hosted runs (recorded honestly, not the TDD red or green):**
+53275280818 (fmt `EXIT:1`, one rustfmt hunk in `src/lib.rs` joining
+`event.commands.push(Command::new("the_bumblezone recipes"));`; e2e skipped);
+53275728507 (ladder green: fmt/unit 66 passed/clippy 0 warnings/package
+229,090 B sha `e3293d4a3b2dd98b061b074376005f8f2c7f0aee2cce9806971ae6a39bbf275e`/check/fits;
+e2e failed at the furnace readback after the readout, all 10 `recipe give`
+unlocks, the three controls, carvable_wax, bee_nest and the chained honey_web
+-> redstone_honey_web all passed: `ctl container` returns null entries for
+empty furnace slots and no `slot` field, so `craft_check.py`'s
+`furnace_count`/`furnace_outputs` raised `AttributeError: 'NoneType' object
+has no attribute 'get'`; fixed to skip null entries and read the output at
+list index 2); 53277060526 (ladder green, default e2e PASS + SELFTEST
+`EXIT:1`, frames 44, but `recipe-chat.png` showed a harness summary line
+computed with the wrong grep order (`honey-web no ... smelts 7`); superseded by
+taking the chat frame right after the `/the_bumblezone recipes` probe and
+dropping the summary); 53279262652 (ladder green, default e2e PASS, but the
+SELFTEST leg failed early with `FAIL: no menu is open: {"screen": "dead"}` -
+the platform fill raced the forceload and the survival player fell; fixed
+`prepare_platform` to keep creative until the platform is confirmed);
+53281445679 (ladder green, default e2e PASS, SELFTEST `EXIT:1` with the final
+inverted-claims failure, but `recipe-inventory.png` showed the death screen
+`You Died! Player84708 drowned` because the y=99 platform at chunk (0,0)
+flooded during the smelt; superseded after moving the platform to the
+Overworld sky y=240 and asserting the open inventory carries the crafted
+stack).
+
+**Green:** hosted run **53284001686**, branch
+`test/github-actions-the_bumblezone` at
+`9eb49283f2fb1bd412f2dada7b76f5b94cf16212` (workflow_dispatch,
+`ROUTE_DECISION backend=sengi kind=full run=53284001686
+runner_label=sengi-basic-4-ubuntu-2404`): fmt `EXIT:0`; unit `test result: ok.
+66 passed; 0 failed` `EXIT:0`; clippy `-D warnings` `EXIT:0`, **0 warnings**;
+package **two builds byte-identical** (`BUILD_CMP=identical`), **229,090 B**,
+SHA-256 `e3293d4a3b2dd98b061b074376005f8f2c7f0aee2cce9806971ae6a39bbf275e`;
+`package-check.log` reads `the_bumblezone 0.1.30 (native-mod, format
+native-1/0632bb989214233e82d837950a521c15d97d02/4b21053b491513f3991272cca1898e39889de06c,
+for 26.4.1) 229090 bytes, SHA-256 e3293d4a3b2dd98b061b074376005f8f2c7f0aee2cce9806971ae6a39bbf275e,
+unsigned` `CHECK_EXIT=0`; `package-fits.log` reads `0632bb9  made for`
+`FITS_EXIT=0`; `native-build.log` reads `native-0632bb9-f4f6ff077328 built
+and selected for its instance.` `EXIT:0`; mirrored and deployed to
+`ports/the_bumblezone/the_bumblezone.hmod` (`SHOT_GATE=PASS frames=44`). E2E
+`PASS` + `EXIT:0`; inverted `SELFTEST` `EXIT:1`.
+`verify-sdk-package.py the_bumblezone` -> **1/1** (package matches the tree;
+runtime byte-identical `0b87d0f581af`; 66 tests; 0 clippy warnings).
+
+**In-game lines (mirrored `e2e-human.log` of run 53284001686):**
+- `probe /the_bumblezone recipes` -> `the_bumblezone recipes: 10 carried of 181; 171 blocked(unported-item); beehive_beeswax_to_bee_nest.json -> minecraft:bee_nest x1 (minecraft:crafting_shaped); carvable_wax/from_honeycomb.json -> the_bumblezone:carvable_wax x1 (minecraft:crafting_shaped); carvable_wax/from_smelting_beehive_beeswax.json -> the_bumblezone:carvable_wax x1 (minecraft:smelting 160t 0.08xp); cobblestone_smelting_sugar_infused_cobblestone.json -> minecraft:cobblestone x1 (minecraft:smelting 50t 0.05xp); honey_web.json -> the_bumblezone:honey_web x1 (minecraft:crafting_shaped); redstone_honey_web/from_honey_web.json -> the_bumblezone:redstone_honey_web x1 (minecraft:crafting_shapeless); sticky_honey_residue/from_smelting_glistering_honey_crystal.json -> the_bumblezone:sticky_honey_residue x9 (minecraft:smelting 1000t 6.00xp); sticky_honey_residue/from_smelting_honey_block.json -> the_bumblezone:sticky_honey_residue x6 (minecraft:smelting 520t 4.00xp); sticky_honey_residue/from_smelting_honey_crystal.json -> the_bumblezone:sticky_honey_residue x4 (minecraft:smelting 420t 3.70xp); stone_smelting_sugar_infused_stone.json -> minecraft:stone x1 (minecraft:smelting 50t 0.05xp)`.
+- all ten `recipe give @s <id>` replies: `Unlocked 1 recipe(s)`; `platform stance: [1.5, 241.0, 4.5] screen 'playing'`.
+- controls: `control: 2 sticky_honey_residue in the column (the pattern needs 3): result null`; `control: honey_web + stick (the second ingredient is redstone): result null`; `control: 8 beehive_beeswax around a stick (the centre is honeycomb): result null`.
+- crafts: `carvable_wax/from_honeycomb: result {"count": 1, "item": "the_bumblezone:carvable_wax", "slot": 200}` (inventory `{"minecraft:honeycomb": 0, "the_bumblezone:carvable_wax": 1}`); `beehive_beeswax_to_bee_nest: result {"count": 1, "item": "minecraft:bee_nest", "slot": 200}` (`{"the_bumblezone:beehive_beeswax": 0, "minecraft:honeycomb": 0, "minecraft:bee_nest": 1}`); `honey_web: result {"count": 1, "item": "the_bumblezone:honey_web", "slot": 200}` (`{"the_bumblezone:sticky_honey_residue": 0, "the_bumblezone:honey_web": 1}`); `redstone_honey_web/from_honey_web: result {"count": 1, "item": "the_bumblezone:redstone_honey_web", "slot": 200}` (`{"the_bumblezone:honey_web": 0, "minecraft:redstone": 0, "the_bumblezone:redstone_honey_web": 1}`).
+- smelts (before-cookingtime checks input 1/output 0, after-cookingtime): `cobblestone_smelting_sugar_infused_cobblestone.json: after 50 ticks output minecraft:cobblestone x1 input 0`; `stone_smelting_sugar_infused_stone.json: after 50 ticks output minecraft:stone x1 input 0`; `carvable_wax/from_smelting_beehive_beeswax.json: after 160 ticks output the_bumblezone:carvable_wax x1 input 0`; `sticky_honey_residue/from_smelting_honey_crystal.json: after 420 ticks output the_bumblezone:sticky_honey_residue x4 input 0`; `sticky_honey_residue/from_smelting_honey_block.json: after 520 ticks output the_bumblezone:sticky_honey_residue x6 input 0`; `sticky_honey_residue/from_smelting_glistering_honey_crystal.json: after 1000 ticks output the_bumblezone:sticky_honey_residue x9 input 0`; `smelt control stick: after 80 ticks input 1 output []`.
+- inventory frame: `open-inventory: {"ok":true,"screen":"inventory"}`; `inventory screen: {"screen":"inventory","craft_size":2}`; `inventory crafted stack: [{"slot":8,"item":"the_bumblezone:redstone_honey_web","count":1}]`.
+- control: `control give the_bumblezone:sticky_honey_residue: {"error":"unknown item the_bumblezone:sticky_honey_residue"}`; `SELFTEST=1`: `SELFTEST: the recipes readout named 10 carried recipes, not none`; `SELFTEST: the honey_web recipe result was honey_web, not empty`; then `FAIL: SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)` + `EXIT:1`.
+- the exported frames `recipe-baseline.png` / `recipe-chat.png` show the tail of the `/the_bumblezone recipes` readout (the three sticky_honey_residue smelting rows and stone -> minecraft:stone) and `recipe-inventory.png` shows the open survival inventory with the crafted stack in hotbar slot 8; the other 41 frames agree with their parsed assertions (the known chat-HUD lag on ship/structure/maze and wax-chat recorded, not hidden).
+
+**Coverage / gaps / upstream defects:** coverage rows `structures (33 of 33 carried), recipes, loot, advancements, songs, custom data` and the new `recipes (181 jar files: 10 carried, 171 blocked(unported-item))` row; `Gaps / blocked symbols` records the 171 `blocked(unported-item)` recipes with their missing ids in `tools/recipe_contract.json` and the `"Count": 5` inconsistency in the blocked `from_smelting_honey_crystal_shield.json`. No new behaviour defect in carried data; recorded translation: `itemstack_smelting_recipe` -> `minecraft:smelting` with the same result count. `check_provenance.py`: 0 jar-derived asset bytes.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 44 frame(s), sha256 9d029c968246b93df0d6fa73132c85979765064df4389c9c5137b99dd2d49dad b3162c2ab6cf10acca3d2607ade1876c48c4af789f3233921902288be7863f7b 9fefada574e422fe1944574cd48cb99806a8296f7d066f692eaea97e4ab83fc7 2cd33c17dde73e056a8a2363530d146fa46485a7c8b3ceb9b0b7845fe6c85756 1f03bb2c1436e6eab002b00d8146be7c336e13469a157555b44b73735436ffd5 05a1e0d5d52ffa4ee8ad30580f8da4d73cc544f543fa4f7d3ca129af8d16e04d 4943018ea36ac78419d32b0f2ac65fddd12bd0e7afd823ee617feff30eebe1fa 95330478588b9637af3971b93737ac60a07dbbc5e8ba34ad07d3a39fc350a8f8 777687279f1957f3d95d0f15198492d25dbd4f4446e2f19631611edd64534dea 1ef707e62c28b46d81886def79dfaff8d0c131636eae1669d7a944861784f089 75d532151e91093c9201a85fd72312fcd5eb6294ba1568fe7d4b6bc7ed8127a4 01fb3880476535fcf1f674502b163a352fc118a65d893ddc9a883a0ea54b1a06 1422ab5c1f782af6b3741f458a7812ed78a72d3e48b130f65605c51413a0991e b599b27b83021f4768ef0214cd9664a9b9ceffff2fddc1d0648692a1c31b932d 89f318ee4f3cd5e2a424f6e27839523fb98a709cf001885f1667db2ca5b282f6 a50a7f6e356b53cb07ed5fd0c20685009b7ec8ece7c870b8cd9176f36e52c0ca 53d54e49fc1119e47f0df46828adddb564c499b91959a2ec5683611ac72a9c0e 92d6d9b9ce9445e505ca021dfb560585636ea70d9cd391b6f55e2f5eefe06e4f 49cb7c98fb46ac6da6cf98632b90c6424cd9bc50fafc45e7b14d7fde8573005f 5c6f53158b680231de8e3ee70d81187883b015df75f4636c97ef2bbe2f1530f7 71ab1c5f487eb41e5a34c12145bfe0992dda28d474cfc3e7153e453045eb097c 428cef3fc745ae7a5a866104095dd90460ef9891df252a6b48ee40f23a24f09e 5bcc96e88120fd1ccfd7a261e90221f9f17785e63352c16adcd260bb001b7504 d3f336746200394578f65b8fd205c8a96ca4490200ad0651b263ca09f59a0a04 843f025ab8bba6f0701f8e9bf42e77cef91091414870bce89bc209c4920ca5fd f0fbc2e4f5f7125aee6c96fc3a8088d01f03e9bec728129c86968228ec74e2e3 c3051520982c3f103501025ae386e4c3af4a40ae2efc57d3decd6753270f102f b5e1176ff8ae63c510bae3a871ea643ebd2dcacc5bcd3a14d0b842922af8f7f4 2aa76bb6471f788045ce1bbf228b6e73c315149675e5ee11658edf03d9340714 e00070a5fd970e7ef1dd8cae004d632dab73fd592a5836562ece12624ef80486 fe23b02ed58cee65df7f6725ca509822ce82e0c09da9b7b460f27c764c43d62e b611d980fd6fe246cb6396b0bf91d09af91603cf97a334ba7893b0f8d02e0ece 32c6ca581e2dc3058ada1dbdaed70d70c12e65a23f6b9402f1816ce367b7adf2 f3339bc511258fb601a9323dd25916ac287e85fa21457b6b07ed272760a89174 99cd629e7e0aae030529c90a3f7bcd8a36b6bf4b336210c5e7b7c258da3aa4c4 0dca23c02a5ec38d21622dd4d65c1159f7a90d2856738b17cd228c2c9b3f2c9d 56d0d66cfa85aac093df30946c35ca996db6e07640d30a8fc3d374cc840f0233 246f56f7ec8e90397948d18550460e89f4fc8926d3de005887d755d84f9d930b dcb3c008bf67944f6c0e4a91d3fb9510bdc9067e163057b0d7ab637fe0c0f9ec e319b2460e698a3b048219dd1b179d15d1adb1abe28298823f7672c6071584b2 cbbec7507dcc5411edb0e73bab22e494e1054e2df85ac20509ad682526028f51 63d6a3f158ff56cf17b4963ca2f16168fe9a820358d9ca686970543eb113d280 d43ae5b27deec3982f31bd35e9d704ddc1e49c7bfc97947fd9d6b6c16b99c6f3 79e80a445a73dd369428e8c9dd97f5a335baf28d52186210fad0a73f06238823, verdict recorded (pass-visual: file ports/_shared/evidence/the_bumblezone/visual-verdict-53284001686.txt and shots-53284001686/shots-manifest.txt; the three new 0.1.30 frames show the recipe readout tail in recipe-chat.png and the open survival inventory with the crafted the_bumblezone:redstone_honey_web stack in hotbar slot 8 in recipe-inventory.png, matching the parsed `inventory crafted stack: [{"slot":8,"item":"the_bumblezone:redstone_honey_web","count":1}]`; the other 41 frames agree with their parsed assertions, with the known HUD lag on ship/structure/maze and wax-chat recorded, not hidden; no image/parsed discrepancy found), PNGs deleted
+
+CI: backend=sengi (ROUTE_DECISION backend=sengi kind=full run=53284001686 runner_label=sengi-basic-4-ubuntu-2404; workflow_dispatch run on AdLf0208/the_bumblezone test/github-actions-the_bumblezone at 9eb49283; the TDD red 53274273203 and intermediates 53275280818, 53275728507, 53277060526, 53279262652, 53281445679 were sengi runs on the same branch); single backend: no other backend tried
+
+## Next slice
+
+**Family:** the carried blocks' loot family: carry the loot tables of the 13 carried blocks whose entries are carried block items or vanilla items (the jar's `loot_table/blocks/<block>.json`: `beehive_beeswax`, `filled_porous_honeycomb_block` with `minecraft:honeycomb` + `the_bumblezone:porous_honeycomb_block`, `porous_honeycomb_block`, `sugar_infused_stone`, `sugar_infused_cobblestone` drop themselves; `honey_web`, `redstone_honey_web`, `sticky_honey_residue` have empty pools; `carvable_wax`, `glistering_honey_crystal`, `honey_crystal`, `pile_of_pollen` name unported items (`carvable_wax_*`, `honey_crystal_shards`, `pollen_puff`) and are recorded `blocked(unported-item)`), authored in the 26.3 loot-table shape (conditions list -> one `condition`, functions -> `modifier`, kinds -> `type`, `block_state_property` -> `match_block`, tool matches -> `minecraft:tool/can_silk_touch`/`can_shear`) in both data roots and checked by a new `tools/loot_contract.py`; `pile_of_pollen_suspicious` has no table and stays `blocked(brushable-block-entity)`.
+
+**Gap line:** the coverage row `structures (33 of 33 carried), recipes, loot, advancements, songs, custom data` ("173 loot tables ... remain later slices; no fake data") and `Gaps / blocked symbols`; no carried loot table exists yet.
+
+**Tier fit:** `deep` (worldgen/dimension port with data-tier content) - carried-over authored data with fail-capable in-game break-and-drop assertions, no new Java algorithm; the same zero-jar-byte contract tools and oracle discipline as 0.1.17-0.1.30.
+
+**Concrete `ctl` assertion:** in a creative world (`tools/e2e.sh`, `--offscreen`), switch to survival on a sky platform, `setblock` each carried block in turn, break it with the right tool (`ctl break` with an iron pickaxe for `sugar_infused_stone`/`sugar_infused_cobblestone`/`porous_honeycomb_block`/`beehive_beeswax`; silk-touch vs plain pickaxe differential for `filled_porous_honeycomb_block` proving the `minecraft:honeycomb` + `porous_honeycomb_block` non-silk drops), and assert the `ctl break` drop record (`drops`/`picked_up` counts: each block drops itself x1, `honey_web`/`redstone_honey_web`/`sticky_honey_residue` drop nothing) and that the broken cell is air; the unmodded control refuses `give the_bumblezone:beehive_beeswax` (`Unknown item`), and `SELFTEST=1` (inverted: `beehive_beeswax` dropped nothing) ends `EXIT:1`; a `SHOT_GATE=PASS` frame shows the dropped item in the inventory.

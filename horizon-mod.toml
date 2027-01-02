@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.29"
+version = "0.1.30"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -224,6 +224,21 @@ before any /place (one honey_crystal[facing=down,waterlogged=false] at
 (-1004,43,109), the emitted cave_air differential (-1008,44,107) refused by the
 ±7 gate, the readouts naming the honey_crystals_* placed ids in step 6 of all
 seven biomes and the inverted SELFTEST ending EXIT:1).
+0.1.30 carries the jar's carried-block recipe family: of the jar's 181 recipe
+files, the ten whose ingredients and result are carried block items or vanilla
+items are authored as 26.3 recipe JSON in both data roots (seven vanilla types
+plus three the_bumblezone:itemstack_smelting_recipe recipes translated to
+minecraft:smelting with their result count: honey_web from 3
+sticky_honey_residue, redstone_honey_web from honey_web + redstone,
+carvable_wax from 9 honeycomb and from smelting beehive_beeswax,
+beehive_beeswax around honeycomb to a bee_nest, sugar_infused_stone /
+sugar_infused_cobblestone smelting to stone / cobblestone, and
+sticky_honey_residue x9/x6/x4 from glistering_honey_crystal / honey_block /
+honey_crystal); the other 171 are recorded blocked(unported-item) in
+tools/recipe_contract.json. /the_bumblezone recipes prints the compiled
+contract, and the carried recipes are crafted in a real crafting table and
+smelted in a furnace at their jar cookingtime with controls, proved in game
+with the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

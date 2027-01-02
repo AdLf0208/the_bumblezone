@@ -1,0 +1,16 @@
+{
+  "category": "building",
+  "group": "the_bumblezone:carvable_wax",
+  "key": {
+    "h": "minecraft:honeycomb"
+  },
+  "pattern": [
+    "hhh",
+    "hhh",
+    "hhh"
+  ],
+  "result": {
+    "id": "the_bumblezone:carvable_wax"
+  },
+  "type": "minecraft:crafting_shaped"
+}

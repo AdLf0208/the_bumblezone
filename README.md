@@ -11,6 +11,29 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.30)
+
+Carries the jar's carried-block recipe family: of the jar's 181
+`data/the_bumblezone/recipe/**` files, the ten whose ingredients and result
+are carried block items or vanilla items are authored as 26.3 recipe JSON in
+both data roots — `honey_web` (shaped 3 `sticky_honey_residue`),
+`redstone_honey_web/from_honey_web` (shapeless `honey_web` + `minecraft:redstone`),
+`carvable_wax/from_honeycomb` (9 honeycomb) and `carvable_wax/from_smelting_beehive_beeswax`
+(smelting `beehive_beeswax` in 160 ticks), `beehive_beeswax_to_bee_nest` (8
+`beehive_beeswax` around honeycomb), the two sugar-infused smelting recipes
+(`sugar_infused_stone` -> stone, `sugar_infused_cobblestone` -> cobblestone, 50
+ticks each) and the three `the_bumblezone:itemstack_smelting_recipe` recipes
+translated to `minecraft:smelting` with their result count (`sticky_honey_residue`
+x9 from `glistering_honey_crystal` in 1000 ticks, x6 from `minecraft:honey_block`
+in 520, x4 from `honey_crystal` in 420). The other 171 recipes name unported
+items/tags and are recorded `blocked(unported-item)` in
+`tools/recipe_contract.json` rather than faked. `/the_bumblezone recipes` prints
+the compiled contract, and `tools/craft_check.py` crafts the four crafting
+recipes in a real crafting table and smelts the six smelting recipes in a
+furnace at their jar cookingtime (with pattern/ingredient and stick controls),
+proved in game; the unmodded control refuses `give the_bumblezone:sticky_honey_residue`
+and the inverted `SELFTEST=1` run ends `EXIT:1`.
+
 ## What this slice does (0.1.29)
 
 Carries the jar's eleventh custom feature type, `the_bumblezone:honey_crystals_feature`:
@@ -576,6 +599,8 @@ python3 tools/gen_biomes.py --check        # shipped JSON matches every generato
 python3 tools/gen_biome_tags.py --check    # shipped tag JSON + tag_data.rs match the contract
 python3 tools/structure_contract.py --check  # 11 structure declarations + template censuses + tags vs jar
 python3 tools/gen_structure_data.py --check   # shipped structure_data.rs + authored data files match the contract
+python3 tools/recipe_contract.py --check   # 181 recipes vs jar: 10 carried, 171 blocked(unported-item)
+python3 tools/gen_recipe_data.py --check   # shipped recipe_data.rs + 20 authored recipe files match the contract
 python3 tools/check_provenance.py --check  # zero jar-derived asset bytes
 bash ports/tools/gh-slice.sh prepare the_bumblezone   # test branch + workflow
 bash ports/tools/gh-slice.sh dispatch the_bumblezone  # hosted ladder + e2e

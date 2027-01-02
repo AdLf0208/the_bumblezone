@@ -161,6 +161,36 @@ def check_tree() -> int:
         extra = sorted(p.name for p in feature_dir.iterdir() if p.name not in allowed_features)
         if extra:
             problems.append(f"data/the_bumblezone/worldgen/feature: blocked families packed: {extra}")
+    # The carried recipe family (0.1.30): only the ten recipes whose
+    # ingredients and result are carried block items or vanilla items are
+    # packed; every other jar recipe is recorded blocked(unported-item) in
+    # tools/recipe_contract.json and must not be packed.
+    allowed_recipes = {
+        "beehive_beeswax_to_bee_nest.json",
+        "carvable_wax/from_honeycomb.json",
+        "carvable_wax/from_smelting_beehive_beeswax.json",
+        "cobblestone_smelting_sugar_infused_cobblestone.json",
+        "honey_web.json",
+        "redstone_honey_web/from_honey_web.json",
+        "sticky_honey_residue/from_smelting_glistering_honey_crystal.json",
+        "sticky_honey_residue/from_smelting_honey_block.json",
+        "sticky_honey_residue/from_smelting_honey_crystal.json",
+        "stone_smelting_sugar_infused_stone.json",
+    }
+    for recipe_root in (
+        ROOT / "data/the_bumblezone/recipe",
+        ROOT / "data/the_bumblezone/worldgen_pack/data/the_bumblezone/recipe",
+    ):
+        if recipe_root.is_dir():
+            extra = sorted(
+                path.relative_to(recipe_root).as_posix()
+                for path in recipe_root.rglob("*.json")
+                if path.relative_to(recipe_root).as_posix() not in allowed_recipes
+            )
+            if extra:
+                problems.append(
+                    f"{recipe_root.relative_to(ROOT)}: blocked recipe families packed: {extra}"
+                )
     for banned in ("data/minecraft",
                    "data/the_bumblezone/dimension_type", "data/the_bumblezone/dimension"):
         if (ROOT / banned).exists():

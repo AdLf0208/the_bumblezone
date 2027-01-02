@@ -59,6 +59,16 @@
 # modifier the_bumblezone:random_3d_underground_chunk_placement (the exposed
 # super_common chain is proved by the oracle): its honey_crystal cell comes
 # from tools/honey_crystals_oracle.py (--selftest and --check-e2e gated).
+# 0.1.30 carries the jar's carried-block recipe family: the ten recipes whose
+# ingredients and result are carried block items or vanilla items (seven
+# vanilla types plus three the_bumblezone:itemstack_smelting_recipe recipes
+# translated to minecraft:smelting with their result count; tools/
+# recipe_contract.py and tools/gen_recipe_data.py gate them). The
+# /the_bumblezone recipes readout prints the carried/blocked contract;
+# tools/craft_check.py crafts the four crafting recipes in a real crafting
+# table and smelts the six smelting recipes in a furnace at their jar
+# cookingtime, with pattern/ingredient controls; the other 171 recipes are
+# recorded blocked(unported-item).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -282,6 +292,12 @@ SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
 TAG_PROBE="/the_bumblezone biome-tag the_bumblezone:hive_pillar #the_bumblezone:the_bumblezone"
 TAG_FALSE_PROBE="/the_bumblezone biome-tag the_bumblezone:bumbling_beepartments #the_bumblezone:pillars"
 TAG_UNKNOWN_PROBE="/the_bumblezone biome-tag the_bumblezone:no_such_biome #the_bumblezone:the_bumblezone"
+# The carried recipe contract readout: the jar's 181 recipe files, 10 carried
+# (authored 26.3 recipe JSON from tools/recipe_contract.json), 171 recorded
+# blocked(unported-item). The in-game crafting/furnace leg below proves the
+# carried recipes behave as declared.
+RECIPES_PROBE="/the_bumblezone recipes"
+RECIPES_EXPECTED="the_bumblezone recipes: 10 carried of 181; 171 blocked(unported-item); beehive_beeswax_to_bee_nest.json -> minecraft:bee_nest x1 (minecraft:crafting_shaped); carvable_wax/from_honeycomb.json -> the_bumblezone:carvable_wax x1 (minecraft:crafting_shaped); carvable_wax/from_smelting_beehive_beeswax.json -> the_bumblezone:carvable_wax x1 (minecraft:smelting 160t 0.08xp); cobblestone_smelting_sugar_infused_cobblestone.json -> minecraft:cobblestone x1 (minecraft:smelting 50t 0.05xp); honey_web.json -> the_bumblezone:honey_web x1 (minecraft:crafting_shaped); redstone_honey_web/from_honey_web.json -> the_bumblezone:redstone_honey_web x1 (minecraft:crafting_shapeless); sticky_honey_residue/from_smelting_glistering_honey_crystal.json -> the_bumblezone:sticky_honey_residue x9 (minecraft:smelting 1000t 6.00xp); sticky_honey_residue/from_smelting_honey_block.json -> the_bumblezone:sticky_honey_residue x6 (minecraft:smelting 520t 4.00xp); sticky_honey_residue/from_smelting_honey_crystal.json -> the_bumblezone:sticky_honey_residue x4 (minecraft:smelting 420t 3.70xp); stone_smelting_sugar_infused_stone.json -> minecraft:stone x1 (minecraft:smelting 50t 0.05xp)"
 # The game's own decode of the authored natural_mob_spawns, category by
 # category (the decoder sorts categories by name and keeps every declared one,
 # so the five empty ones print too): the jar's hive_pillar values, which the
@@ -340,6 +356,8 @@ python3 "$(dirname "$0")/web_bridge_oracle.py" --check-e2e "$0" \
     || fail "the web-bridge harness cells disagree with tools/web_bridge_oracle.py"
 python3 "$(dirname "$0")/honey_crystals_oracle.py" --check-e2e "$0" \
     || fail "the honey-crystals harness cells disagree with tools/honey_crystals_oracle.py"
+python3 "$(dirname "$0")/gen_recipe_data.py" --check \
+    || fail "the authored recipe files disagree with tools/recipe_contract.json"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -2801,6 +2819,53 @@ cmp -s "$SHOT_DIR/layouts-chat.png" "$SHOT_DIR/wax-chat.png" \
     && fail "the wax frame is identical to the layouts frame (nothing drawn)"
 echo "frame: $SHOT_DIR/wax-chat.png $(sha256sum "$SHOT_DIR/wax-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/wax-chat.png") B"
 
+say "the carried recipe family: the readout, the crafting table and the furnace"
+# The jar's 181 recipe files: 10 name only carried block items or vanilla items
+# (authored 26.3 recipe JSON in both data roots by tools/gen_recipe_data.py),
+# 171 are recorded blocked(unported-item). The readout prints the compiled
+# contract; tools/craft_check.py then crafts the four crafting recipes in a
+# real crafting table (with pattern/ingredient controls) and smelts the six
+# smelting recipes in a furnace at their jar cookingtime (with a stick
+# control), leaving the crafted items in the inventory for the frame below.
+ctl screenshot "$SHOT_DIR/recipe-baseline.png" || fail "ctl screenshot failed (recipe baseline)"
+[ -s "$SHOT_DIR/recipe-baseline.png" ] || fail "the recipe baseline frame was not written"
+probe_biome "$RECIPES_PROBE" "the_bumblezone recipes: 10 carried of 181"
+echo "probe $RECIPES_PROBE"
+echo "reply: $PROBE_LINES"
+RECIPE_LINES=$PROBE_LINES
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$RECIPES_EXPECTED" <<<"$PROBE_LINES" \
+        || fail "the recipes readout did not print the carried recipe contract: $PROBE_LINES"
+fi
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/recipe-chat.png" || fail "ctl screenshot failed (recipe frame)"
+[ -s "$SHOT_DIR/recipe-chat.png" ] || fail "the recipe frame was not written"
+cmp -s "$SHOT_DIR/recipe-baseline.png" "$SHOT_DIR/recipe-chat.png" \
+    && fail "the recipe frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/recipe-chat.png $(sha256sum "$SHOT_DIR/recipe-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/recipe-chat.png") B"
+RECIPE_CHECK_OUTPUT=$(python3 "$PORT/tools/craft_check.py" "$SOCK" "$CTL" 2>&1) \
+    || { echo "$RECIPE_CHECK_OUTPUT"; fail "recipe crafting/smelting failed"; }
+echo "$RECIPE_CHECK_OUTPUT"
+# The crafted redstone_honey_web (the chained honey_web recipe's result) sits
+# in the inventory: open it for the frame the brief asks for and assert the
+# open screen carries the crafted stack (a dead/other screen is a failure).
+inv_open=$(ctl open-inventory 2>&1 | tr -d '\n')
+echo "open-inventory: $inv_open"
+ctl wait 5 >/dev/null
+inv_screen=$(ctl screen 2>&1 | tr -d '\n')
+inv_item=$(jq -c '[.slots[]? | select(.item == "the_bumblezone:redstone_honey_web") | {slot, item, count}]' <<<"$inv_screen" 2>/dev/null || echo "[]")
+echo "inventory screen: $(jq -c '{screen, craft_size}' <<<"$inv_screen" 2>/dev/null || echo "$inv_screen")"
+echo "inventory crafted stack: $inv_item"
+[ "$inv_item" != "[]" ] \
+    || fail "the crafted redstone_honey_web is not in the open inventory screen: $inv_screen"
+ctl screenshot "$SHOT_DIR/recipe-inventory.png" || fail "ctl screenshot failed (recipe inventory frame)"
+[ -s "$SHOT_DIR/recipe-inventory.png" ] || fail "the recipe inventory frame was not written"
+cmp -s "$SHOT_DIR/recipe-baseline.png" "$SHOT_DIR/recipe-inventory.png" \
+    && fail "the recipe inventory frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/recipe-inventory.png $(sha256sum "$SHOT_DIR/recipe-inventory.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/recipe-inventory.png") B"
+ctl close >/dev/null 2>&1 || true
+ctl wait 2 >/dev/null
+
 # Differential control, inside this run: the same probes on the Nightly
 # without the package. It must answer Unknown or incomplete command.
 if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; then
@@ -2908,6 +2973,10 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
     if grep -q '] BZ_HONEY_CRYSTAL_CONTROL' <<<"$control_honey_crystal"; then
         fail "control: the unmodded game ran the honey_crystal probe: $control_honey_crystal"
     fi
+    control_give=$(ctl give the_bumblezone:sticky_honey_residue 1 2>&1 | tr -d '\n')
+    echo "control give the_bumblezone:sticky_honey_residue: $control_give"
+    grep -qi "unknown item" <<<"$control_give" \
+        || fail "control: the unmodded game gave the_bumblezone:sticky_honey_residue: $control_give"
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
     ctl chat "$SD_PROBE" >/dev/null
@@ -3260,6 +3329,20 @@ if [ "$SELFTEST" = 1 ]; then
     else
         fail "SELFTEST: the crystal_canyon readout lacked honey_crystals_super_common (the inverted claim held; unexpected) (selftest, must fail)"
     fi
+    # The carried recipe family's inverted claims: the recipes readout names
+    # no carried recipe, and the crafting table's honey_web result was not
+    # honey_web. Both are false for this package (the readout prints 10
+    # carried of 181; the table returned the_bumblezone:honey_web x1).
+    if grep -q 'the_bumblezone recipes: 10 carried of 181' <<<"$RECIPE_LINES"; then
+        echo "SELFTEST: the recipes readout named 10 carried recipes, not none"
+    else
+        fail "SELFTEST: the recipes readout named no carried recipe (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q 'honey_web: result .*"item": "the_bumblezone:honey_web"' <<<"$RECIPE_CHECK_OUTPUT"; then
+        echo "SELFTEST: the honey_web recipe result was honey_web, not empty"
+    else
+        fail "SELFTEST: the honey_web recipe result was not honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -3288,4 +3371,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated floral_meadow chunk's web_bridge honey_web span matches the web-bridge oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, the decorated bumbling_beepartments chunk's web_ceiling redstone and honey web strip matches the web-ceiling oracle, the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle, and the decorated pollinated_fields chunk's step-6 honey_crystals_rare honey_crystal matches the honey-crystals oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated floral_meadow chunk's web_bridge honey_web span matches the web-bridge oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, the decorated bumbling_beepartments chunk's web_ceiling redstone and honey web strip matches the web-ceiling oracle, the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle, the decorated pollinated_fields chunk's step-6 honey_crystals_rare honey_crystal matches the honey-crystals oracle, and the carried recipe family's readout names 10 carried of 181 with the four crafting recipes and six smelting recipes proved in a real crafting table and furnace"

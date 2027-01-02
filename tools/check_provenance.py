@@ -44,6 +44,7 @@ BLOCK_TAG = "authored (`tools/feature_contract.json` values -> `tools/gen_featur
 STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own declaration)"
 HAS_STRUCTURE = "authored (`tools/structure_contract.json` values -> this port's own tag)"
 FEATURE = "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py` 26.3 shape)"
+RECIPE = "authored (`tools/recipe_contract.json` values -> `tools/gen_recipe_data.py` 26.3 shape)"
 LGPL = "authored (canonical LGPL-3.0 text from the system SPDX collection)"
 
 
@@ -68,8 +69,10 @@ def candidates() -> list[tuple[str, bytes, str]]:
         "src/tag_data.rs": "authored (`tools/biome_contract.json` values -> `tools/gen_biome_tags.py`)",
         "src/structure_data.rs": "authored (`tools/structure_contract.json` values -> `tools/gen_structure_data.py`)",
         "src/feature_data.rs": "authored (`tools/feature_contract.json` values -> `tools/gen_feature_data.py`)",
+        "src/recipe_data.rs": "authored (`tools/recipe_contract.json` values -> `tools/gen_recipe_data.py`)",
         "tools/dimension_contract.json": CONTRACT,
         "tools/feature_contract.json": FEATURE,
+        "tools/recipe_contract.json": "authored (`tools/recipe_contract.py`: values read from the jar, our own bytes)",
         "tools/attribute_contract.json": "authored (`tools/attribute_contract.py`: values read from the jar, our own bytes)",
         "tools/structure_contract.json": "authored (`tools/structure_contract.py`: values read from the jar, our own bytes)",
     }
@@ -96,6 +99,8 @@ def candidates() -> list[tuple[str, bytes, str]]:
                     origin = TAG
                 elif rel.startswith("data/the_bumblezone/tags/block/"):
                     origin = BLOCK_TAG
+                elif rel.startswith("data/the_bumblezone/recipe/") or "/recipe/" in rel:
+                    origin = RECIPE
                 else:
                     origin = GEN_ICON
                 out.append((rel, path.read_bytes(), origin))

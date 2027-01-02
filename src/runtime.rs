@@ -14,6 +14,8 @@
 mod attribute_data;
 #[path = "feature_data.rs"]
 mod feature_data;
+#[path = "recipe_data.rs"]
+mod recipe_data;
 #[path = "spawner_data.rs"]
 mod spawner_data;
 #[path = "structure_data.rs"]
@@ -2350,6 +2352,47 @@ pub fn features_line(biome: &str) -> String {
     }
     for (id, step) in carried_ids {
         line.push_str(&format!("; carried {id} (step {step})"));
+    }
+    line
+}
+
+/// The carried recipe contract rows: the jar's recipes whose ingredients and
+/// result are carried block items or vanilla items, authored as 26.3 recipe
+/// JSON in both data roots (`tools/recipe_contract.py` ->
+/// `tools/gen_recipe_data.py`). The fail-capable in-game leg crafts them.
+#[must_use]
+pub fn carried_recipes() -> &'static [recipe_data::CarriedRecipe] {
+    recipe_data::CARRIED_RECIPES
+}
+
+/// The recipe readout: the carried/blocked counts and every carried recipe's
+/// path, result stack, authored type and (for a cooking recipe) its
+/// cookingtime and experience. The fail-capable in-game leg parses this line.
+#[must_use]
+pub fn recipes_line() -> String {
+    let mut line = format!(
+        "the_bumblezone recipes: {} carried of {}; {} blocked(unported-item)",
+        carried_recipes().len(),
+        recipe_data::TOTAL_RECIPES,
+        recipe_data::BLOCKED_RECIPES
+    );
+    for recipe in carried_recipes() {
+        if recipe.cookingtime > 0 {
+            line.push_str(&format!(
+                "; {} -> {} x{} ({} {}t {:.2}xp)",
+                recipe.path,
+                recipe.result,
+                recipe.count,
+                recipe.kind,
+                recipe.cookingtime,
+                recipe.experience
+            ));
+        } else {
+            line.push_str(&format!(
+                "; {} -> {} x{} ({})",
+                recipe.path, recipe.result, recipe.count, recipe.kind
+            ));
+        }
     }
     line
 }
@@ -5858,6 +5901,163 @@ mod tests {
         assert_eq!(
             WebWallFace::ALL.map(WebWallFace::property),
             ["down", "up", "north", "south", "west", "east"]
+        );
+    }
+
+    /// RED FIRST (slice 0.1.30): the jar's carried-block recipe family. The
+    /// jar ships 181 recipe files under `data/the_bumblezone/recipe/`; 10 name
+    /// only carried block items or vanilla items (seven vanilla recipe types
+    /// plus three `the_bumblezone:itemstack_smelting_recipe` recipes translated
+    /// to `minecraft:smelting` with their result count); the other 171 are
+    /// recorded `blocked(unported-item)` with their missing ids in
+    /// `tools/recipe_contract.json`.
+    #[test]
+    #[rustfmt::skip]
+    fn the_carried_recipes_use_only_carried_or_vanilla_items() {
+        const CARRIED_BLOCKS: [&str; 13] = [
+            "the_bumblezone:beehive_beeswax",
+            "the_bumblezone:carvable_wax",
+            "the_bumblezone:filled_porous_honeycomb_block",
+            "the_bumblezone:glistering_honey_crystal",
+            "the_bumblezone:honey_crystal",
+            "the_bumblezone:honey_web",
+            "the_bumblezone:pile_of_pollen",
+            "the_bumblezone:pile_of_pollen_suspicious",
+            "the_bumblezone:porous_honeycomb_block",
+            "the_bumblezone:redstone_honey_web",
+            "the_bumblezone:sticky_honey_residue",
+            "the_bumblezone:sugar_infused_cobblestone",
+            "the_bumblezone:sugar_infused_stone",
+        ];
+        let rows = carried_recipes();
+        assert_eq!(rows.len(), 10);
+        assert_eq!(recipe_data::TOTAL_RECIPES, 181);
+        assert_eq!(recipe_data::BLOCKED_RECIPES, 171);
+        for row in rows {
+            assert!(
+                matches!(
+                    row.kind,
+                    "minecraft:crafting_shaped"
+                        | "minecraft:crafting_shapeless"
+                        | "minecraft:smelting"
+                ),
+                "{}: {}",
+                row.path,
+                row.kind
+            );
+            assert!(
+                row.result.starts_with("minecraft:") || CARRIED_BLOCKS.contains(&row.result),
+                "{}: result {} is neither vanilla nor carried",
+                row.path,
+                row.result
+            );
+            assert!(row.count >= 1, "{}: zero result count", row.path);
+        }
+        let honey = rows
+            .iter()
+            .find(|row| row.path == "honey_web.json")
+            .expect("the honey_web recipe");
+        assert_eq!(honey.kind, "minecraft:crafting_shaped");
+        assert_eq!(honey.result, "the_bumblezone:honey_web");
+        assert_eq!(honey.count, 1);
+        assert_eq!(honey.cookingtime, 0);
+        assert_eq!(honey.experience, 0.0);
+        let redstone = rows
+            .iter()
+            .find(|row| row.path == "redstone_honey_web/from_honey_web.json")
+            .expect("the redstone honey web recipe");
+        assert_eq!(redstone.kind, "minecraft:crafting_shapeless");
+        assert_eq!(redstone.result, "the_bumblezone:redstone_honey_web");
+        assert_eq!(redstone.count, 1);
+        let carvable = rows
+            .iter()
+            .find(|row| row.path == "carvable_wax/from_honeycomb.json")
+            .expect("the carvable wax recipe");
+        assert_eq!(carvable.kind, "minecraft:crafting_shaped");
+        assert_eq!(carvable.result, "the_bumblezone:carvable_wax");
+        let nest = rows
+            .iter()
+            .find(|row| row.path == "beehive_beeswax_to_bee_nest.json")
+            .expect("the bee nest recipe");
+        assert_eq!(nest.kind, "minecraft:crafting_shaped");
+        assert_eq!(nest.result, "minecraft:bee_nest");
+        let smelts: [(&str, &str, u32, u32, f32); 6] = [
+            (
+                "carvable_wax/from_smelting_beehive_beeswax.json",
+                "the_bumblezone:carvable_wax",
+                1,
+                160,
+                0.08,
+            ),
+            (
+                "cobblestone_smelting_sugar_infused_cobblestone.json",
+                "minecraft:cobblestone",
+                1,
+                50,
+                0.05,
+            ),
+            (
+                "sticky_honey_residue/from_smelting_glistering_honey_crystal.json",
+                "the_bumblezone:sticky_honey_residue",
+                9,
+                1000,
+                6.0,
+            ),
+            (
+                "sticky_honey_residue/from_smelting_honey_block.json",
+                "the_bumblezone:sticky_honey_residue",
+                6,
+                520,
+                4.0,
+            ),
+            (
+                "sticky_honey_residue/from_smelting_honey_crystal.json",
+                "the_bumblezone:sticky_honey_residue",
+                4,
+                420,
+                3.7,
+            ),
+            (
+                "stone_smelting_sugar_infused_stone.json",
+                "minecraft:stone",
+                1,
+                50,
+                0.05,
+            ),
+        ];
+        for (path, result, count, cookingtime, experience) in smelts {
+            let row = rows
+                .iter()
+                .find(|row| row.path == path)
+                .unwrap_or_else(|| panic!("missing smelting recipe {path}"));
+            assert_eq!(row.kind, "minecraft:smelting", "{path}");
+            assert_eq!(row.result, result, "{path}");
+            assert_eq!(row.count, count, "{path}");
+            assert_eq!(row.cookingtime, cookingtime, "{path}");
+            assert_eq!(row.experience, experience, "{path}");
+        }
+    }
+
+    /// RED FIRST (slice 0.1.30): the recipe readout prints the jar's carried
+    /// recipe contract — 10 carried of 181, 171 blocked(unported-item), and
+    /// every carried recipe's path, result stack, authored type and (for a
+    /// smelting recipe) its cookingtime and experience.
+    #[test]
+    #[rustfmt::skip]
+    fn the_recipes_readout_prints_the_jar_lists() {
+        assert_eq!(
+            recipes_line(),
+            "the_bumblezone recipes: 10 carried of 181; 171 blocked(unported-item); \
+             beehive_beeswax_to_bee_nest.json -> minecraft:bee_nest x1 (minecraft:crafting_shaped); \
+             carvable_wax/from_honeycomb.json -> the_bumblezone:carvable_wax x1 (minecraft:crafting_shaped); \
+             carvable_wax/from_smelting_beehive_beeswax.json -> the_bumblezone:carvable_wax x1 (minecraft:smelting 160t 0.08xp); \
+             cobblestone_smelting_sugar_infused_cobblestone.json -> minecraft:cobblestone x1 (minecraft:smelting 50t 0.05xp); \
+             honey_web.json -> the_bumblezone:honey_web x1 (minecraft:crafting_shaped); \
+             redstone_honey_web/from_honey_web.json -> the_bumblezone:redstone_honey_web x1 (minecraft:crafting_shapeless); \
+             sticky_honey_residue/from_smelting_glistering_honey_crystal.json -> the_bumblezone:sticky_honey_residue x9 (minecraft:smelting 1000t 6.00xp); \
+             sticky_honey_residue/from_smelting_honey_block.json -> the_bumblezone:sticky_honey_residue x6 (minecraft:smelting 520t 4.00xp); \
+             sticky_honey_residue/from_smelting_honey_crystal.json -> the_bumblezone:sticky_honey_residue x4 (minecraft:smelting 420t 3.70xp); \
+             stone_smelting_sugar_infused_stone.json -> minecraft:stone x1 (minecraft:smelting 50t 0.05xp)"
         );
     }
 

@@ -1,0 +1,12 @@
+{
+  "category": "redstone",
+  "group": "the_bumblezone:redstone_honey_web",
+  "ingredients": [
+    "the_bumblezone:honey_web",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "the_bumblezone:redstone_honey_web"
+  },
+  "type": "minecraft:crafting_shapeless"
+}

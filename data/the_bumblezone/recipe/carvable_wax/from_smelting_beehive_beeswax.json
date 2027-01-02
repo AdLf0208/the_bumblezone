@@ -1,0 +1,11 @@
+{
+  "category": "blocks",
+  "cookingtime": 160,
+  "experience": 0.08,
+  "group": "the_bumblezone:carvable_wax",
+  "ingredient": "the_bumblezone:beehive_beeswax",
+  "result": {
+    "id": "the_bumblezone:carvable_wax"
+  },
+  "type": "minecraft:smelting"
+}

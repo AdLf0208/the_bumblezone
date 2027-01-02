@@ -1,0 +1,16 @@
+{
+  "category": "misc",
+  "group": "the_bumblezone:honey_web",
+  "key": {
+    "s": "the_bumblezone:sticky_honey_residue"
+  },
+  "pattern": [
+    "s",
+    "s",
+    "s"
+  ],
+  "result": {
+    "id": "the_bumblezone:honey_web"
+  },
+  "type": "minecraft:crafting_shaped"
+}

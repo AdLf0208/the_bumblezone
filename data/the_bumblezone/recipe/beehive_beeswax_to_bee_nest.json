@@ -1,0 +1,17 @@
+{
+  "category": "building",
+  "group": "the_bumblezone:bee_nest",
+  "key": {
+    "b": "the_bumblezone:beehive_beeswax",
+    "c": "minecraft:honeycomb"
+  },
+  "pattern": [
+    "bbb",
+    "bcb",
+    "bbb"
+  ],
+  "result": {
+    "id": "minecraft:bee_nest"
+  },
+  "type": "minecraft:crafting_shaped"
+}
