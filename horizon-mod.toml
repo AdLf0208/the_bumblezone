@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.26"
+version = "0.1.27"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -171,6 +171,22 @@ reuses the sticky_honey_residue placer shared with web_wall, proved in game in
 a force-loaded pollinated_fields chunk before any /place, with a sticky cell
 face-property probe, a differential air cell, the readout naming
 sticky_honey_residue_feature in step 6 and the inverted SELFTEST ending EXIT:1.
+0.1.27 carries the jar's web_ceiling feature type (the ninth custom feature
+type): its configured feature {} and placed feature web_ceiling_middle (the
+jar's vanilla count 90 / in_square / height_range absolute 100..136 /
+environment_scan up max_steps 32 allowed minecraft:air target
+glistering_honey_crystal or filled_porous_honeycomb_block one above) are our
+own 26.3 data, installed in bumbling_beepartments step 5 after web_wall, and
+it registers the data-only the_bumblezone:redstone_honey_web block
+(northsouth/eastwest/updown booleans plus power 0..15, state_light
+(power + 9) / 10, the jar's three bar shapes, empty collision). Its feature
+type reads nextBoolean (X or Z), 5 + nextInt(4), and writes downward from the
+emitted air cell under the ceiling target while cells are air:
+redstone_honey_web while i <= length / 2 and honey_web after, with the axis
+property set and power 0, proved in game in the same force-loaded
+bumbling_beepartments chunk before any /place, with redstone and honey strip
+probes on both axes, an untouched air differential cell, the readout naming
+web_ceiling_middle in step 5 and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

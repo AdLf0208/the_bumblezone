@@ -20,9 +20,10 @@ actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
 `wax_and_stone_surface_bands`, `pollinated_fields` / `pollinated_pillar` step
 0's `pollinated_caves`, `pollinated_fields` step 4's `pollinated_surface_thin`,
 `pollinated_pillar` step 4's `pollinated_surface_thick`, `web_wall` in
-step 5 of all nine biomes, and the sticky honey residue placed features in
-step 6 of the eight biomes whose jar step 6 names them (`sticky_honey_residue_feature`,
-plus `sticky_honey_residue_common` in crystal_canyon and
+step 5 of all nine biomes, `web_ceiling_middle` in bumbling_beepartments step
+5, and the sticky honey residue placed features in step 6 of the eight biomes
+whose jar step 6 names them (`sticky_honey_residue_feature`, plus
+`sticky_honey_residue_common` in crystal_canyon and
 `sticky_honey_residue_common_ceiling` / `_floor` in howling_constructs). Both
 data roots the port keeps mirrored (`data/` and the bundled `worldgen_pack`)
 are written and checked.
@@ -66,6 +67,7 @@ CARRIED_BIOME_PLACED = {
     "bumbling_beepartments": (
         "the_bumblezone:glistering_honey_crystal_ceiling_bands",
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_ceiling_middle",
         "the_bumblezone:sticky_honey_residue_feature",
     ),
     "howling_constructs": (

@@ -43,7 +43,13 @@
 # seventh carried feature type, web_wall, runs in a force-loaded
 # pollinated_fields chunk (-63,6) during decoration: its northsouth honey_web
 # plane and its sticky_honey_residue cells come from tools/web_wall_oracle.py
-# (--selftest and --check-e2e gated).
+# (--selftest and --check-e2e gated). The eighth carried feature type,
+# sticky_honey_residue_feature, runs in the same chunk's step 6 through the
+# first custom placement modifier; its cells come from
+# tools/sticky_residue_oracle.py. The ninth carried feature type, web_ceiling,
+# runs in the force-loaded bumbling_beepartments chunk (-16,-15) during
+# decoration: its redstone_honey_web and honey_web ceiling strips come from
+# tools/web_ceiling_oracle.py (--selftest and --check-e2e gated).
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -107,7 +113,7 @@ GLISTER_ABOVE_CELL="-256 127 -228"
 GLISTER_BELOW_CELL="-256 124 -228"
 GLISTER_DIFF_CELL="-256 115 -229"
 GLISTER_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
-GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (4 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)"
+GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (5 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:web_ceiling_middle (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)"
 # The carried wax_and_stone_surface_bands feature (howling_constructs step 0,
 # empty placement list, configured biome the_bumblezone:howling_constructs):
 # the force-loaded chunk (-64,-20) at [-1024,0,-320], the chunk-centre readout
@@ -194,6 +200,30 @@ STICKY_RESIDUE_CENTER_Z=104
 STICKY_RESIDUE_CELL="-1000 202 105"
 STICKY_RESIDUE_DIFF_CELL="-999 202 105"
 STICKY_RESIDUE_BIOME="| biome the_bumblezone:pollinated_fields (2)"
+# The carried web_ceiling feature (bumbling_beepartments step 5, placed
+# feature the_bumblezone:web_ceiling_middle with the vanilla count 90 /
+# in_square / height_range absolute 100..136 / environment_scan chain): the
+# same force-loaded bumbling_beepartments chunk (-16,-15) at [-256,0,-240]
+# the glister leg uses. Three emissions write 17 cells (10 redstone_honey_web
+# with power=0, 7 honey_web): the Z strip at (-255,116..113,-231) redstone /
+# (-255,112..110,-231) honey, the X strip at (-255,116..114,-232) redstone /
+# (-255,113..112,-232) honey, and copy 0's kept first X strip at
+# (-256,115..113,-231) redstone / (-256,112..111,-231) honey (copy 40's scan
+# hits that honey_web, so it emits nothing). The air differential cell
+# (-256,100,-231) stays air. tools/web_ceiling_oracle.py --plan derives every
+# cell and --check-e2e verifies them.
+WEB_CEILING_X=-256
+WEB_CEILING_Z=-240
+WEB_CEILING_CENTER_X=-248
+WEB_CEILING_CENTER_Z=-232
+WEB_CEILING_REDSTONE_CELL="-255 116 -231"
+WEB_CEILING_HONEY_CELL="-255 111 -231"
+WEB_CEILING_REDSTONE_X_CELL="-255 116 -232"
+WEB_CEILING_HONEY_X_CELL="-255 113 -232"
+WEB_CEILING_KEPT_CELL="-256 115 -231"
+WEB_CEILING_KEPT_HONEY_CELL="-256 111 -231"
+WEB_CEILING_DIFF_CELL="-256 100 -231"
+WEB_CEILING_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
 BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
 BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
 SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
@@ -252,6 +282,8 @@ python3 "$(dirname "$0")/web_wall_oracle.py" --check-e2e "$0" \
     || fail "the web-wall harness cells disagree with tools/web_wall_oracle.py"
 python3 "$(dirname "$0")/sticky_residue_oracle.py" --check-e2e "$0" \
     || fail "the sticky-residue harness cells disagree with tools/sticky_residue_oracle.py"
+python3 "$(dirname "$0")/web_ceiling_oracle.py" --check-e2e "$0" \
+    || fail "the web-ceiling harness cells disagree with tools/web_ceiling_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -1990,6 +2022,108 @@ cmp -s "$SHOT_DIR/glister-baseline.png" "$SHOT_DIR/glister-chat.png" \
     && fail "the glister frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/glister-chat.png $(sha256sum "$SHOT_DIR/glister-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/glister-chat.png") B"
 
+say "the carried web_ceiling feature runs during bumbling_beepartments decoration"
+# The jar's web_ceiling_middle placed feature sits in bumbling_beepartments
+# step 5 after web_wall with the vanilla chain count 90 / in_square /
+# height_range (absolute 100..136) / environment_scan (up, max_steps 32,
+# allowed minecraft:air, target glistering_honey_crystal or
+# filled_porous_honeycomb_block one above). In the same force-loaded
+# bumbling_beepartments chunk (-16,-15) at [-256,0,-240] three emissions write
+# three strips (17 cells): 10 redstone_honey_web (power 0) and 7 honey_web;
+# the pinned Z strip is redstone_honey_web[eastwest=true] at (-255,116,-231)
+# with honey_web[eastwest=true] at (-255,111,-231), the X strip is
+# redstone_honey_web[northsouth=true] at (-255,116,-232) with
+# honey_web[northsouth=true] at (-255,113,-232), copy 0's kept first X strip
+# is redstone_honey_web[northsouth=true] at (-256,115,-231) with
+# honey_web[northsouth=true] at (-256,111,-231) (copy 40's scan hits that
+# honey_web and emits nothing), and the air differential cell (-256,100,-231)
+# stays air. tools/web_ceiling_oracle.py re-derives every cell and --check-e2e
+# pinned the cells below before launch. No /place feature ran before this leg.
+WEB_CEILING_BIOME_REPLY=$(dimension_biome_at "$WEB_CEILING_CENTER_X" "$WEB_CEILING_CENTER_Z")
+echo "web ceiling search reply [$WEB_CEILING_CENTER_X,0,$WEB_CEILING_CENTER_Z]: $WEB_CEILING_BIOME_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$WEB_CEILING_BIOME" <<<"$WEB_CEILING_BIOME_REPLY" \
+        || fail "the web_ceiling chunk's y=0 readout is not bumbling_beepartments: $WEB_CEILING_BIOME_REPLY"
+fi
+read -r WEB_CEILING_RX WEB_CEILING_RY WEB_CEILING_RZ <<<"$WEB_CEILING_REDSTONE_CELL"
+read -r WEB_CEILING_HX WEB_CEILING_HY WEB_CEILING_HZ <<<"$WEB_CEILING_HONEY_CELL"
+read -r WEB_CEILING_XX WEB_CEILING_XY WEB_CEILING_XZ <<<"$WEB_CEILING_REDSTONE_X_CELL"
+read -r WEB_CEILING_HXX WEB_CEILING_HXY WEB_CEILING_HXZ <<<"$WEB_CEILING_HONEY_X_CELL"
+read -r WEB_CEILING_KX WEB_CEILING_KY WEB_CEILING_KZ <<<"$WEB_CEILING_KEPT_CELL"
+read -r WEB_CEILING_KHX WEB_CEILING_KHY WEB_CEILING_KHZ <<<"$WEB_CEILING_KEPT_HONEY_CELL"
+read -r WEB_CEILING_DX WEB_CEILING_DY WEB_CEILING_DZ <<<"$WEB_CEILING_DIFF_CELL"
+web_ceiling_cell=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_RX $WEB_CEILING_RY $WEB_CEILING_RZ the_bumblezone:redstone_honey_web[eastwest=true] run say BZ_WEB_CEILING" 2>&1 | tr -d '\n')
+echo "web ceiling redstone cell [$WEB_CEILING_REDSTONE_CELL]: $web_ceiling_cell"
+web_ceiling_power=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_RX $WEB_CEILING_RY $WEB_CEILING_RZ the_bumblezone:redstone_honey_web[eastwest=true,power=0,northsouth=false,updown=false] run say BZ_WEB_CEILING_POWER" 2>&1 | tr -d '\n')
+echo "web ceiling power cell [$WEB_CEILING_REDSTONE_CELL]: $web_ceiling_power"
+web_ceiling_axis_neg=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_RX $WEB_CEILING_RY $WEB_CEILING_RZ the_bumblezone:redstone_honey_web[northsouth=true] run say BZ_WEB_CEILING_AXIS_NEG" 2>&1 | tr -d '\n')
+echo "web ceiling axis negative probe [$WEB_CEILING_REDSTONE_CELL]: $web_ceiling_axis_neg"
+web_ceiling_x=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_XX $WEB_CEILING_XY $WEB_CEILING_XZ the_bumblezone:redstone_honey_web[northsouth=true] run say BZ_WEB_CEILING_X" 2>&1 | tr -d '\n')
+echo "web ceiling X redstone cell [$WEB_CEILING_REDSTONE_X_CELL]: $web_ceiling_x"
+web_ceiling_honey=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_HX $WEB_CEILING_HY $WEB_CEILING_HZ the_bumblezone:honey_web[eastwest=true] run say BZ_WEB_CEILING_HONEY" 2>&1 | tr -d '\n')
+echo "web ceiling honey cell [$WEB_CEILING_HONEY_CELL]: $web_ceiling_honey"
+web_ceiling_honey_x=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_HXX $WEB_CEILING_HXY $WEB_CEILING_HXZ the_bumblezone:honey_web[northsouth=true] run say BZ_WEB_CEILING_HONEY_X" 2>&1 | tr -d '\n')
+echo "web ceiling X honey cell [$WEB_CEILING_HONEY_X_CELL]: $web_ceiling_honey_x"
+web_ceiling_honey_redstone=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_HX $WEB_CEILING_HY $WEB_CEILING_HZ the_bumblezone:redstone_honey_web run say BZ_WEB_CEILING_HONEY_REDSTONE" 2>&1 | tr -d '\n')
+echo "web ceiling honey redstone negative probe [$WEB_CEILING_HONEY_CELL]: $web_ceiling_honey_redstone"
+web_ceiling_kept=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_KX $WEB_CEILING_KY $WEB_CEILING_KZ the_bumblezone:redstone_honey_web[northsouth=true] run say BZ_WEB_CEILING_KEPT" 2>&1 | tr -d '\n')
+echo "web ceiling kept first strip cell [$WEB_CEILING_KEPT_CELL]: $web_ceiling_kept"
+web_ceiling_kept_neg=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_KX $WEB_CEILING_KY $WEB_CEILING_KZ the_bumblezone:redstone_honey_web[eastwest=true] run say BZ_WEB_CEILING_KEPT_NEG" 2>&1 | tr -d '\n')
+echo "web ceiling kept axis negative probe [$WEB_CEILING_KEPT_CELL]: $web_ceiling_kept_neg"
+web_ceiling_kept_honey=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_KHX $WEB_CEILING_KHY $WEB_CEILING_KHZ the_bumblezone:honey_web[northsouth=true] run say BZ_WEB_CEILING_KEPT_HONEY" 2>&1 | tr -d '\n')
+echo "web ceiling kept honey cell [$WEB_CEILING_KEPT_HONEY_CELL]: $web_ceiling_kept_honey"
+web_ceiling_diff=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_DX $WEB_CEILING_DY $WEB_CEILING_DZ the_bumblezone:redstone_honey_web run say BZ_WEB_CEILING_DIFF" 2>&1 | tr -d '\n')
+echo "web ceiling differential cell [$WEB_CEILING_DIFF_CELL]: $web_ceiling_diff"
+web_ceiling_diff_air=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_DX $WEB_CEILING_DY $WEB_CEILING_DZ minecraft:air run say BZ_WEB_CEILING_DIFF_AIR" 2>&1 | tr -d '\n')
+echo "web ceiling differential air cell [$WEB_CEILING_DIFF_CELL]: $web_ceiling_diff_air"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_WEB_CEILING' <<<"$web_ceiling_cell" \
+        || fail "web_ceiling wrote no redstone_honey_web[eastwest=true] at [$WEB_CEILING_REDSTONE_CELL]: $web_ceiling_cell"
+    grep -q '] BZ_WEB_CEILING_POWER' <<<"$web_ceiling_power" \
+        || fail "the redstone web cell did not carry eastwest=true,power=0,northsouth=false,updown=false: $web_ceiling_power"
+    if grep -q '] BZ_WEB_CEILING_AXIS_NEG' <<<"$web_ceiling_axis_neg"; then
+        fail "the redstone web cell matched northsouth=true: $web_ceiling_axis_neg"
+    fi
+    grep -q '] BZ_WEB_CEILING_X' <<<"$web_ceiling_x" \
+        || fail "web_ceiling wrote no redstone_honey_web[northsouth=true] at [$WEB_CEILING_REDSTONE_X_CELL]: $web_ceiling_x"
+    grep -q '] BZ_WEB_CEILING_HONEY' <<<"$web_ceiling_honey" \
+        || fail "web_ceiling wrote no honey_web[eastwest=true] at [$WEB_CEILING_HONEY_CELL]: $web_ceiling_honey"
+    grep -q '] BZ_WEB_CEILING_HONEY_X' <<<"$web_ceiling_honey_x" \
+        || fail "web_ceiling wrote no honey_web[northsouth=true] at [$WEB_CEILING_HONEY_X_CELL]: $web_ceiling_honey_x"
+    if grep -q '] BZ_WEB_CEILING_HONEY_REDSTONE' <<<"$web_ceiling_honey_redstone"; then
+        fail "the honey web tail cell was redstone_honey_web: $web_ceiling_honey_redstone"
+    fi
+    grep -q '] BZ_WEB_CEILING_KEPT' <<<"$web_ceiling_kept" \
+        || fail "the kept first X strip cell [$WEB_CEILING_KEPT_CELL] is not redstone_honey_web[northsouth=true]: $web_ceiling_kept"
+    if grep -q '] BZ_WEB_CEILING_KEPT_NEG' <<<"$web_ceiling_kept_neg"; then
+        fail "the kept first strip cell [$WEB_CEILING_KEPT_CELL] matched eastwest=true: $web_ceiling_kept_neg"
+    fi
+    grep -q '] BZ_WEB_CEILING_KEPT_HONEY' <<<"$web_ceiling_kept_honey" \
+        || fail "the kept first strip honey cell [$WEB_CEILING_KEPT_HONEY_CELL] is not honey_web[northsouth=true]: $web_ceiling_kept_honey"
+    if grep -q '] BZ_WEB_CEILING_DIFF' <<<"$web_ceiling_diff"; then
+        fail "the differential cell [$WEB_CEILING_DIFF_CELL] was written as redstone_honey_web: $web_ceiling_diff"
+    fi
+    grep -q '] BZ_WEB_CEILING_DIFF_AIR' <<<"$web_ceiling_diff_air" \
+        || fail "the differential cell [$WEB_CEILING_DIFF_CELL] is not air: $web_ceiling_diff_air"
+fi
+probe_biome "/the_bumblezone features the_bumblezone:bumbling_beepartments" "carried the_bumblezone:web_ceiling_middle (step 5)"
+echo "probe /the_bumblezone features the_bumblezone:bumbling_beepartments (web ceiling)"
+echo "reply: $PROBE_LINES"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$GLISTER_BUMBLING_READOUT" <<<"$PROBE_LINES" \
+        || fail "the bumbling_beepartments feature readout did not name the carried web_ceiling_middle in step 5: $PROBE_LINES"
+    grep -Fq "carried the_bumblezone:web_ceiling_middle (step 5)" <<<"$PROBE_LINES" \
+        || fail "the bumbling_beepartments feature readout lacks the web_ceiling_middle step-5 line: $PROBE_LINES"
+fi
+ctl screenshot "$SHOT_DIR/web-ceiling-baseline.png" || fail "ctl screenshot failed (web ceiling baseline)"
+ctl command "execute in $DIMENSION run say BZ_WEB_CEILING_SUMMARY chunk $((WEB_CEILING_X / 16)),$((WEB_CEILING_Z / 16)) redstone $(grep -q '] BZ_WEB_CEILING' <<<"$web_ceiling_cell" && echo yes || echo no) power $(grep -q '] BZ_WEB_CEILING_POWER' <<<"$web_ceiling_power" && echo yes || echo no) x $(grep -q '] BZ_WEB_CEILING_X' <<<"$web_ceiling_x" && echo yes || echo no) honey $(grep -q '] BZ_WEB_CEILING_HONEY' <<<"$web_ceiling_honey" && echo yes || echo no) kept $(grep -q '] BZ_WEB_CEILING_KEPT' <<<"$web_ceiling_kept" && echo yes || echo no) kept-honey $(grep -q '] BZ_WEB_CEILING_KEPT_HONEY' <<<"$web_ceiling_kept_honey" && echo yes || echo no) diff-air $(grep -q '] BZ_WEB_CEILING_DIFF_AIR' <<<"$web_ceiling_diff_air" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/web-ceiling-chat.png" || fail "ctl screenshot failed (web ceiling frame)"
+[ -s "$SHOT_DIR/web-ceiling-chat.png" ] || fail "the web ceiling frame was not written"
+cmp -s "$SHOT_DIR/web-ceiling-baseline.png" "$SHOT_DIR/web-ceiling-chat.png" \
+    && fail "the web ceiling frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/web-ceiling-chat.png $(sha256sum "$SHOT_DIR/web-ceiling-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/web-ceiling-chat.png") B"
+
 say "the carried wax_and_stone_surface_bands feature runs during howling_constructs decoration"
 # The jar's wax_and_stone_surface_bands placed feature sits in howling_constructs
 # step 0 with an empty placement list, so during decoration the feature origin
@@ -2518,6 +2652,13 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
     if grep -q '] BZ_STICKY_RESIDUE_CONTROL' <<<"$control_sticky"; then
         fail "control: the unmodded game ran the sticky_honey_residue probe: $control_sticky"
     fi
+    control_web_ceiling=$(ctl command "execute in $DIMENSION if block $WEB_CEILING_RX $WEB_CEILING_RY $WEB_CEILING_RZ the_bumblezone:redstone_honey_web[eastwest=true] run say BZ_WEB_CEILING_CONTROL" 2>&1 | tr -d '\n')
+    echo "control web ceiling probe: $control_web_ceiling"
+    grep -Eqi "unknown dimension|unknown block type" <<<"$control_web_ceiling" \
+        || fail "control: the unmodded game accepted the redstone_honey_web probe: $control_web_ceiling"
+    if grep -q '] BZ_WEB_CEILING_CONTROL' <<<"$control_web_ceiling"; then
+        fail "control: the unmodded game ran the redstone_honey_web probe: $control_web_ceiling"
+    fi
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
     ctl chat "$SD_PROBE" >/dev/null
@@ -2812,6 +2953,33 @@ if [ "$SELFTEST" = 1 ]; then
         fail "SELFTEST: the differential cell was sticky_honey_residue (the inverted claim held; unexpected) (selftest, must fail)"
     fi
     echo "SELFTEST: the differential cell stayed air, not sticky_honey_residue"
+    # The web_ceiling leg's inverted claims: the redstone cell is not
+    # redstone_honey_web, the honey tail is not honey_web and the differential
+    # cell was written as redstone_honey_web. All false for this package.
+    if grep -q '] BZ_WEB_CEILING' <<<"$web_ceiling_cell"; then
+        echo "SELFTEST: the web ceiling cell was redstone_honey_web, not air"
+    else
+        fail "SELFTEST: the web ceiling cell was not redstone_honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_WEB_CEILING_HONEY' <<<"$web_ceiling_honey"; then
+        echo "SELFTEST: the web ceiling tail cell was honey_web, not air"
+    else
+        fail "SELFTEST: the web ceiling tail cell was not honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_WEB_CEILING_KEPT' <<<"$web_ceiling_kept"; then
+        echo "SELFTEST: the kept first strip cell was redstone_honey_web, not air"
+    else
+        fail "SELFTEST: the kept first strip cell was not redstone_honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_WEB_CEILING_KEPT_HONEY' <<<"$web_ceiling_kept_honey"; then
+        echo "SELFTEST: the kept first strip honey cell was honey_web, not air"
+    else
+        fail "SELFTEST: the kept first strip honey cell was not honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_WEB_CEILING_DIFF' <<<"$web_ceiling_diff"; then
+        fail "SELFTEST: the differential cell was redstone_honey_web (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the differential cell stayed air, not redstone_honey_web"
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -2840,4 +3008,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, and the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, the decorated bumbling_beepartments chunk's web_ceiling redstone and honey web strips match the web-ceiling oracle, and the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle"

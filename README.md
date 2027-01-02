@@ -11,6 +11,38 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.27)
+
+Carries the jar's ninth custom feature type, `the_bumblezone:web_ceiling`
+(configured feature `{}`, placed in `bumbling_beepartments` step 5 after
+`web_wall` as `the_bumblezone:web_ceiling_middle` with the vanilla chain
+`minecraft:count 90`, `minecraft:in_square`, `minecraft:height_range`
+(absolute 100..136) and `minecraft:environment_scan` up with `max_steps` 32,
+allowed `minecraft:air` and target `the_bumblezone:glistering_honey_crystal`
+or `the_bumblezone:filled_porous_honeycomb_block` one block above), and
+registers the data-only block `the_bumblezone:redstone_honey_web` (`northsouth`/
+`eastwest`/`updown` booleans plus `power` 0..15, per-power `state_light`
+`(power + 9) / 10`, the jar's three bar shapes, empty collision, no occlusion
+change). Its placer checks the block above the emitted air cell is non-air
+and the cell is `minecraft:air`, draws `nextBoolean()` (X or Z) and
+`5 + nextInt(4)`, then writes downward while cells are air:
+`redstone_honey_web` while `i <= length / 2` and `honey_web` after, with the
+chosen axis property set and no block updates. In the force-loaded
+`bumbling_beepartments` chunk (-16,-15) at seed 20261105 three emissions write
+17 cells (10 `redstone_honey_web` with `power=0`, 7 `honey_web`): the pinned Z
+strip `(-255,116,-231)` `redstone_honey_web[eastwest=true,power=0]` with
+`(-255,111,-231)` `honey_web[eastwest=true]`, the X strip `(-255,116,-232)`
+`redstone_honey_web[northsouth=true,power=0]` with `(-255,113,-232)`
+`honey_web[northsouth=true]`, and copy 0's kept first X strip
+`(-256,115,-231)` `redstone_honey_web[northsouth=true,power=0]` with
+`(-256,111,-231)` `honey_web[northsouth=true]` (copy 40's scan hits that
+honey_web, so it emits nothing). They read back before any `/place feature`,
+the air cell `(-256,100,-231)` stays air, the `/the_bumblezone features`
+readout names `the_bumblezone:web_ceiling_middle (step 5)`, the unmodded
+control refuses the dimension and block, and an inverted `SELFTEST=1` leg
+exits one. `tools/web_ceiling_oracle.py` re-derives the placements
+independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.26)
 
 Carries the jar's eighth custom feature type, `the_bumblezone:sticky_honey_residue_feature`

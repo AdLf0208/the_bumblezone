@@ -1114,6 +1114,69 @@ impl mod_api::FeatureType for BzWebWall {
     }
 }
 
+/// The jar's `web_ceiling` feature type: at a `web_ceiling_middle` origin
+/// (the air cell directly under a glistering honey crystal or filled porous
+/// honeycomb ceiling block found by the placed feature's vanilla
+/// `environment_scan`), when the block above is non-air and the origin is
+/// exactly `minecraft:air`, draws the strip axis (`nextBoolean`: true -> X
+/// northsouth, false -> Z eastwest) and its length `5 + nextInt(4)`, then
+/// writes downward from the origin while cells are air: `redstone_honey_web`
+/// while `i <= length / 2` and `honey_web` after, with the chosen axis
+/// property set and no block updates. The redstone web's default `power` is 0;
+/// the jar's entity-triggered power, neighbor propagation and particles are
+/// data-only block behaviour this port does not carry (the block keeps its
+/// per-power light table through `state_light`).
+struct BzWebCeiling {
+    air: BlockKey,
+    honey_web: BlockKey,
+    redstone_honey_web: BlockKey,
+}
+
+impl mod_api::FeatureType for BzWebCeiling {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let above = [origin[0], origin[1].wrapping_add(1), origin[2]];
+        let Some(above_state) = context.block(above) else {
+            return Ok(false);
+        };
+        if context.is_air(above_state) {
+            return Ok(false);
+        }
+        let Some(origin_state) = context.block(origin) else {
+            return Ok(false);
+        };
+        if origin_state.block() != self.air {
+            return Ok(false);
+        }
+        let axis = runtime::web_ceiling_axis(context.random().next_boolean());
+        let draw = context
+            .random()
+            .next_int_bound(runtime::WEB_CEILING_LENGTH_SPREAD);
+        let length = runtime::web_ceiling_length(draw);
+        let property = axis.property();
+        let mut pos = origin;
+        for index in 0..length {
+            let Some(state) = context.block(pos) else {
+                return Ok(false);
+            };
+            if !context.is_air(state) {
+                break;
+            }
+            let block = match runtime::web_ceiling_block(index, length) {
+                runtime::WebCeilingBlock::RedstoneHoneyWeb => self.redstone_honey_web,
+                runtime::WebCeilingBlock::HoneyWeb => self.honey_web,
+            };
+            let placed = context.state_with(block, &[(property, "true")]);
+            context.set_block(pos, placed, mod_api::BlockUpdateFlags::NONE);
+            pos[1] = pos[1].wrapping_sub(1);
+        }
+        Ok(true)
+    }
+}
+
 /// The jar's `sticky_honey_residue_feature`: the configured feature `{}`
 /// placed in step 6 of the eight biomes through the port's
 /// `the_bumblezone:random_3d_cluster_placement` modifier. Each origin runs the
@@ -1705,7 +1768,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The eight feature types this port implements; their configured features
+    // The nine feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -1782,6 +1845,7 @@ pub fn register(r: &mut dyn Registrar) {
         },
     );
     let honey_web = r.block_key("the_bumblezone:honey_web");
+    let redstone_honey_web = r.block_key("the_bumblezone:redstone_honey_web");
     let sticky_honey_residue = r.block_key("the_bumblezone:sticky_honey_residue");
     r.register_feature_type(
         "web_wall",
@@ -1791,6 +1855,15 @@ pub fn register(r: &mut dyn Registrar) {
             pile: pile_of_pollen,
             honey_web,
             sticky: sticky_honey_residue,
+        },
+    );
+    r.register_feature_type(
+        "web_ceiling",
+        Vec::new(),
+        BzWebCeiling {
+            air,
+            honey_web,
+            redstone_honey_web,
         },
     );
     r.register_placement_modifier_type(

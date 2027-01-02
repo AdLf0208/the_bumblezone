@@ -950,19 +950,20 @@ pub fn spawners_line(biome: &str) -> String {
 /// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
 /// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
-/// (0.1.23), `pollinated_caves` (0.1.24), `web_wall` (0.1.25) and
-/// `sticky_honey_residue_feature` (0.1.26), whose Java bodies write only
-/// blocks the port carries (the boundary wax; the carving wax and the vanilla
-/// dirt family; the glistering honey crystal and the surface's filled porous
-/// honeycomb; the carving wax and the sugar-infused stone/cobblestone; the
-/// layered pile of pollen and its suspicious variant; the carved cave air, the
-/// pile of pollen and the filled porous shell; the honey web and sticky honey
-/// residue; the sticky honey residue with its random 3D cluster placement).
-/// Every other configured feature the jar's biomes reference needs a custom
-/// `FeatureType` whose Java body places blocks, fluids, entities or NBT
-/// templates the port does not carry. The readout prints the count of entries
-/// it carries.
-pub const CARRIED_TYPES: [&str; 8] = [
+/// (0.1.23), `pollinated_caves` (0.1.24), `web_wall` (0.1.25),
+/// `sticky_honey_residue_feature` (0.1.26) and `web_ceiling` (0.1.27), whose
+/// Java bodies write only blocks the port carries (the boundary wax; the
+/// carving wax and the vanilla dirt family; the glistering honey crystal and
+/// the surface's filled porous honeycomb; the carving wax and the
+/// sugar-infused stone/cobblestone; the layered pile of pollen and its
+/// suspicious variant; the carved cave air, the pile of pollen and the filled
+/// porous shell; the honey web and sticky honey residue; the sticky honey
+/// residue with its random 3D cluster placement; the redstone honey web and
+/// honey web ceiling strips). Every other configured feature the jar's biomes
+/// reference needs a custom `FeatureType` whose Java body places blocks,
+/// fluids, entities or NBT templates the port does not carry. The readout
+/// prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 9] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
@@ -971,6 +972,7 @@ pub const CARRIED_TYPES: [&str; 8] = [
     "the_bumblezone:pollinated_caves",
     "the_bumblezone:web_wall",
     "the_bumblezone:sticky_honey_residue_feature",
+    "the_bumblezone:web_ceiling",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1319,6 +1321,43 @@ pub fn pollinated_caves_noise(noise: &OpenSimplex2f, x: i32, y: i32, z: i32) -> 
         f64::from(z) * POLLINATED_CAVES_XZ_SCALE,
         f64::from(y) * POLLINATED_CAVES_Y_SCALE,
     )
+}
+
+// ----- the jar's web_ceiling feature rules -----
+
+/// The jar's `web_ceiling` strip length base (`5 + nextInt(4)`).
+pub const WEB_CEILING_LENGTH_BASE: i32 = 5;
+/// The bound of the jar's `nextInt(4)` length draw (`5..=8`).
+pub const WEB_CEILING_LENGTH_SPREAD: i32 = 4;
+
+/// The jar's `WebCeiling.place` block choice for one downward strip cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebCeilingBlock {
+    RedstoneHoneyWeb,
+    HoneyWeb,
+}
+
+/// `nextBoolean() ? Direction.Axis.X : Direction.Axis.Z`: the random axis the
+/// strip sets on every cell (`X` northsouth, `Z` eastwest).
+#[must_use]
+pub fn web_ceiling_axis(flag: bool) -> WebWallAxis {
+    if flag { WebWallAxis::X } else { WebWallAxis::Z }
+}
+
+/// `5 + nextInt(4)`: the downward strip length (5..=8).
+#[must_use]
+pub fn web_ceiling_length(draw: i32) -> i32 {
+    WEB_CEILING_LENGTH_BASE + draw
+}
+
+/// `(i > chosenLength / 2) ? HONEY_WEB : REDSTONE_HONEY_WEB`.
+#[must_use]
+pub fn web_ceiling_block(index: i32, length: i32) -> WebCeilingBlock {
+    if index > length / 2 {
+        WebCeilingBlock::HoneyWeb
+    } else {
+        WebCeilingBlock::RedstoneHoneyWeb
+    }
 }
 
 // ----- the jar's web_wall feature rules -----
@@ -3724,10 +3763,11 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:bumbling_beepartments"),
             "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 12 placed ids -> 10 types (4 carried); \
+             carvers 0; 12 placed ids -> 10 types (5 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); \
              carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:web_ceiling_middle (step 5); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
@@ -4200,9 +4240,10 @@ mod tests {
                 "the_bumblezone:layered_block_surface",
                 "the_bumblezone:pollinated_caves",
                 "the_bumblezone:web_wall",
-                "the_bumblezone:sticky_honey_residue_feature"
+                "the_bumblezone:sticky_honey_residue_feature",
+                "the_bumblezone:web_ceiling"
             ],
-            "the eight feature types this port installs"
+            "the nine feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -5460,6 +5501,47 @@ mod tests {
             Some(FILLED),
             "the ceiling block above y 100 in bumbling_beepartments"
         );
+    }
+
+    /// RED FIRST (slice 0.1.27): the jar's `web_ceiling` feature places a
+    /// downward strip of `5 + nextInt(4)` (5..8) cells of the random X or Z
+    /// axis (`nextBoolean`: true -> X, false -> Z), `redstone_honey_web` for
+    /// `i <= length / 2` and `honey_web` after (`i > length / 2`), with the
+    /// chosen axis property set and the redstone web's default `power=0`.
+    #[test]
+    #[rustfmt::skip]
+    fn the_web_ceiling_feature_rule_follows_the_jars_rule() {
+        assert_eq!(WEB_CEILING_LENGTH_BASE, 5);
+        assert_eq!(WEB_CEILING_LENGTH_SPREAD, 4);
+        assert_eq!(web_ceiling_length(0), 5);
+        assert_eq!(web_ceiling_length(3), 8);
+        assert_eq!(web_ceiling_axis(true), WebWallAxis::X);
+        assert_eq!(web_ceiling_axis(false), WebWallAxis::Z);
+        assert_eq!(web_ceiling_axis(true).property(), "northsouth");
+        assert_eq!(web_ceiling_axis(false).property(), "eastwest");
+        assert_eq!(
+            web_wall_honey_props(web_ceiling_axis(true)),
+            [true, false, false]
+        );
+        assert_eq!(
+            web_wall_honey_props(web_ceiling_axis(false)),
+            [false, true, false]
+        );
+        let cases: [(i32, &[u8]); 4] = [
+            (5, &[0, 0, 0, 1, 1]),
+            (6, &[0, 0, 0, 0, 1, 1]),
+            (7, &[0, 0, 0, 0, 1, 1, 1]),
+            (8, &[0, 0, 0, 0, 0, 1, 1, 1]),
+        ];
+        for (length, want) in cases {
+            let got: Vec<u8> = (0..length)
+                .map(|index| match web_ceiling_block(index, length) {
+                    WebCeilingBlock::RedstoneHoneyWeb => 0,
+                    WebCeilingBlock::HoneyWeb => 1,
+                })
+                .collect();
+            assert_eq!(got.as_slice(), want, "web_ceiling block choice for length {length}");
+        }
     }
 
     /// RED FIRST (slice 0.1.26): the jar's `random_3d_cluster_placement`

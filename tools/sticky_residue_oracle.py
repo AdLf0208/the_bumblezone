@@ -399,7 +399,10 @@ def selftest() -> int:
     ]:
         print(f"FAIL step-4 order drifted: {order.get(4)}", file=sys.stderr)
         bad += 1
-    if order.get(5) != ["the_bumblezone:web_wall"]:
+    if order.get(5) != [
+        "the_bumblezone:web_wall",
+        "the_bumblezone:web_ceiling_middle",
+    ]:
         print(f"FAIL step-5 order drifted: {order.get(5)}", file=sys.stderr)
         bad += 1
     # The pinned chunk and its 3x3 neighbourhood are pollinated_fields alone.
