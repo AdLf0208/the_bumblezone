@@ -69,6 +69,17 @@
 # table and smelts the six smelting recipes in a furnace at their jar
 # cookingtime, with pattern/ingredient controls; the other 171 recipes are
 # recorded blocked(unported-item).
+# 0.1.31 carries the jar's carried-block loot family: of the 13 carried blocks
+# (data/the_bumblezone/horizon/block/), 8 of the 12 jar block loot tables name
+# only carried block items or vanilla items and are authored in the 26.4
+# loot-table shape in both data roots (tools/loot_contract.py and
+# tools/gen_loot_data.py gate them), 4 are recorded blocked(unported-item) and
+# pile_of_pollen_suspicious has no table (blocked(brushable-block-entity));
+# the jar's three mineable tool tags for the carried blocks are carried too.
+# The /the_bumblezone loot readout prints the carried/blocked contract;
+# tools/loot_check.py breaks each carried block in survival on the sky
+# platform with the right tool (including the filled_porous_honeycomb_block
+# silk-touch vs plain pickaxe differential) and asserts the drop record.
 #
 # GAME/CTL come from the hosted workflow (gh-slice.sh). CONTROL_GAME is the
 # same Nightly without the package, so the control leg differs in the package
@@ -298,6 +309,12 @@ TAG_UNKNOWN_PROBE="/the_bumblezone biome-tag the_bumblezone:no_such_biome #the_b
 # carried recipes behave as declared.
 RECIPES_PROBE="/the_bumblezone recipes"
 RECIPES_EXPECTED="the_bumblezone recipes: 10 carried of 181; 171 blocked(unported-item); beehive_beeswax_to_bee_nest.json -> minecraft:bee_nest x1 (minecraft:crafting_shaped); carvable_wax/from_honeycomb.json -> the_bumblezone:carvable_wax x1 (minecraft:crafting_shaped); carvable_wax/from_smelting_beehive_beeswax.json -> the_bumblezone:carvable_wax x1 (minecraft:smelting 160t 0.08xp); cobblestone_smelting_sugar_infused_cobblestone.json -> minecraft:cobblestone x1 (minecraft:smelting 50t 0.05xp); honey_web.json -> the_bumblezone:honey_web x1 (minecraft:crafting_shaped); redstone_honey_web/from_honey_web.json -> the_bumblezone:redstone_honey_web x1 (minecraft:crafting_shapeless); sticky_honey_residue/from_smelting_glistering_honey_crystal.json -> the_bumblezone:sticky_honey_residue x9 (minecraft:smelting 1000t 6.00xp); sticky_honey_residue/from_smelting_honey_block.json -> the_bumblezone:sticky_honey_residue x6 (minecraft:smelting 520t 4.00xp); sticky_honey_residue/from_smelting_honey_crystal.json -> the_bumblezone:sticky_honey_residue x4 (minecraft:smelting 420t 3.70xp); stone_smelting_sugar_infused_stone.json -> minecraft:stone x1 (minecraft:smelting 50t 0.05xp)"
+# The carried block-loot contract readout: the jar's 13 carried blocks, 8 of
+# the 12 carried-block tables carried (authored 26.4 loot JSON from
+# tools/loot_contract.json), 4 recorded blocked(unported-item), 1 no table
+# blocked(brushable-block-entity), and the jar's three mineable tool tags.
+LOOT_PROBE="/the_bumblezone loot"
+LOOT_EXPECTED="the_bumblezone loot: 8 carried of 12 carried-block tables of 157 jar loot tables; 4 blocked(unported-item); 1 no table blocked(brushable-block-entity); the_bumblezone:beehive_beeswax [blocks/beehive_beeswax.json] -> the_bumblezone:beehive_beeswax x1; the_bumblezone:filled_porous_honeycomb_block [blocks/filled_porous_honeycomb_block.json] -> silk_touch the_bumblezone:filled_porous_honeycomb_block x1 | else minecraft:honeycomb x1 + the_bumblezone:porous_honeycomb_block x1; the_bumblezone:honey_web [blocks/honey_web.json] -> nothing; the_bumblezone:porous_honeycomb_block [blocks/porous_honeycomb_block.json] -> the_bumblezone:porous_honeycomb_block x1; the_bumblezone:redstone_honey_web [blocks/redstone_honey_web.json] -> nothing; the_bumblezone:sticky_honey_residue [blocks/sticky_honey_residue.json] -> nothing; the_bumblezone:sugar_infused_cobblestone [blocks/sugar_infused_cobblestone.json] -> the_bumblezone:sugar_infused_cobblestone x1; the_bumblezone:sugar_infused_stone [blocks/sugar_infused_stone.json] -> the_bumblezone:sugar_infused_stone x1; tool tag minecraft:mineable/axe -> the_bumblezone:beehive_beeswax; tool tag minecraft:mineable/pickaxe -> the_bumblezone:sugar_infused_cobblestone, the_bumblezone:sugar_infused_stone; tool tag minecraft:mineable/shovel -> the_bumblezone:pile_of_pollen, the_bumblezone:pile_of_pollen_suspicious"
 # The game's own decode of the authored natural_mob_spawns, category by
 # category (the decoder sorts categories by name and keeps every declared one,
 # so the five empty ones print too): the jar's hive_pillar values, which the
@@ -358,6 +375,8 @@ python3 "$(dirname "$0")/honey_crystals_oracle.py" --check-e2e "$0" \
     || fail "the honey-crystals harness cells disagree with tools/honey_crystals_oracle.py"
 python3 "$(dirname "$0")/gen_recipe_data.py" --check \
     || fail "the authored recipe files disagree with tools/recipe_contract.json"
+python3 "$(dirname "$0")/gen_loot_data.py" --check \
+    || fail "the authored loot tables and mineable tags disagree with tools/loot_contract.json"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -2866,6 +2885,57 @@ echo "frame: $SHOT_DIR/recipe-inventory.png $(sha256sum "$SHOT_DIR/recipe-invent
 ctl close >/dev/null 2>&1 || true
 ctl wait 2 >/dev/null
 
+say "the carried block-loot family: the readout and the break-and-drop checks"
+# Of the jar's 13 carried blocks, 12 have a block loot table: 8 name only
+# carried block items or vanilla items (authored 26.4 loot JSON in both data
+# roots by tools/gen_loot_data.py), 4 name unported items and are recorded
+# blocked(unported-item); pile_of_pollen_suspicious has no table and stays
+# blocked(brushable-block-entity). The readout prints the compiled contract
+# and the jar's three mineable tool tags; tools/loot_check.py then breaks each
+# carried block in survival on the sky platform with the right tool and
+# asserts the drop record, leaving the showcase drops in the inventory for the
+# frame below.
+ctl screenshot "$SHOT_DIR/loot-baseline.png" || fail "ctl screenshot failed (loot baseline)"
+[ -s "$SHOT_DIR/loot-baseline.png" ] || fail "the loot baseline frame was not written"
+probe_biome "$LOOT_PROBE" "the_bumblezone loot: 8 carried of 12 carried-block tables"
+echo "probe $LOOT_PROBE"
+echo "reply: $PROBE_LINES"
+LOOT_LINES=$PROBE_LINES
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$LOOT_EXPECTED" <<<"$PROBE_LINES" \
+        || fail "the loot readout did not print the carried loot contract: $PROBE_LINES"
+fi
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/loot-chat.png" || fail "ctl screenshot failed (loot frame)"
+[ -s "$SHOT_DIR/loot-chat.png" ] || fail "the loot frame was not written"
+cmp -s "$SHOT_DIR/loot-baseline.png" "$SHOT_DIR/loot-chat.png" \
+    && fail "the loot frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/loot-chat.png $(sha256sum "$SHOT_DIR/loot-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/loot-chat.png") B"
+LOOT_CHECK_OUTPUT=$(python3 "$PORT/tools/loot_check.py" "$SOCK" "$CTL" 2>&1) \
+    || { echo "$LOOT_CHECK_OUTPUT"; fail "loot break-and-drop checks failed"; }
+echo "$LOOT_CHECK_OUTPUT"
+# The showcase breaks (beehive_beeswax and a silk-touch
+# filled_porous_honeycomb_block) sit in the inventory: open it for the frame
+# the brief asks for and assert the open screen carries both stacks.
+inv_open=$(ctl open-inventory 2>&1 | tr -d '\n')
+echo "open-inventory: $inv_open"
+ctl wait 5 >/dev/null
+inv_screen=$(ctl screen 2>&1 | tr -d '\n')
+inv_item=$(jq -c '[.slots[]? | select(.item == "the_bumblezone:beehive_beeswax" or .item == "the_bumblezone:filled_porous_honeycomb_block") | {slot, item, count}]' <<<"$inv_screen" 2>/dev/null || echo "[]")
+echo "inventory screen: $(jq -c '{screen, craft_size}' <<<"$inv_screen" 2>/dev/null || echo "$inv_screen")"
+echo "inventory loot stacks: $inv_item"
+if ! grep -q 'the_bumblezone:beehive_beeswax' <<<"$inv_item" \
+    || ! grep -q 'the_bumblezone:filled_porous_honeycomb_block' <<<"$inv_item"; then
+    fail "the dropped loot stacks are not in the open inventory screen: $inv_screen"
+fi
+ctl screenshot "$SHOT_DIR/loot-inventory.png" || fail "ctl screenshot failed (loot inventory frame)"
+[ -s "$SHOT_DIR/loot-inventory.png" ] || fail "the loot inventory frame was not written"
+cmp -s "$SHOT_DIR/loot-baseline.png" "$SHOT_DIR/loot-inventory.png" \
+    && fail "the loot inventory frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/loot-inventory.png $(sha256sum "$SHOT_DIR/loot-inventory.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/loot-inventory.png") B"
+ctl close >/dev/null 2>&1 || true
+ctl wait 2 >/dev/null
+
 # Differential control, inside this run: the same probes on the Nightly
 # without the package. It must answer Unknown or incomplete command.
 if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; then
@@ -2977,6 +3047,10 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
     echo "control give the_bumblezone:sticky_honey_residue: $control_give"
     grep -qi "unknown item" <<<"$control_give" \
         || fail "control: the unmodded game gave the_bumblezone:sticky_honey_residue: $control_give"
+    control_give_beeswax=$(ctl give the_bumblezone:beehive_beeswax 1 2>&1 | tr -d '\n')
+    echo "control give the_bumblezone:beehive_beeswax: $control_give_beeswax"
+    grep -qi "unknown item" <<<"$control_give_beeswax" \
+        || fail "control: the unmodded game gave the_bumblezone:beehive_beeswax: $control_give_beeswax"
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
     ctl chat "$SD_PROBE" >/dev/null
@@ -3343,6 +3417,27 @@ if [ "$SELFTEST" = 1 ]; then
     else
         fail "SELFTEST: the honey_web recipe result was not honey_web (the inverted claim held; unexpected) (selftest, must fail)"
     fi
+    # The carried block-loot family's inverted claims: the loot readout names
+    # no carried table, the beehive_beeswax break dropped nothing, and the
+    # filled_porous_honeycomb_block silk-touch break did not give its own
+    # block. All false for this package (the readout prints 8 carried of 12;
+    # the break dropped beehive_beeswax x1; silk touch gave
+    # filled_porous_honeycomb_block x1).
+    if grep -q 'the_bumblezone loot: 8 carried of 12 carried-block tables' <<<"$LOOT_LINES"; then
+        echo "SELFTEST: the loot readout named 8 carried loot tables, not none"
+    else
+        fail "SELFTEST: the loot readout named no carried loot table (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q 'beehive_beeswax pickaxe: .*drops {"the_bumblezone:beehive_beeswax": 1}' <<<"$LOOT_CHECK_OUTPUT"; then
+        echo "SELFTEST: the beehive_beeswax break dropped beehive_beeswax, not nothing"
+    else
+        fail "SELFTEST: the beehive_beeswax break dropped nothing (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q 'filled_porous silk touch: .*drops {"the_bumblezone:filled_porous_honeycomb_block": 1}' <<<"$LOOT_CHECK_OUTPUT"; then
+        echo "SELFTEST: the silk-touch filled_porous_honeycomb_block break gave the block, not the non-silk drops"
+    else
+        fail "SELFTEST: the silk-touch filled_porous_honeycomb_block break gave no block (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -3371,4 +3466,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated floral_meadow chunk's web_bridge honey_web span matches the web-bridge oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, the decorated bumbling_beepartments chunk's web_ceiling redstone and honey web strip matches the web-ceiling oracle, the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle, the decorated pollinated_fields chunk's step-6 honey_crystals_rare honey_crystal matches the honey-crystals oracle, and the carried recipe family's readout names 10 carried of 181 with the four crafting recipes and six smelting recipes proved in a real crafting table and furnace"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated floral_meadow chunk's web_bridge honey_web span matches the web-bridge oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, the decorated bumbling_beepartments chunk's web_ceiling redstone and honey web strip matches the web-ceiling oracle, the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle, the decorated pollinated_fields chunk's step-6 honey_crystals_rare honey_crystal matches the honey-crystals oracle, the carried recipe family's readout names 10 carried of 181 with the four crafting recipes and six smelting recipes proved in a real crafting table and furnace, and the carried block-loot family's readout names 8 carried of 12 carried-block tables of 157 jar loot tables with the break-and-drop checks (self drops with the right tools, the filled_porous_honeycomb_block silk-touch differential, the empty pools, the blocked table not packed, and the dropped stacks in the open inventory)"

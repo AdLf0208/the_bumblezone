@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.30"
+version = "0.1.31"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -239,6 +239,20 @@ tools/recipe_contract.json. /the_bumblezone recipes prints the compiled
 contract, and the carried recipes are crafted in a real crafting table and
 smelted in a furnace at their jar cookingtime with controls, proved in game
 with the inverted SELFTEST ending EXIT:1.
+0.1.31 carries the jar's carried-block loot family: of the 13 carried blocks,
+12 have a block loot table; the 8 whose entries are carried block items or
+vanilla items (beehive_beeswax, filled_porous_honeycomb_block with its silk
+touch vs minecraft:honeycomb + porous_honeycomb_block split, honey_web,
+porous_honeycomb_block, redstone_honey_web, sticky_honey_residue,
+sugar_infused_cobblestone, sugar_infused_stone) are authored in the 26.4
+loot-table shape in both data roots, with the jar's three mineable tool tags
+(mineable/axe, mineable/pickaxe, mineable/shovel) for its carried blocks; the
+4 naming unported items (carvable_wax, glistering_honey_crystal, honey_crystal,
+pile_of_pollen) are recorded blocked(unported-item) and pile_of_pollen_suspicious
+has no table (blocked(brushable-block-entity)). /the_bumblezone loot prints the
+compiled contract, and tools/loot_check.py breaks each carried block in
+survival with the right tool and asserts the drops, proved in game with the
+inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

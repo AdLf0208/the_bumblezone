@@ -14,6 +14,8 @@
 mod attribute_data;
 #[path = "feature_data.rs"]
 mod feature_data;
+#[path = "loot_data.rs"]
+mod loot_data;
 #[path = "recipe_data.rs"]
 mod recipe_data;
 #[path = "spawner_data.rs"]
@@ -2393,6 +2395,41 @@ pub fn recipes_line() -> String {
                 recipe.path, recipe.result, recipe.count, recipe.kind
             ));
         }
+    }
+    line
+}
+
+/// The carried block-loot contract rows: the jar's carried-block loot tables
+/// whose entries are carried block items or vanilla items, authored in the
+/// 26.4 loot-table shape in both data roots (`tools/loot_contract.py` ->
+/// `tools/gen_loot_data.py`). The fail-capable in-game leg breaks each block.
+#[must_use]
+pub fn carried_loot() -> &'static [loot_data::CarriedLoot] {
+    loot_data::CARRIED_LOOT
+}
+
+/// The loot readout: the carried/blocked counts, every carried block's table
+/// path and drops, and the jar's three mineable tool tags for its blocks. The
+/// fail-capable in-game leg parses this line.
+#[must_use]
+pub fn loot_line() -> String {
+    let mut line = format!(
+        "the_bumblezone loot: {} carried of {} carried-block tables of {} jar loot tables; {} blocked(unported-item); {} no table blocked(brushable-block-entity)",
+        carried_loot().len(),
+        loot_data::CARRIED_BLOCK_TABLES,
+        loot_data::TOTAL_LOOT_TABLES,
+        loot_data::BLOCKED_LOOT,
+        loot_data::NO_TABLE_LOOT
+    );
+    for row in carried_loot() {
+        line.push_str(&format!("; {} [{}] -> {}", row.block, row.path, row.drops));
+    }
+    for tag in loot_data::TOOL_TAGS {
+        line.push_str(&format!(
+            "; tool tag {} -> {}",
+            tag.tag,
+            tag.blocks.join(", ")
+        ));
     }
     line
 }
@@ -6264,6 +6301,149 @@ mod tests {
                 [-286, 36, -228], [-288, 38, -230], [-300, 49, -240], [-299, 49, -241], [-290, 40, -232],
                 [-279, 29, -221], [-292, 42, -234], [-281, 31, -223], [-294, 44, -236], [-283, 33, -225],
             ]
+        );
+    }
+
+    /// RED FIRST (slice 0.1.31): the jar's carried-block loot family — 8 of
+    /// the 12 carried-block tables carried (the 4 naming unported items are
+    /// recorded `blocked(unported-item)` in `tools/loot_contract.json`;
+    /// `pile_of_pollen_suspicious` has no table and stays
+    /// `blocked(brushable-block-entity)`), and the jar's three mineable tool
+    /// tags for its carried blocks.
+    #[test]
+    #[rustfmt::skip]
+    fn the_carried_loot_tables_use_only_carried_or_vanilla_items() {
+        const CARRIED_BLOCKS: [&str; 13] = [
+            "the_bumblezone:beehive_beeswax",
+            "the_bumblezone:carvable_wax",
+            "the_bumblezone:filled_porous_honeycomb_block",
+            "the_bumblezone:glistering_honey_crystal",
+            "the_bumblezone:honey_crystal",
+            "the_bumblezone:honey_web",
+            "the_bumblezone:pile_of_pollen",
+            "the_bumblezone:pile_of_pollen_suspicious",
+            "the_bumblezone:porous_honeycomb_block",
+            "the_bumblezone:redstone_honey_web",
+            "the_bumblezone:sticky_honey_residue",
+            "the_bumblezone:sugar_infused_cobblestone",
+            "the_bumblezone:sugar_infused_stone",
+        ];
+        let rows = carried_loot();
+        assert_eq!(rows.len(), 8);
+        assert_eq!(loot_data::TOTAL_LOOT_TABLES, 157);
+        assert_eq!(loot_data::CARRIED_BLOCK_TABLES, 12);
+        assert_eq!(loot_data::BLOCKED_LOOT, 4);
+        assert_eq!(loot_data::NO_TABLE_LOOT, 1);
+        for row in rows {
+            assert!(
+                CARRIED_BLOCKS.contains(&row.block),
+                "{}: not a carried block",
+                row.block
+            );
+            assert!(
+                row.path.starts_with("blocks/") && row.path.ends_with(".json"),
+                "{}: {}",
+                row.block,
+                row.path
+            );
+            for token in row.drops.split([' ', '|', '+', ';']) {
+                if !token.contains(':') {
+                    continue;
+                }
+                assert!(
+                    token.starts_with("minecraft:") || CARRIED_BLOCKS.contains(&token),
+                    "{}: drop {} is neither vanilla nor carried",
+                    row.block,
+                    token
+                );
+            }
+        }
+        let filled = rows
+            .iter()
+            .find(|row| row.block == "the_bumblezone:filled_porous_honeycomb_block")
+            .expect("the filled_porous_honeycomb_block table");
+        assert_eq!(filled.path, "blocks/filled_porous_honeycomb_block.json");
+        assert_eq!(
+            filled.drops,
+            "silk_touch the_bumblezone:filled_porous_honeycomb_block x1 | else \
+             minecraft:honeycomb x1 + the_bumblezone:porous_honeycomb_block x1"
+        );
+        let honey_web = rows
+            .iter()
+            .find(|row| row.block == "the_bumblezone:honey_web")
+            .expect("the honey_web table");
+        assert_eq!(honey_web.drops, "nothing");
+        for block in [
+            "the_bumblezone:redstone_honey_web",
+            "the_bumblezone:sticky_honey_residue",
+        ] {
+            let row = rows
+                .iter()
+                .find(|row| row.block == block)
+                .unwrap_or_else(|| panic!("missing loot row {block}"));
+            assert_eq!(row.drops, "nothing", "{block}");
+        }
+        for block in [
+            "the_bumblezone:beehive_beeswax",
+            "the_bumblezone:porous_honeycomb_block",
+            "the_bumblezone:sugar_infused_cobblestone",
+            "the_bumblezone:sugar_infused_stone",
+        ] {
+            let row = rows
+                .iter()
+                .find(|row| row.block == block)
+                .unwrap_or_else(|| panic!("missing loot row {block}"));
+            assert_eq!(row.drops, format!("{block} x1").as_str(), "{block}");
+        }
+        let tags = loot_data::TOOL_TAGS;
+        assert_eq!(tags.len(), 3);
+        let tag = |id: &str| {
+            tags.iter()
+                .find(|tag| tag.tag == id)
+                .unwrap_or_else(|| panic!("missing tool tag {id}"))
+        };
+        assert_eq!(
+            tag("minecraft:mineable/axe").blocks,
+            &["the_bumblezone:beehive_beeswax"][..]
+        );
+        assert_eq!(
+            tag("minecraft:mineable/pickaxe").blocks,
+            &[
+                "the_bumblezone:sugar_infused_cobblestone",
+                "the_bumblezone:sugar_infused_stone"
+            ][..]
+        );
+        assert_eq!(
+            tag("minecraft:mineable/shovel").blocks,
+            &[
+                "the_bumblezone:pile_of_pollen",
+                "the_bumblezone:pile_of_pollen_suspicious"
+            ][..]
+        );
+    }
+
+    /// RED FIRST (slice 0.1.31): the loot readout prints the jar's carried-block
+    /// loot contract — 8 carried of 12 carried-block tables of 157 jar loot
+    /// tables, 4 blocked(unported-item), 1 no table blocked(brushable-block-entity),
+    /// every carried block's table path and drops, and the three mineable tags.
+    #[test]
+    #[rustfmt::skip]
+    fn the_loot_readout_prints_the_jar_lists() {
+        assert_eq!(
+            loot_line(),
+            "the_bumblezone loot: 8 carried of 12 carried-block tables of 157 jar loot tables; \
+             4 blocked(unported-item); 1 no table blocked(brushable-block-entity); \
+             the_bumblezone:beehive_beeswax [blocks/beehive_beeswax.json] -> the_bumblezone:beehive_beeswax x1; \
+             the_bumblezone:filled_porous_honeycomb_block [blocks/filled_porous_honeycomb_block.json] -> silk_touch the_bumblezone:filled_porous_honeycomb_block x1 | else minecraft:honeycomb x1 + the_bumblezone:porous_honeycomb_block x1; \
+             the_bumblezone:honey_web [blocks/honey_web.json] -> nothing; \
+             the_bumblezone:porous_honeycomb_block [blocks/porous_honeycomb_block.json] -> the_bumblezone:porous_honeycomb_block x1; \
+             the_bumblezone:redstone_honey_web [blocks/redstone_honey_web.json] -> nothing; \
+             the_bumblezone:sticky_honey_residue [blocks/sticky_honey_residue.json] -> nothing; \
+             the_bumblezone:sugar_infused_cobblestone [blocks/sugar_infused_cobblestone.json] -> the_bumblezone:sugar_infused_cobblestone x1; \
+             the_bumblezone:sugar_infused_stone [blocks/sugar_infused_stone.json] -> the_bumblezone:sugar_infused_stone x1; \
+             tool tag minecraft:mineable/axe -> the_bumblezone:beehive_beeswax; \
+             tool tag minecraft:mineable/pickaxe -> the_bumblezone:sugar_infused_cobblestone, the_bumblezone:sugar_infused_stone; \
+             tool tag minecraft:mineable/shovel -> the_bumblezone:pile_of_pollen, the_bumblezone:pile_of_pollen_suspicious"
         );
     }
 }
