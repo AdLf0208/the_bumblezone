@@ -1,0 +1,38 @@
+{
+  "template": "minecraft:honeycomb_block",
+  "properties": {
+    "hardness": 0.3,
+    "explosion_resistance": 0.3,
+    "light": 1,
+    "map_color": 40,
+    "instrument": "HAT",
+    "occludes": false,
+    "redstone_conductor": false,
+    "requires_tool": false,
+    "push_reaction": "POPPED"
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": ["down", "east", "north", "south", "up", "west"]
+    },
+    "waterlogged": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "facing": "up",
+    "waterlogged": "false"
+  },
+  "shapes": {
+    "property": "facing",
+    "values": {
+      "down": [[0, 0.0625, 0, 1, 1, 1]],
+      "east": [[0, 0, 0, 0.9375, 1, 1]],
+      "north": [[0, 0, 0.0625, 1, 1, 1]],
+      "south": [[0, 0, 0, 1, 1, 0.9375]],
+      "up": [[0, 0, 0, 1, 0.9375, 1]],
+      "west": [[0.0625, 0, 0, 1, 1, 1]]
+    }
+  }
+}

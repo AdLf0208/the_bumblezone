@@ -65,6 +65,10 @@ CARRIED = (
     "web_ceiling_middle",
     "web_bridge_lower",
     "web_bridge_upper",
+    "honey_crystals_common",
+    "honey_crystals_uncommon",
+    "honey_crystals_rare",
+    "honey_crystals_super_common",
 )
 # The jar's `web_bridge/valid_surfaces` tag names two mod blocks this port does
 # not carry (`the_bumblezone:honeycomb_brood_block` and

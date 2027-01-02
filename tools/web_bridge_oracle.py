@@ -140,39 +140,44 @@ VALID_SURFACES = {
 READOUTS = {
     "crystal_canyon": (
         "the_bumblezone:crystal_canyon features: 22 entries in steps 0,3,4,5,6,7,8; "
-        "carvers 0; 22 placed ids -> 14 types (6 carried); "
+        "carvers 0; 22 placed ids -> 14 types (8 carried); "
         "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
         "carried the_bumblezone:web_wall (step 5); "
         "carried the_bumblezone:web_bridge_lower (step 5); "
         "carried the_bumblezone:web_bridge_upper (step 5); "
+        "carried the_bumblezone:honey_crystals_super_common (step 6); "
+        "carried the_bumblezone:honey_crystals_common (step 6); "
         "carried the_bumblezone:sticky_honey_residue_feature (step 6); "
         "carried the_bumblezone:sticky_honey_residue_common (step 6)"
     ),
     "hive_pillar": (
         "the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; "
-        "carvers 0; 17 placed ids -> 14 types (5 carried); "
+        "carvers 0; 17 placed ids -> 14 types (6 carried); "
         "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
         "carried the_bumblezone:web_wall (step 5); "
         "carried the_bumblezone:web_bridge_lower (step 5); "
         "carried the_bumblezone:web_bridge_upper (step 5); "
+        "carried the_bumblezone:honey_crystals_uncommon (step 6); "
         "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
     ),
     "hive_wall": (
         "the_bumblezone:hive_wall features: 17 entries in steps 0,3,4,5,6,8; "
-        "carvers 0; 17 placed ids -> 14 types (5 carried); "
+        "carvers 0; 17 placed ids -> 14 types (6 carried); "
         "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
         "carried the_bumblezone:web_wall (step 5); "
         "carried the_bumblezone:web_bridge_lower (step 5); "
         "carried the_bumblezone:web_bridge_upper (step 5); "
+        "carried the_bumblezone:honey_crystals_common (step 6); "
         "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
     ),
     "sugar_water_floor": (
         "the_bumblezone:sugar_water_floor features: 22 entries in steps 0,3,4,5,6,7,8; "
-        "carvers 0; 22 placed ids -> 14 types (5 carried); "
+        "carvers 0; 22 placed ids -> 14 types (6 carried); "
         "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
         "carried the_bumblezone:web_wall (step 5); "
         "carried the_bumblezone:web_bridge_lower (step 5); "
         "carried the_bumblezone:web_bridge_upper (step 5); "
+        "carried the_bumblezone:honey_crystals_rare (step 6); "
         "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
     ),
 }
@@ -678,6 +683,10 @@ def selftest() -> int:
         print(f"FAIL step-4 order drifted: {order.get(4)}", file=sys.stderr)
         bad += 1
     if order.get(6) != [
+        "the_bumblezone:honey_crystals_rare",
+        "the_bumblezone:honey_crystals_uncommon",
+        "the_bumblezone:honey_crystals_super_common",
+        "the_bumblezone:honey_crystals_common",
         "the_bumblezone:sticky_honey_residue_feature",
         "the_bumblezone:sticky_honey_residue_common_ceiling",
         "the_bumblezone:sticky_honey_residue_common_floor",

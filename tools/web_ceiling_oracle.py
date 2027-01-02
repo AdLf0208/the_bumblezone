@@ -341,6 +341,10 @@ def selftest() -> int:
         print(f"FAIL step-4 order drifted: {order.get(4)}", file=sys.stderr)
         bad += 1
     if order.get(6) != [
+        "the_bumblezone:honey_crystals_rare",
+        "the_bumblezone:honey_crystals_uncommon",
+        "the_bumblezone:honey_crystals_super_common",
+        "the_bumblezone:honey_crystals_common",
         "the_bumblezone:sticky_honey_residue_feature",
         "the_bumblezone:sticky_honey_residue_common_ceiling",
         "the_bumblezone:sticky_honey_residue_common_floor",

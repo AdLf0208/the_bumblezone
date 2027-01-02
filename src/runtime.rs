@@ -951,20 +951,21 @@ pub fn spawners_line(biome: &str) -> String {
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
 /// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
 /// (0.1.23), `pollinated_caves` (0.1.24), `web_wall` (0.1.25),
-/// `sticky_honey_residue_feature` (0.1.26), `web_ceiling` (0.1.27) and
-/// `web_bridge` (0.1.28), whose Java bodies write only blocks the port carries
-/// (the boundary wax; the carving wax and the vanilla dirt family; the
-/// glistering honey crystal and the surface's filled porous honeycomb; the
-/// carving wax and the sugar-infused stone/cobblestone; the layered pile of
-/// pollen and its suspicious variant; the carved cave air, the pile of pollen
-/// and the filled porous shell; the honey web and sticky honey residue; the
-/// sticky honey residue with its random 3D cluster placement; the redstone
-/// honey web and honey web ceiling strips; the honey web bridge and its sticky
-/// honey residue). Every other configured feature the jar's biomes reference
-/// needs a custom `FeatureType` whose Java body places blocks, fluids, entities
-/// or NBT templates the port does not carry. The readout prints the count of
-/// entries it carries.
-pub const CARRIED_TYPES: [&str; 10] = [
+/// `sticky_honey_residue_feature` (0.1.26), `web_ceiling` (0.1.27),
+/// `web_bridge` (0.1.28) and `honey_crystals_feature` (0.1.29), whose Java
+/// bodies write only blocks the port carries (the boundary wax; the carving
+/// wax and the vanilla dirt family; the glistering honey crystal and the
+/// surface's filled porous honeycomb; the carving wax and the sugar-infused
+/// stone/cobblestone; the layered pile of pollen and its suspicious variant;
+/// the carved cave air, the pile of pollen and the filled porous shell; the
+/// honey web and sticky honey residue; the sticky honey residue with its
+/// random 3D cluster placement; the redstone honey web and honey web ceiling
+/// strips; the honey web bridge and its sticky honey residue; the honey
+/// crystal on its sturdy support). Every other configured feature the jar's
+/// biomes reference needs a custom `FeatureType` whose Java body places blocks,
+/// fluids, entities or NBT templates the port does not carry. The readout
+/// prints the count of entries it carries.
+pub const CARRIED_TYPES: [&str; 11] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
@@ -975,6 +976,7 @@ pub const CARRIED_TYPES: [&str; 10] = [
     "the_bumblezone:sticky_honey_residue_feature",
     "the_bumblezone:web_ceiling",
     "the_bumblezone:web_bridge",
+    "the_bumblezone:honey_crystals_feature",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1481,6 +1483,49 @@ pub fn web_bridge_column_y(start_y: i32, y_acc: f32, half_width: i32) -> i32 {
 pub fn web_bridge_sticky_attempts(i: i32, abs_dx: i32, valid_space: bool) -> bool {
     i == 0 || i == abs_dx || !valid_space
 }
+
+// ----- the jar's honey_crystals_feature and random_3d_underground_chunk_placement rules -----
+
+/// The jar's `Random3DUndergroundChunkPlacement`: the `count` IntProvider
+/// bounds (`IntProvider.codec(0, 100000)`), the 8 centre attempts
+/// (`nextInt(4) + 8` on x/z, `nextInt(253) + 1` on y) at a cave-air or water
+/// cell, and the 181 (`0..=180`) offset draws of `nextInt(16)` in the jar's
+/// swapped `(x, z, y)` argument order.
+pub const RANDOM_3D_UNDERGROUND_COUNT_MAX: i32 = 100_000;
+pub const RANDOM_3D_UNDERGROUND_CENTRE_ATTEMPTS: i32 = 8;
+pub const RANDOM_3D_UNDERGROUND_CENTRE_SPREAD: i32 = 4;
+pub const RANDOM_3D_UNDERGROUND_CENTRE_OFFSET: i32 = 8;
+pub const RANDOM_3D_UNDERGROUND_Y_BOUND: i32 = 253;
+pub const RANDOM_3D_UNDERGROUND_Y_OFFSET: i32 = 1;
+pub const RANDOM_3D_UNDERGROUND_SPREAD: i32 = 16;
+pub const RANDOM_3D_UNDERGROUND_MAX_OFFSET: i32 = 180;
+
+/// The jar's offset draw `pos.offset(first, third, second)` over the three
+/// `nextInt(16)` draws: the second and third draws are swapped on the way to
+/// `(x, y, z)`.
+#[must_use]
+pub fn random_3d_underground_offset(first: i32, second: i32, third: i32) -> [i32; 3] {
+    [first, third, second]
+}
+
+/// The jar's `HoneyCrystalFeature` origin gate: `minecraft:cave_air`, or the
+/// exposed air branch, or water with an empty collision shape. The carried
+/// world has no air-like blocks and the water branch is the carried
+/// `minecraft:water`/waterlogged approximation, so the four booleans are the
+/// whole rule here.
+#[must_use]
+pub fn honey_crystal_origin_allowed(
+    is_cave_air: bool,
+    exposed: bool,
+    is_air: bool,
+    is_water: bool,
+) -> bool {
+    is_cave_air || (exposed && is_air) || is_water
+}
+
+/// The jar's six-direction ±7 `minecraft:air` check distance for the
+/// non-exposed `HoneyCrystalFeature` origin.
+pub const HONEY_CRYSTAL_CHECK_DISTANCE: i32 = 7;
 
 // ----- the jar's web_wall feature rules -----
 
@@ -3869,11 +3914,47 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:hive_pillar"),
             "the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 17 placed ids -> 14 types (5 carried); \
+             carvers 0; 17 placed ids -> 14 types (6 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:web_wall (step 5); \
              carried the_bumblezone:web_bridge_lower (step 5); \
              carried the_bumblezone:web_bridge_upper (step 5); \
+             carried the_bumblezone:honey_crystals_uncommon (step 6); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
+        );
+        assert_eq!(
+            features_line("the_bumblezone:crystal_canyon"),
+            "the_bumblezone:crystal_canyon features: 22 entries in steps 0,3,4,5,6,7,8; \
+             carvers 0; 22 placed ids -> 14 types (8 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:web_bridge_lower (step 5); \
+             carried the_bumblezone:web_bridge_upper (step 5); \
+             carried the_bumblezone:honey_crystals_super_common (step 6); \
+             carried the_bumblezone:honey_crystals_common (step 6); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6); \
+             carried the_bumblezone:sticky_honey_residue_common (step 6)"
+        );
+        assert_eq!(
+            features_line("the_bumblezone:hive_wall"),
+            "the_bumblezone:hive_wall features: 17 entries in steps 0,3,4,5,6,8; \
+             carvers 0; 17 placed ids -> 14 types (6 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:web_bridge_lower (step 5); \
+             carried the_bumblezone:web_bridge_upper (step 5); \
+             carried the_bumblezone:honey_crystals_common (step 6); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
+        );
+        assert_eq!(
+            features_line("the_bumblezone:sugar_water_floor"),
+            "the_bumblezone:sugar_water_floor features: 22 entries in steps 0,3,4,5,6,7,8; \
+             carvers 0; 22 placed ids -> 14 types (6 carried); \
+             carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:web_bridge_lower (step 5); \
+             carried the_bumblezone:web_bridge_upper (step 5); \
+             carried the_bumblezone:honey_crystals_rare (step 6); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
@@ -3897,10 +3978,11 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:howling_constructs"),
             "the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 27 placed ids -> 14 types (6 carried); \
+             carvers 0; 27 placed ids -> 14 types (7 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:wax_and_stone_surface_bands (step 0); \
              carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:honey_crystals_rare (step 6); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6); \
              carried the_bumblezone:sticky_honey_residue_common_ceiling (step 6); \
              carried the_bumblezone:sticky_honey_residue_common_floor (step 6)"
@@ -3908,21 +3990,23 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:pollinated_fields"),
             "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 19 placed ids -> 13 types (5 carried); \
+             carvers 0; 19 placed ids -> 13 types (6 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thin (step 4); \
              carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:honey_crystals_rare (step 6); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_pillar"),
             "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 14 placed ids -> 13 types (5 carried); \
+             carvers 0; 14 placed ids -> 13 types (6 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thick (step 4); \
              carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:honey_crystals_rare (step 6); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
@@ -4366,9 +4450,10 @@ mod tests {
                 "the_bumblezone:web_wall",
                 "the_bumblezone:sticky_honey_residue_feature",
                 "the_bumblezone:web_ceiling",
-                "the_bumblezone:web_bridge"
+                "the_bumblezone:web_bridge",
+                "the_bumblezone:honey_crystals_feature"
             ],
-            "the ten feature types this port installs"
+            "the eleven feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -4418,6 +4503,53 @@ mod tests {
                     "{biome} does not reference {id} in step 5"
                 );
             }
+        }
+        for (biome, id) in [
+            (
+                "the_bumblezone:crystal_canyon",
+                "the_bumblezone:honey_crystals_super_common",
+            ),
+            (
+                "the_bumblezone:crystal_canyon",
+                "the_bumblezone:honey_crystals_common",
+            ),
+            (
+                "the_bumblezone:hive_pillar",
+                "the_bumblezone:honey_crystals_uncommon",
+            ),
+            (
+                "the_bumblezone:hive_wall",
+                "the_bumblezone:honey_crystals_common",
+            ),
+            (
+                "the_bumblezone:howling_constructs",
+                "the_bumblezone:honey_crystals_rare",
+            ),
+            (
+                "the_bumblezone:pollinated_fields",
+                "the_bumblezone:honey_crystals_rare",
+            ),
+            (
+                "the_bumblezone:pollinated_pillar",
+                "the_bumblezone:honey_crystals_rare",
+            ),
+            (
+                "the_bumblezone:sugar_water_floor",
+                "the_bumblezone:honey_crystals_rare",
+            ),
+        ] {
+            let row = feature_data::BIOME_FEATURES
+                .iter()
+                .find(|row| row.biome == biome)
+                .expect("carried honey crystal biome");
+            assert!(
+                row.entries.iter().any(|entry| {
+                    entry.step == 6
+                        && entry.id == id
+                        && entry.kind == "the_bumblezone:honey_crystals_feature"
+                }),
+                "{biome} does not reference {id} in step 6"
+            );
         }
         for biome in BIOMES {
             let row = feature_data::BIOME_FEATURES
@@ -5691,6 +5823,42 @@ mod tests {
                 .collect();
             assert_eq!(got.as_slice(), want, "web_ceiling block choice for length {length}");
         }
+    }
+
+    /// RED FIRST (slice 0.1.29): the jar's `honey_crystals_feature` and its
+    /// third custom placement modifier `random_3d_underground_chunk_placement`.
+    /// The modifier runs `count + 1` clusters of 8 centre attempts
+    /// (`nextInt(4) + 8` on x/z, `nextInt(253) + 1` on y) at a cave-air or
+    /// water cell, then emits 181 positions from three `nextInt(16)` draws in
+    /// the jar's swapped `(x, z, y)` offset order. The feature admits cave-air,
+    /// exposed air or water origins, checks the six ±7 cells for
+    /// `minecraft:air` only when not exposed, and hangs the crystal on the
+    /// first of DOWN, UP, NORTH, SOUTH, WEST, EAST whose support offers a full
+    /// face inside the chunk.
+    #[test]
+    #[rustfmt::skip]
+    fn the_honey_crystals_feature_rule_follows_the_jars_rule() {
+        assert_eq!(RANDOM_3D_UNDERGROUND_COUNT_MAX, 100_000);
+        assert_eq!(RANDOM_3D_UNDERGROUND_CENTRE_ATTEMPTS, 8);
+        assert_eq!(RANDOM_3D_UNDERGROUND_CENTRE_SPREAD, 4);
+        assert_eq!(RANDOM_3D_UNDERGROUND_CENTRE_OFFSET, 8);
+        assert_eq!(RANDOM_3D_UNDERGROUND_Y_BOUND, 253);
+        assert_eq!(RANDOM_3D_UNDERGROUND_Y_OFFSET, 1);
+        assert_eq!(RANDOM_3D_UNDERGROUND_SPREAD, 16);
+        assert_eq!(RANDOM_3D_UNDERGROUND_MAX_OFFSET, 180);
+        assert_eq!(HONEY_CRYSTAL_CHECK_DISTANCE, 7);
+        assert_eq!(random_3d_underground_offset(3, 7, 11), [3, 11, 7]);
+        assert_eq!(random_3d_underground_offset(0, 15, 0), [0, 0, 15]);
+        assert_eq!(random_3d_underground_offset(15, 0, 15), [15, 15, 0]);
+        assert!(honey_crystal_origin_allowed(true, false, true, false));
+        assert!(honey_crystal_origin_allowed(false, true, true, false));
+        assert!(!honey_crystal_origin_allowed(false, false, true, false));
+        assert!(!honey_crystal_origin_allowed(false, true, false, false));
+        assert!(honey_crystal_origin_allowed(false, false, false, true));
+        assert_eq!(
+            WebWallFace::ALL.map(WebWallFace::property),
+            ["down", "up", "north", "south", "west", "east"]
+        );
     }
 
     /// RED FIRST (slice 0.1.28): the jar's `web_bridge` feature scans west up

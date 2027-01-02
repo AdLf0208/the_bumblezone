@@ -35,7 +35,20 @@ Its placement chain is:
      sticky block's chunk, needs at least one face left, and writes the block
      with `NEIGHBORS | CLIENTS`.
 
-This tool re-derives the pinned chunk (-63, 6) over the carried terrain and
+Since 0.1.29 the step-6 order carries the honey_crystals placed features
+before the sticky residue features (the jar's own order): step-6 indices are
+honey_crystals_rare 0, honey_crystals_uncommon 1,
+honey_crystals_super_common 2, honey_crystals_common 3,
+sticky_honey_residue_feature 4, sticky_honey_residue_common_ceiling 5,
+sticky_honey_residue_common_floor 6 and sticky_honey_residue_common 7. The
+pinned chunk is (-63, 9): a pollinated_fields chunk whose 3x3 neighbourhood is
+pollinated_fields alone, so the step-6 selected features are
+honey_crystals_rare (index 0, which emits no positions here: the eight centre
+attempts find no cave_air) and sticky_honey_residue_feature (index 4, whose
+rarity roll 0.096 passes, clusters at y 187 and 179 emit 207 positions and
+place 22 sticky_honey_residue cells).
+
+This tool re-derives the pinned chunk (-63, 9) over the carried terrain and
 feature oracles (`web_wall_oracle.simulate` supplies the state after step 0's
 `pollinated_caves`, step 4's `pollinated_surface_thin` and step 5's
 `web_wall`; reads outside the decorated chunk see the neighbour chunks'
@@ -43,7 +56,7 @@ terrain, which is the terrain stage during decoration). No Rust and no
 packaged byte is used.
 
     python3 tools/sticky_residue_oracle.py --selftest
-    python3 tools/sticky_residue_oracle.py --plan 20261105 -63 6
+    python3 tools/sticky_residue_oracle.py --plan 20261105 -63 9
     python3 tools/sticky_residue_oracle.py --check-e2e tools/e2e.sh
 """
 
@@ -65,52 +78,51 @@ import wax_stone_oracle as wso  # noqa: E402
 import web_wall_oracle as ww  # noqa: E402
 
 SEED = 20261105
-CHUNK = (-63, 6)
-ORIGIN = (-1008, 96)
-CENTER = (-1000, 104)
+CHUNK = (-63, 9)
+ORIGIN = (-1008, 144)
+CENTER = (-1000, 152)
 PLACED = "the_bumblezone:sticky_honey_residue_feature"
 BIOME = "the_bumblezone:pollinated_fields"
 BIOME_INDEX = 2
-FEATURE_SEED = 4690791428644435649
-RARITY_ROLL = 0.07965970039367676
-CLUSTER_Y = (190, 54)
-POSITION_COUNT = 223
-STICKY_CELL = (-1000, 202, 105)
-STICKY_CELL_STATE = "sticky:up=true,north=false,east=false,south=true,west=true,down=false"
-DIFF_CELL = (-999, 202, 105)
+FEATURE_SEED = -6857479800888698543
+RARITY_ROLL = 0.09601634740829468
+CLUSTER_Y = (187, 179)
+POSITION_COUNT = 207
+STICKY_CELL = (-1000, 197, 154)
+STICKY_CELL_STATE = "sticky:up=true,north=true,east=false,south=false,west=true,down=false"
+DIFF_CELL = (-1000, 195, 156)
 STICKY_CELLS = (
-    (-1000, 200, 104, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 201, 104, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 202, 104, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 199, 105, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 200, 105, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 202, 105, "sticky:up=true,north=false,east=false,south=true,west=true,down=false"),
-    (-1000, 199, 106, "sticky:up=false,north=false,east=false,south=false,west=true,down=false"),
-    (-1000, 200, 106, "sticky:up=false,north=false,east=false,south=true,west=true,down=false"),
-    (-1000, 201, 106, "sticky:up=true,north=false,east=false,south=true,west=true,down=false"),
-    (-1000, 199, 107, "sticky:up=true,north=false,east=false,south=true,west=true,down=false"),
-    (-1000, 198, 109, "sticky:up=true,north=false,east=true,south=true,west=false,down=false"),
-    (-999, 198, 108, "sticky:up=true,north=false,east=true,south=true,west=false,down=false"),
-    (-998, 202, 106, "sticky:up=true,north=false,east=true,south=true,west=false,down=false"),
-    (-998, 199, 107, "sticky:up=false,north=false,east=false,south=true,west=false,down=false"),
-    (-997, 200, 105, "sticky:up=false,north=false,east=false,south=true,west=false,down=false"),
-    (-997, 203, 105, "sticky:up=true,north=false,east=false,south=true,west=false,down=false"),
-    (-997, 198, 107, "sticky:up=false,north=false,east=true,south=true,west=false,down=false"),
-    (-997, 199, 107, "sticky:up=true,north=false,east=true,south=true,west=false,down=false"),
-    (-996, 203, 104, "sticky:up=false,north=false,east=true,south=false,west=false,down=false"),
-    (-995, 200, 106, "sticky:up=true,north=false,east=true,south=true,west=true,down=false"),
-    (-994, 202, 104, "sticky:up=false,north=false,east=false,south=true,west=true,down=false"),
-    (-994, 199, 106, "sticky:up=true,north=false,east=false,south=true,west=false,down=false"),
-    (-993, 198, 106, "sticky:up=false,north=false,east=false,south=true,west=false,down=false"),
-    (-993, 199, 106, "sticky:up=true,north=false,east=false,south=true,west=false,down=false"),
+    (-1000, 195, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-1000, 196, 154, "sticky:up=false,north=true,east=false,south=false,west=true,down=false"),
+    (-1000, 197, 154, "sticky:up=true,north=true,east=false,south=false,west=true,down=false"),
+    (-999, 197, 154, "sticky:up=true,north=true,east=false,south=false,west=false,down=false"),
+    (-999, 198, 155, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-998, 195, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-998, 196, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-998, 197, 154, "sticky:up=true,north=true,east=true,south=false,west=false,down=false"),
+    (-998, 198, 155, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-997, 195, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-997, 198, 155, "sticky:up=true,north=true,east=true,south=false,west=false,down=false"),
+    (-996, 195, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-996, 196, 154, "sticky:up=true,north=true,east=true,south=false,west=false,down=false"),
+    (-996, 197, 155, "sticky:up=true,north=true,east=true,south=false,west=false,down=false"),
+    (-995, 195, 154, "sticky:up=true,north=true,east=false,south=false,west=false,down=false"),
+    (-994, 195, 154, "sticky:up=true,north=true,east=false,south=false,west=false,down=false"),
+    (-994, 196, 155, "sticky:up=true,north=true,east=false,south=false,west=false,down=false"),
+    (-1000, 191, 152, "sticky:up=true,north=true,east=false,south=false,west=true,down=false"),
+    (-1000, 194, 154, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-997, 191, 152, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-997, 193, 153, "sticky:up=false,north=true,east=false,south=false,west=false,down=false"),
+    (-995, 192, 152, "sticky:up=true,north=true,east=true,south=false,west=false,down=false"),
 )
 POLLEN_FIELDS_READOUT = (
     "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 19 placed ids -> 13 types (5 carried); "
+    "carvers 0; 19 placed ids -> 13 types (6 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
     "carried the_bumblezone:pollinated_surface_thin (step 4); "
     "carried the_bumblezone:web_wall (step 5); "
+    "carried the_bumblezone:honey_crystals_rare (step 6); "
     "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
 )
 
@@ -259,6 +271,71 @@ def placement_chain() -> dict:
     return chain
 
 
+def honey_crystals_rare_run(cx: int, cz: int, state: State) -> dict:
+    """The step-6 index-0 `honey_crystals_rare` run in this chunk."""
+    ox, oz = cx * 16, cz * 16
+    rng = wo.WorldgenRandom()
+    feature_seed = rng.set_decoration_seed(SEED, ox, oz)
+    index = wo.feature_index("honey_crystals_rare", 6)
+    rng.set_feature_seed(feature_seed, index, 6)
+    positions: list[tuple[int, int, int]] = []
+    centers: list[int] = []
+    for _ in range(2):  # the jar's count 1 runs chunkNum 0..=1
+        found = None
+        for _attempt in range(8):
+            dx = rng.next_int_bound(4) + 8
+            y = rng.next_int_bound(253) + 1
+            dz = rng.next_int_bound(4) + 8
+            if state.get((ox + dx, y, oz + dz), "air") == "cave_air":
+                found = y
+                break
+        if found is None:
+            continue
+        centers.append(found)
+        for _ in range(181):
+            first = rng.next_int_bound(16)
+            second = rng.next_int_bound(16)
+            third = rng.next_int_bound(16)
+            positions.append((ox + first, found + third, oz + second))
+    cells: list[tuple[tuple[int, int, int], str]] = []
+    faces = (
+        ("down", (0, -1, 0)),
+        ("up", (0, 1, 0)),
+        ("north", (0, 0, -1)),
+        ("south", (0, 0, 1)),
+        ("west", (-1, 0, 0)),
+        ("east", (1, 0, 0)),
+    )
+    for pos in positions:
+        if not allows("the_bumblezone:honey_crystals_rare", pos):
+            continue
+        if state.get(pos, "air") != "cave_air":
+            continue
+        blocked = False
+        for dx, dy, dz in ((0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0)):
+            probe = (pos[0] + dx * 7, pos[1] + dy * 7, pos[2] + dz * 7)
+            if state.get(probe, "air") == "air":
+                blocked = True
+                break
+        if blocked:
+            continue
+        for name, (dx, dy, dz) in faces:
+            behind = (pos[0] - dx, pos[1] - dy, pos[2] - dz)
+            if not ww.is_face_full(state.get(behind, "air")):
+                continue
+            if (behind[0] >> 4) != cx or (behind[2] >> 4) != cz:
+                break
+            cells.append((pos, name))
+            break
+    return {
+        "feature_seed": feature_seed,
+        "index": index,
+        "centers": centers,
+        "positions": len(positions),
+        "cells": cells,
+    }
+
+
 def simulate(cx: int = CHUNK[0], cz: int = CHUNK[1]) -> dict:
     """The pinned chunk after step 6's `sticky_honey_residue_feature`."""
     base = dict(ww.simulate(cx, cz)["state"])
@@ -380,8 +457,8 @@ def selftest() -> int:
         if placed not in _CONTRACT["biomes"]["howling_constructs"]["steps"][6]:
             print(f"FAIL howling_constructs step 6 lacks {placed}", file=sys.stderr)
             bad += 1
-    if wo.feature_index("sticky_honey_residue_feature", 6) != 0:
-        print("FAIL sticky_honey_residue_feature step-6 index is not 0", file=sys.stderr)
+    if wo.feature_index("sticky_honey_residue_feature", 6) != 4:
+        print("FAIL sticky_honey_residue_feature step-6 index is not 4", file=sys.stderr)
         bad += 1
     order = wo.feature_step_order()
     if order.get(0) != [
@@ -407,9 +484,21 @@ def selftest() -> int:
     ]:
         print(f"FAIL step-5 order drifted: {order.get(5)}", file=sys.stderr)
         bad += 1
+    if order.get(6) != [
+        "the_bumblezone:honey_crystals_rare",
+        "the_bumblezone:honey_crystals_uncommon",
+        "the_bumblezone:honey_crystals_super_common",
+        "the_bumblezone:honey_crystals_common",
+        "the_bumblezone:sticky_honey_residue_feature",
+        "the_bumblezone:sticky_honey_residue_common_ceiling",
+        "the_bumblezone:sticky_honey_residue_common_floor",
+        "the_bumblezone:sticky_honey_residue_common",
+    ]:
+        print(f"FAIL step-6 order drifted: {order.get(6)}", file=sys.stderr)
+        bad += 1
     # The pinned chunk and its 3x3 neighbourhood are pollinated_fields alone.
     for qx in (-256, -245, -255, -246):
-        for qz in (20, 31, 21, 30):
+        for qz in (32, 43, 33, 42):
             for qy in (0, 63):
                 if tn.BIOMES[tn.biome_index([qx, qy, qz], SEED)] != BIOME:
                     print(f"FAIL 3x3 neighbourhood quart [{qx},{qy},{qz}] is not pollinated_fields", file=sys.stderr)
@@ -418,8 +507,14 @@ def selftest() -> int:
     if result["feature_seed"] != FEATURE_SEED:
         print(f"FAIL feature seed {result['feature_seed']} != {FEATURE_SEED}", file=sys.stderr)
         bad += 1
-    if result["index"] != 0:
-        print(f"FAIL step-6 index {result['index']} != 0", file=sys.stderr)
+    if result["index"] != 4:
+        print(f"FAIL step-6 index {result['index']} != 4", file=sys.stderr)
+        bad += 1
+    rare = honey_crystals_rare_run(
+        CHUNK[0], CHUNK[1], State(CHUNK[0], CHUNK[1], result["base"])
+    )
+    if rare["index"] != 0 or rare["positions"] != 0 or rare["cells"]:
+        print(f"FAIL honey_crystals_rare pre-step {rare}", file=sys.stderr)
         bad += 1
     if result["rarity_roll"] != RARITY_ROLL:
         print(f"FAIL rarity roll {result['rarity_roll']!r} != {RARITY_ROLL!r}", file=sys.stderr)
@@ -451,10 +546,13 @@ def selftest() -> int:
         print(f"SELFTEST FAILED: {bad} mismatch(es)", file=sys.stderr)
         return 1
     print(
-        "SELFTEST OK: the f32 offset chances match the JVM values; step-6 order has "
-        "sticky_honey_residue_feature at index 0 and step-5 order is web_wall 0, "
-        "web_bridge_lower 1, web_bridge_upper 2, web_ceiling_middle 3 with step 0/4/6 "
-        "orders unchanged; "
+        "SELFTEST OK: the f32 offset chances match the JVM values; step-6 order is "
+        "honey_crystals_rare 0, honey_crystals_uncommon 1, "
+        "honey_crystals_super_common 2, honey_crystals_common 3, "
+        "sticky_honey_residue_feature 4, sticky_honey_residue_common_ceiling 5, "
+        "sticky_honey_residue_common_floor 6, sticky_honey_residue_common 7 "
+        "(step 0/4/5 orders unchanged) and honey_crystals_rare emits no positions "
+        "in the pinned chunk; "
         f"chunk {CHUNK} feature seed {FEATURE_SEED} rarity roll {RARITY_ROLL} clusters "
         f"at y {list(CLUSTER_Y)} emit {POSITION_COUNT} positions and place "
         f"{len(STICKY_CELLS)} sticky_honey_residue cells (pinned {STICKY_CELL} "
@@ -516,7 +614,7 @@ def check_e2e(path: Path) -> int:
         return 1
     print(
         f"OK STICKY_RESIDUE_CELL = {' '.join(map(str, STICKY_CELL))} "
-        "(sticky_honey_residue[up=true,south=true,west=true]); "
+        "(sticky_honey_residue[up=true,north=true,west=true]); "
         f"STICKY_RESIDUE_DIFF_CELL = {' '.join(map(str, DIFF_CELL))} "
         "(air, emitted but no full face)"
     )

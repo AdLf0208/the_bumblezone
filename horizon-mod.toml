@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.28"
+version = "0.1.29"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -203,6 +203,27 @@ in game in the force-loaded floral_meadow chunk (-15,0) before any /place,
 with the origin and a below-span differential cell staying air, the four
 biomes' readouts naming web_bridge_lower/upper in step 5 and the inverted
 SELFTEST ending EXIT:1.
+0.1.29 carries the jar's eleventh custom feature type, honey_crystals_feature:
+its two configured features (honey_crystals_feature {"exposed": false} and
+honey_crystals_exposed_feature {"exposed": true}) and four placed features
+(honey_crystals_common count 4, _uncommon count 2 and _rare count 1 through the
+third custom placement modifier the_bumblezone:random_3d_underground_chunk_placement
++ biome, and _super_common through the vanilla count 25 / count 200 / in_square /
+height_range above_bottom 20 .. below_top 10 chain) are our own 26.3 data,
+installed in step 6 of crystal_canyon, hive_pillar, hive_wall,
+howling_constructs, pollinated_fields, pollinated_pillar and sugar_water_floor,
+and it registers the data-only the_bumblezone:honey_crystal block (facing
+down/east/north/south/up/west, waterlogged, light 1, the jar's six facing
+shapes, push reaction POPPED). Its placer admits cave_air, exposed air or water,
+requires all six ±7 cells to be non-air when not exposed, and hangs the crystal
+on the first of DOWN, UP, NORTH, SOUTH, WEST, EAST whose support offers a full
+face inside the chunk; the modifier runs count + 1 clusters of 8 centre attempts
+at cave_air/water and emits 181 positions in the jar's swapped (x, z, y) offset
+order. Proved in game in the force-loaded pollinated_fields chunk (-63,6)
+before any /place (one honey_crystal[facing=down,waterlogged=false] at
+(-1004,43,109), the emitted cave_air differential (-1008,44,107) refused by the
+±7 gate, the readouts naming the honey_crystals_* placed ids in step 6 of all
+seven biomes and the inverted SELFTEST ending EXIT:1).
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

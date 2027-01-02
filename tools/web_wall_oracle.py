@@ -78,11 +78,12 @@ DRAWS = (109, 213, 224, 223, 180)
 FEATURE_SEED = 4690791428644435649
 POLLEN_FIELDS_READOUT = (
     "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 19 placed ids -> 13 types (5 carried); "
+    "carvers 0; 19 placed ids -> 13 types (6 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:pollinated_caves (step 0); "
     "carried the_bumblezone:pollinated_surface_thin (step 4); "
     "carried the_bumblezone:web_wall (step 5); "
+    "carried the_bumblezone:honey_crystals_rare (step 6); "
     "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
 )
 

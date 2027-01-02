@@ -1484,6 +1484,228 @@ impl mod_api::PlacementModifierType for BzFixedOffsetPlacement {
     }
 }
 
+/// Whether `state` carries water: the `minecraft:water` block itself or a
+/// waterlogged state. `FeatureContext` and `PlacementModifierContext` expose
+/// no fluid query at this pin; the carried terrain places no fluids, and this
+/// is the carried approximation of the jar's `FluidTags.WATER` tests.
+fn state_is_water(
+    metadata: &dyn BlockMetadata,
+    state: mod_api::BlockState,
+    water: BlockKey,
+) -> bool {
+    state.block() == water || matches!(state.property(metadata, "waterlogged"), Ok(Some("true")))
+}
+
+/// The config schema of the jar's `honey_crystals_feature`: the one boolean
+/// `exposed` field of `HoneyCrystalFeatureConfig`.
+fn honey_crystals_schema() -> Vec<mod_api::DatapackField> {
+    use mod_api::{DatapackField, DatapackFieldKind};
+    vec![DatapackField::required("exposed", DatapackFieldKind::Bool)]
+}
+
+/// The jar's `honey_crystals_feature` (`the_bumblezone:honey_crystals_feature`
+/// configured with `{"exposed": false}`, and
+/// `the_bumblezone:honey_crystals_exposed_feature` with `{"exposed": true}`):
+/// at an admitted origin it hangs one `honey_crystal[waterlogged=…]` on the
+/// first of DOWN, UP, NORTH, SOUTH, WEST, EAST whose support block offers a
+/// full face and lies in the origin's chunk. A non-exposed origin must be
+/// `minecraft:cave_air` and all six cells seven blocks away must not be
+/// `minecraft:air`; an exposed origin also admits air. The jar's `AIR_LIKE`
+/// tag (windy_air, heavy_air) is not carried, so `is_air` alone is the
+/// carried air test; the water branch uses [`state_is_water`].
+struct BzHoneyCrystalsFeature {
+    crystal: BlockKey,
+    cave_air: BlockKey,
+    air: BlockKey,
+    water: BlockKey,
+}
+
+impl mod_api::FeatureType for BzHoneyCrystalsFeature {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        use mod_api::DatapackValue;
+        let Some(DatapackValue::Bool(exposed)) = context.config().get("exposed") else {
+            return Ok(false);
+        };
+        let exposed = *exposed;
+        let Some(state) = context.block(origin) else {
+            return Ok(false);
+        };
+        let is_water = state_is_water(context.metadata(), state, self.water);
+        let is_air = context.is_air(state);
+        let is_cave_air = state.block() == self.cave_air;
+        if !runtime::honey_crystal_origin_allowed(is_cave_air, exposed, is_air, is_water) {
+            return Ok(false);
+        }
+        if !exposed {
+            for face in runtime::WebWallFace::ALL {
+                let [dx, dy, dz] = face.offset();
+                let distance = runtime::HONEY_CRYSTAL_CHECK_DISTANCE;
+                let probe = [
+                    origin[0].wrapping_add(dx * distance),
+                    origin[1].wrapping_add(dy * distance),
+                    origin[2].wrapping_add(dz * distance),
+                ];
+                let Some(probe_state) = context.block(probe) else {
+                    return Ok(false);
+                };
+                if probe_state.block() == self.air {
+                    return Ok(false);
+                }
+            }
+        }
+        let waterlogged = if is_water { "true" } else { "false" };
+        let chunk_x = origin[0] >> 4;
+        let chunk_z = origin[2] >> 4;
+        for face in runtime::WebWallFace::ALL {
+            let [dx, dy, dz] = face.offset();
+            let behind = [
+                origin[0].wrapping_sub(dx),
+                origin[1].wrapping_sub(dy),
+                origin[2].wrapping_sub(dz),
+            ];
+            let sturdy = context
+                .is_face_sturdy(
+                    behind,
+                    web_wall_block_face(face),
+                    mod_api::SupportType::Full,
+                )
+                .unwrap_or(false);
+            if !sturdy {
+                continue;
+            }
+            if (behind[0] >> 4) != chunk_x || (behind[2] >> 4) != chunk_z {
+                return Ok(false);
+            }
+            let placed = context.state_with(
+                self.crystal,
+                &[("facing", face.property()), ("waterlogged", waterlogged)],
+            );
+            context.set_block(
+                origin,
+                placed,
+                mod_api::BlockUpdateFlags::NEIGHBORS | mod_api::BlockUpdateFlags::CLIENTS,
+            );
+            return Ok(true);
+        }
+        Ok(false)
+    }
+}
+
+/// A malformed `random_3d_underground_chunk_placement` config. The game
+/// decodes the JSON against [`random_3d_underground_schema`] first, so this is
+/// a defensive path.
+#[derive(Debug)]
+struct UndergroundConfigError(&'static str);
+
+impl std::fmt::Display for UndergroundConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for UndergroundConfigError {}
+
+impl From<UndergroundConfigError> for mod_api::FeatureError {
+    fn from(error: UndergroundConfigError) -> Self {
+        Self::new(error)
+    }
+}
+
+/// The config schema of the jar's `random_3d_underground_chunk_placement`
+/// modifier: `count` is the constant integer the carried placed features use
+/// (the jar's `IntProvider.codec(0, 100000)` also accepts a provider object).
+fn random_3d_underground_schema() -> Vec<mod_api::DatapackField> {
+    use mod_api::{DatapackField, DatapackFieldKind};
+    vec![DatapackField::required(
+        "count",
+        DatapackFieldKind::Int {
+            min: 0,
+            max: i64::from(runtime::RANDOM_3D_UNDERGROUND_COUNT_MAX),
+        },
+    )]
+}
+
+/// The jar's `random_3d_underground_chunk_placement` repeating placement
+/// modifier, the third custom `PlacementModifierType` this port registers.
+/// `positions` runs the jar's `count + 1` clusters (`chunkNum <= count`), each
+/// with 8 centre attempts of `nextInt(4) + 8` on x/z and `nextInt(253) + 1`
+/// on y at a `minecraft:cave_air` (or water) cell, then emits 181 positions
+/// (`0..=180`) from three `nextInt(16)` draws in the jar's swapped
+/// `(x, z, y)` offset order. The rule's constants and offset swap are in
+/// [`runtime`].
+struct BzRandom3DUndergroundChunkPlacement {
+    cave_air: BlockKey,
+    water: BlockKey,
+}
+
+impl mod_api::PlacementModifierType for BzRandom3DUndergroundChunkPlacement {
+    fn positions(
+        &self,
+        context: &mut dyn mod_api::PlacementModifierContext,
+        origin: [i32; 3],
+    ) -> Result<Vec<[i32; 3]>, mod_api::FeatureError> {
+        use mod_api::DatapackValue;
+        let Some(DatapackValue::Int(count)) = context.config().get("count") else {
+            return Err(UndergroundConfigError("count is not an integer").into());
+        };
+        let count =
+            i32::try_from(*count).map_err(|_| UndergroundConfigError("count is out of range"))?;
+        let mut positions = Vec::new();
+        for _ in 0..=count {
+            let mut center_y = None;
+            for _ in 0..runtime::RANDOM_3D_UNDERGROUND_CENTRE_ATTEMPTS {
+                let dx = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_CENTRE_SPREAD)
+                    + runtime::RANDOM_3D_UNDERGROUND_CENTRE_OFFSET;
+                let y = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_Y_BOUND)
+                    + runtime::RANDOM_3D_UNDERGROUND_Y_OFFSET;
+                let dz = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_CENTRE_SPREAD)
+                    + runtime::RANDOM_3D_UNDERGROUND_CENTRE_OFFSET;
+                let probe = [origin[0].wrapping_add(dx), y, origin[2].wrapping_add(dz)];
+                let Some(state) = context.block(probe) else {
+                    return Ok(positions);
+                };
+                if state.block() == self.cave_air
+                    || state_is_water(context.metadata(), state, self.water)
+                {
+                    center_y = Some(y);
+                    break;
+                }
+            }
+            let Some(center_y) = center_y else {
+                continue;
+            };
+            for _ in 0..=runtime::RANDOM_3D_UNDERGROUND_MAX_OFFSET {
+                let first = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_SPREAD);
+                let second = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_SPREAD);
+                let third = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_UNDERGROUND_SPREAD);
+                let offset = runtime::random_3d_underground_offset(first, second, third);
+                positions.push([
+                    origin[0].wrapping_add(offset[0]),
+                    center_y.wrapping_add(offset[1]),
+                    origin[2].wrapping_add(offset[2]),
+                ]);
+            }
+        }
+        Ok(positions)
+    }
+}
+
 /// The jar's `sticky_honey_residue_feature`: the configured feature `{}`
 /// placed in step 6 of the eight biomes through the port's
 /// `the_bumblezone:random_3d_cluster_placement` modifier. Each origin runs the
@@ -2183,6 +2405,12 @@ pub fn register(r: &mut dyn Registrar) {
         fixed_offset_schema(),
         BzFixedOffsetPlacement,
     );
+    let water = r.block_key("minecraft:water");
+    r.register_placement_modifier_type(
+        "random_3d_underground_chunk_placement",
+        random_3d_underground_schema(),
+        BzRandom3DUndergroundChunkPlacement { cave_air, water },
+    );
     let honey_block = r.block_key("minecraft:honey_block");
     let honeycomb_block = r.block_key("minecraft:honeycomb_block");
     let porous_honeycomb = r.block_key("the_bumblezone:porous_honeycomb_block");
@@ -2213,6 +2441,17 @@ pub fn register(r: &mut dyn Registrar) {
         Vec::new(),
         BzStickyHoneyResidueFeature {
             sticky: sticky_honey_residue,
+        },
+    );
+    let honey_crystal = r.block_key("the_bumblezone:honey_crystal");
+    r.register_feature_type(
+        "honey_crystals_feature",
+        honey_crystals_schema(),
+        BzHoneyCrystalsFeature {
+            crystal: honey_crystal,
+            cave_air,
+            air,
+            water,
         },
     );
 }

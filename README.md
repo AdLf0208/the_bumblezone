@@ -11,6 +11,35 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.29)
+
+Carries the jar's eleventh custom feature type, `the_bumblezone:honey_crystals_feature`:
+two configured features (`honey_crystals_feature` with `{"exposed": false}` and
+`honey_crystals_exposed_feature` with `{"exposed": true}`) and four placed
+features in step 6 of seven biomes — `honey_crystals_common` (count 4),
+`honey_crystals_uncommon` (count 2) and `honey_crystals_rare` (count 1) through
+the port's third custom placement modifier
+`the_bumblezone:random_3d_underground_chunk_placement` (`count + 1` clusters of
+8 centre attempts at `minecraft:cave_air`/water, then 181 positions from three
+`nextInt(16)` draws in the jar's swapped `(x, z, y)` offset order) + `minecraft:biome`,
+and `honey_crystals_super_common` through the jar's vanilla `count` 25 / `count`
+200 / `in_square` / `height_range` uniform `above_bottom 20 .. below_top 10` /
+`biome` chain. It registers the data-only `the_bumblezone:honey_crystal` block
+(facing and waterlogged states, light 1, the jar's six facing shapes, push
+reaction POPPED). The placer admits `cave_air`, exposed air or water origins,
+requires all six cells seven blocks away to be non-air when not exposed, and
+hangs `honey_crystal[facing=…,waterlogged=…]` on the first of DOWN, UP, NORTH,
+SOUTH, WEST, EAST whose support offers a full sturdy face inside the chunk. In
+the force-loaded `pollinated_fields` chunk (-63,6) at seed 20261105,
+`honey_crystals_rare` (step-6 index 0) emits 362 positions and places one
+`honey_crystal[facing=down,waterlogged=false]` at `(-1004,43,109)` on the
+honeycomb block above; the emitted `cave_air` cell `(-1008,44,107)` has a sturdy
+west support but the exact `minecraft:air` cell seven blocks above refuses it.
+The `/the_bumblezone features` readouts name the `honey_crystals_*` placed ids
+in step 6 of all seven biomes, the unmodded control refuses the block type, and
+the inverted `SELFTEST=1` run ends `EXIT:1`. `tools/honey_crystals_oracle.py`
+re-derives the placements (`--selftest`, `--check-e2e tools/e2e.sh`).
+
 ## What this slice does (0.1.28)
 
 Carries the jar's tenth custom feature type, `the_bumblezone:web_bridge`

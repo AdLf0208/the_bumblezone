@@ -138,8 +138,9 @@ def check_tree() -> int:
     # glistering_honey_crystal_ceiling_bands, 0.1.22's
     # wax_and_stone_surface_bands, 0.1.23's pollinated_surface_thin/thick,
     # 0.1.24's pollinated_caves, 0.1.25's web_wall, 0.1.26's
-    # sticky_honey_residue_feature and 0.1.27's web_ceiling, all our own
-    # authored data); any other configured feature is still blocked.
+    # sticky_honey_residue_feature, 0.1.27's web_ceiling, 0.1.28's web_bridge
+    # and 0.1.29's honey_crystals_feature / honey_crystals_exposed_feature, all
+    # our own authored data); any other configured feature is still blocked.
     allowed_features = {
         "beehive_beeswax_boundaries.json",
         "carvable_wax_roads.json",
@@ -152,6 +153,8 @@ def check_tree() -> int:
         "sticky_honey_residue_feature.json",
         "web_ceiling.json",
         "web_bridge.json",
+        "honey_crystals_feature.json",
+        "honey_crystals_exposed_feature.json",
     }
     feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
     if feature_dir.is_dir():

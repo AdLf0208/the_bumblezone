@@ -68,10 +68,11 @@ BIOME = "the_bumblezone:howling_constructs"
 BIOME_INDEX = 7
 HOWLING_READOUT = (
     "the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; "
-    "carvers 0; 27 placed ids -> 14 types (6 carried); "
+    "carvers 0; 27 placed ids -> 14 types (7 carried); "
     "carried the_bumblezone:beehive_beeswax_boundaries (step 0); "
     "carried the_bumblezone:wax_and_stone_surface_bands (step 0); "
     "carried the_bumblezone:web_wall (step 5); "
+    "carried the_bumblezone:honey_crystals_rare (step 6); "
     "carried the_bumblezone:sticky_honey_residue_feature (step 6); "
     "carried the_bumblezone:sticky_honey_residue_common_ceiling (step 6); "
     "carried the_bumblezone:sticky_honey_residue_common_floor (step 6)"
