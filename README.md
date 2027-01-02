@@ -11,6 +11,33 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.26)
+
+Carries the jar's eighth custom feature type, `the_bumblezone:sticky_honey_residue_feature`
+(configured feature `{}`, placed in step 6 of eight biomes as
+`sticky_honey_residue_feature` with `minecraft:rarity_filter` chance 3, the
+port's `the_bumblezone:random_3d_cluster_placement` count 1 and
+`minecraft:biome`; `sticky_honey_residue_common` with `minecraft:count` 50;
+`sticky_honey_residue_common_ceiling` / `_floor` with `minecraft:count` 6 and a
+uniform `height_range` 205..240 / 40..60; `structure_spawned/sticky_honey_residue`
+with `minecraft:count` 80 and `minecraft:random_offset` is authored too). It
+registers the first custom `PlacementModifierType` through
+`register_placement_modifier_type`: the jar's repeating modifier runs
+`count + 1` clusters, each with 8 centre attempts of `nextInt(4) + 8` on x/z
+and y `nextInt(253) + 1` (or the uniform height range) reading an air block,
+then the 0..=8 offset cube accepted at Manhattan distance `<= 12` by the f32
+chance `(8 - distance / 1.5) / 8` (drawing `nextFloat` only inside the gate).
+Its feature type reuses the `sticky_honey_residue` placer shared with
+`web_wall`. In the force-loaded `pollinated_fields` chunk (-63,6) at seed
+20261105 the step-6 feature places 24 `sticky_honey_residue` cells at y
+198..203; the pinned cell `(-1000,202,105)` reads back
+`sticky_honey_residue[up=true,south=true,west=true]`, the emitted air cell
+`(-999,202,105)` stays air, the `/the_bumblezone features` readout names
+`the_bumblezone:sticky_honey_residue_feature (step 6)`, the unmodded control
+refuses the dimension and block, and an inverted `SELFTEST=1` leg exits one.
+`tools/sticky_residue_oracle.py` re-derives the placements independently
+(`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.25)
 
 Carries the jar's seventh custom feature type, `the_bumblezone:web_wall`

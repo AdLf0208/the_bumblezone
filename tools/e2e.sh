@@ -107,7 +107,7 @@ GLISTER_ABOVE_CELL="-256 127 -228"
 GLISTER_BELOW_CELL="-256 124 -228"
 GLISTER_DIFF_CELL="-256 115 -229"
 GLISTER_BIOME="| biome the_bumblezone:bumbling_beepartments (8)"
-GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); carried the_bumblezone:web_wall (step 5)"
+GLISTER_BUMBLING_READOUT="the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; carvers 0; 12 placed ids -> 10 types (4 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)"
 # The carried wax_and_stone_surface_bands feature (howling_constructs step 0,
 # empty placement list, configured biome the_bumblezone:howling_constructs):
 # the force-loaded chunk (-64,-20) at [-1024,0,-320], the chunk-centre readout
@@ -126,7 +126,7 @@ WAXSTONE_COBBLE_CELL="-1010 32 -320"
 WAXSTONE_NONE_CELL="-1024 37 -319"
 WAXSTONE_MIDDLE_CELL="-1016 100 -312"
 WAXSTONE_BIOME="| biome the_bumblezone:howling_constructs (7)"
-WAXSTONE_HOWLING_READOUT="the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; carvers 0; 27 placed ids -> 14 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0); carried the_bumblezone:web_wall (step 5)"
+WAXSTONE_HOWLING_READOUT="the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; carvers 0; 27 placed ids -> 14 types (6 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:wax_and_stone_surface_bands (step 0); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6); carried the_bumblezone:sticky_honey_residue_common_ceiling (step 6); carried the_bumblezone:sticky_honey_residue_common_floor (step 6)"
 # The carried layered_block_surface feature (pollinated_fields step 4,
 # configured feature the_bumblezone:pollinated_surface_thin, empty placement
 # list, configured biome the_bumblezone:pollinated_fields): the force-loaded
@@ -144,8 +144,8 @@ POLLEN_LAYER3_CELL="-48 65 25"
 POLLEN_LAYER7_CELL="-45 55 16"
 POLLEN_DIFF_CELL="-239 43 10"
 POLLEN_BIOME="| biome the_bumblezone:pollinated_fields (2)"
-POLLEN_FIELDS_READOUT="the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (4 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thin (step 4); carried the_bumblezone:web_wall (step 5)"
-POLLEN_PILLAR_READOUT="the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (4 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thick (step 4); carried the_bumblezone:web_wall (step 5)"
+POLLEN_FIELDS_READOUT="the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; carvers 0; 19 placed ids -> 13 types (5 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thin (step 4); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)"
+POLLEN_PILLAR_READOUT="the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; carvers 0; 14 placed ids -> 13 types (5 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:pollinated_caves (step 0); carried the_bumblezone:pollinated_surface_thick (step 4); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)"
 # The carried pollinated_caves feature (pollinated_fields / pollinated_pillar
 # step 0, configured feature {}, empty placement list, configured biomes
 # the_bumblezone:pollinated_fields and :pollinated_pillar): the force-loaded
@@ -178,6 +178,22 @@ WEB_WALL_LOW_CELL="-1000 221 104"
 WEB_WALL_STICKY_CELL="-1004 226 100"
 WEB_WALL_DIFF_CELL="-1000 224 104"
 WEB_WALL_BIOME="| biome the_bumblezone:pollinated_fields (2)"
+# The carried sticky_honey_residue_feature (pollinated_fields step 6, placed
+# feature with rarity_filter 3 / the port's random_3d_cluster_placement count
+# 1 allow_underwater false / biome): the same force-loaded pollinated_fields
+# chunk (-63,6) at [-1008,0,96]. The step-6 feature's first cluster centres on
+# y 190 and places sticky_honey_residue cells at y 198..203;
+# (-1000,202,105) is sticky_honey_residue[up=true,south=true,west=true] and
+# (-999,202,105) is an emitted position that stayed air (no full face).
+# tools/sticky_residue_oracle.py --plan derives every cell and --check-e2e
+# verifies them.
+STICKY_RESIDUE_X=-1008
+STICKY_RESIDUE_Z=96
+STICKY_RESIDUE_CENTER_X=-1000
+STICKY_RESIDUE_CENTER_Z=104
+STICKY_RESIDUE_CELL="-1000 202 105"
+STICKY_RESIDUE_DIFF_CELL="-999 202 105"
+STICKY_RESIDUE_BIOME="| biome the_bumblezone:pollinated_fields (2)"
 BIOME_PROBE="/the_bumblezone biome the_bumblezone:hive_pillar"
 BIOME_EXPECTED="the_bumblezone:hive_pillar biome: temperature=1.85 downfall=0.5 sky=16759808 fog=12638463 water=13429759 water_fog=12351267 foliage=7593531 grass=7600187"
 SD_PROBE="/the_bumblezone spawners-decoded the_bumblezone:hive_pillar"
@@ -234,6 +250,8 @@ python3 "$(dirname "$0")/pollinated_caves_oracle.py" --check-e2e "$0" \
     || fail "the pollinated-caves harness cells disagree with tools/pollinated_caves_oracle.py"
 python3 "$(dirname "$0")/web_wall_oracle.py" --check-e2e "$0" \
     || fail "the web-wall harness cells disagree with tools/web_wall_oracle.py"
+python3 "$(dirname "$0")/sticky_residue_oracle.py" --check-e2e "$0" \
+    || fail "the sticky-residue harness cells disagree with tools/sticky_residue_oracle.py"
 
 SCRATCH=$(mktemp -d "$E2E_TMP/the_bumblezone-e2e.XXXXXX")
 export HORIZON_HOME=$SCRATCH/game
@@ -861,7 +879,7 @@ for i in $(seq 1 40); do
 done
 echo "probe $FEATURE_PROBE"
 echo "reply: $feature_lines"
-grep -q 'the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; carvers 0; 17 placed ids -> 14 types (2 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:web_wall (step 5)' <<<"$feature_lines" \
+grep -q 'the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; carvers 0; 17 placed ids -> 14 types (3 carried); carried the_bumblezone:beehive_beeswax_boundaries (step 0); carried the_bumblezone:web_wall (step 5); carried the_bumblezone:sticky_honey_residue_feature (step 6)' <<<"$feature_lines" \
     || fail "the feature readout did not print the jar's hive_pillar counts: $feature_lines"
 
 say "the biome readout prints the climate, effects and spawn-cost contract"
@@ -2324,6 +2342,67 @@ cmp -s "$SHOT_DIR/web-wall-baseline.png" "$SHOT_DIR/web-wall-chat.png" \
     && fail "the web wall frame is identical to its baseline (nothing drawn)"
 echo "frame: $SHOT_DIR/web-wall-chat.png $(sha256sum "$SHOT_DIR/web-wall-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/web-wall-chat.png") B"
 
+say "the carried sticky_honey_residue_feature runs during pollinated_fields step 6 decoration"
+# The jar's sticky_honey_residue_feature placed feature sits in step 6 of
+# eight biomes with the chain rarity_filter 3 / the port's
+# the_bumblezone:random_3d_cluster_placement (count 1, allow_underwater false,
+# no height_range) / biome. In the same force-loaded pollinated_fields chunk
+# (-63,6) at [-1008,0,96], after step 0's pollinated_caves, step 4's
+# pollinated_surface_thin and step 5's web_wall, the step-6 feature's rarity
+# draw passes and its first cluster centres on y 190, emitting positions in
+# the +8..16 offset cube and placing 24 sticky_honey_residue cells at y
+# 198..203; (-1000,202,105) is sticky_honey_residue[up=true,south=true,west=true]
+# and the emitted position (-999,202,105) stayed air. tools/
+# sticky_residue_oracle.py re-derives every cell and --check-e2e pinned the
+# cells below before launch. No /place feature ran before this leg.
+STICKY_RESIDUE_BIOME_REPLY=$(dimension_biome_at "$STICKY_RESIDUE_CENTER_X" "$STICKY_RESIDUE_CENTER_Z")
+echo "sticky residue search reply [$STICKY_RESIDUE_CENTER_X,0,$STICKY_RESIDUE_CENTER_Z]: $STICKY_RESIDUE_BIOME_REPLY"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$STICKY_RESIDUE_BIOME" <<<"$STICKY_RESIDUE_BIOME_REPLY" \
+        || fail "the sticky residue chunk's y=0 readout is not pollinated_fields: $STICKY_RESIDUE_BIOME_REPLY"
+fi
+read -r STICKY_RESIDUE_SX STICKY_RESIDUE_SY STICKY_RESIDUE_SZ <<<"$STICKY_RESIDUE_CELL"
+read -r STICKY_RESIDUE_DX STICKY_RESIDUE_DY STICKY_RESIDUE_DZ <<<"$STICKY_RESIDUE_DIFF_CELL"
+sticky_residue_cell=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_SX $STICKY_RESIDUE_SY $STICKY_RESIDUE_SZ the_bumblezone:sticky_honey_residue[up=true] run say BZ_STICKY_RESIDUE" 2>&1 | tr -d '\n')
+echo "sticky residue cell [$STICKY_RESIDUE_CELL]: $sticky_residue_cell"
+sticky_residue_face=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_SX $STICKY_RESIDUE_SY $STICKY_RESIDUE_SZ the_bumblezone:sticky_honey_residue[up=true,south=true,west=true] run say BZ_STICKY_RESIDUE_FACE" 2>&1 | tr -d '\n')
+echo "sticky residue face cell [$STICKY_RESIDUE_CELL]: $sticky_residue_face"
+sticky_residue_face_neg=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_SX $STICKY_RESIDUE_SY $STICKY_RESIDUE_SZ the_bumblezone:sticky_honey_residue[up=false] run say BZ_STICKY_RESIDUE_FACE_NEG" 2>&1 | tr -d '\n')
+echo "sticky residue face negative probe [$STICKY_RESIDUE_CELL]: $sticky_residue_face_neg"
+sticky_residue_diff=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_DX $STICKY_RESIDUE_DY $STICKY_RESIDUE_DZ the_bumblezone:sticky_honey_residue run say BZ_STICKY_RESIDUE_DIFF" 2>&1 | tr -d '\n')
+echo "sticky residue differential cell [$STICKY_RESIDUE_DIFF_CELL]: $sticky_residue_diff"
+sticky_residue_diff_air=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_DX $STICKY_RESIDUE_DY $STICKY_RESIDUE_DZ minecraft:air run say BZ_STICKY_RESIDUE_DIFF_AIR" 2>&1 | tr -d '\n')
+echo "sticky residue differential air cell [$STICKY_RESIDUE_DIFF_CELL]: $sticky_residue_diff_air"
+if [ "$SELFTEST" != 1 ]; then
+    grep -q '] BZ_STICKY_RESIDUE' <<<"$sticky_residue_cell" \
+        || fail "sticky_honey_residue_feature wrote no sticky_honey_residue[up=true] at [$STICKY_RESIDUE_CELL]: $sticky_residue_cell"
+    grep -q '] BZ_STICKY_RESIDUE_FACE' <<<"$sticky_residue_face" \
+        || fail "the sticky residue cell did not carry up=true,south=true,west=true: $sticky_residue_face"
+    if grep -q '] BZ_STICKY_RESIDUE_FACE_NEG' <<<"$sticky_residue_face_neg"; then
+        fail "the sticky residue cell matched up=false: $sticky_residue_face_neg"
+    fi
+    if grep -q '] BZ_STICKY_RESIDUE_DIFF' <<<"$sticky_residue_diff"; then
+        fail "the differential cell [$STICKY_RESIDUE_DIFF_CELL] was written as sticky_honey_residue: $sticky_residue_diff"
+    fi
+    grep -q '] BZ_STICKY_RESIDUE_DIFF_AIR' <<<"$sticky_residue_diff_air" \
+        || fail "the differential cell [$STICKY_RESIDUE_DIFF_CELL] is not air: $sticky_residue_diff_air"
+fi
+probe_biome "/the_bumblezone features the_bumblezone:pollinated_fields" "carried the_bumblezone:sticky_honey_residue_feature (step 6)"
+echo "probe /the_bumblezone features the_bumblezone:pollinated_fields (sticky residue)"
+echo "reply: $PROBE_LINES"
+if [ "$SELFTEST" != 1 ]; then
+    grep -Fq "$POLLEN_FIELDS_READOUT" <<<"$PROBE_LINES" \
+        || fail "the pollinated_fields feature readout did not name the carried sticky_honey_residue_feature in step 6: $PROBE_LINES"
+fi
+ctl screenshot "$SHOT_DIR/sticky-residue-baseline.png" || fail "ctl screenshot failed (sticky residue baseline)"
+ctl command "execute in $DIMENSION run say BZ_STICKY_RESIDUE_SUMMARY chunk $((STICKY_RESIDUE_X / 16)),$((STICKY_RESIDUE_Z / 16)) cell $(grep -q '] BZ_STICKY_RESIDUE' <<<"$sticky_residue_cell" && echo yes || echo no) face $(grep -q '] BZ_STICKY_RESIDUE_FACE' <<<"$sticky_residue_face" && echo yes || echo no) diff-air $(grep -q '] BZ_STICKY_RESIDUE_DIFF_AIR' <<<"$sticky_residue_diff_air" && echo yes || echo no)" >/dev/null
+ctl wait 2 >/dev/null
+ctl screenshot "$SHOT_DIR/sticky-residue-chat.png" || fail "ctl screenshot failed (sticky residue frame)"
+[ -s "$SHOT_DIR/sticky-residue-chat.png" ] || fail "the sticky residue frame was not written"
+cmp -s "$SHOT_DIR/sticky-residue-baseline.png" "$SHOT_DIR/sticky-residue-chat.png" \
+    && fail "the sticky residue frame is identical to its baseline (nothing drawn)"
+echo "frame: $SHOT_DIR/sticky-residue-chat.png $(sha256sum "$SHOT_DIR/sticky-residue-chat.png" | cut -d' ' -f1) $(stat -c %s "$SHOT_DIR/sticky-residue-chat.png") B"
+
 say "the carried feature type writes the jar's boundary layers"
 # /place feature runs a configured feature through LevelRef::place_feature at
 # this pin; the jar's beehive_beeswax_boundaries writes the level's bottom
@@ -2431,6 +2510,13 @@ if [ "$SELFTEST" != 1 ] && [ -n "$CONTROL_GAME" ] && [ -x "$CONTROL_GAME" ]; the
         || fail "control: the unmodded game accepted the honey_web probe: $control_web"
     if grep -q '] BZ_WEB_WALL_CONTROL' <<<"$control_web"; then
         fail "control: the unmodded game ran the honey_web probe: $control_web"
+    fi
+    control_sticky=$(ctl command "execute in $DIMENSION if block $STICKY_RESIDUE_SX $STICKY_RESIDUE_SY $STICKY_RESIDUE_SZ the_bumblezone:sticky_honey_residue[up=true] run say BZ_STICKY_RESIDUE_CONTROL" 2>&1 | tr -d '\n')
+    echo "control sticky residue probe: $control_sticky"
+    grep -Eqi "unknown dimension|unknown block type" <<<"$control_sticky" \
+        || fail "control: the unmodded game accepted the sticky_honey_residue probe: $control_sticky"
+    if grep -q '] BZ_STICKY_RESIDUE_CONTROL' <<<"$control_sticky"; then
+        fail "control: the unmodded game ran the sticky_honey_residue probe: $control_sticky"
     fi
     ctl chat "$BIOME_PROBE" >/dev/null
     ctl chat "/the_bumblezone biome-decoded the_bumblezone:floral_meadow" >/dev/null
@@ -2713,6 +2799,19 @@ if [ "$SELFTEST" = 1 ]; then
     else
         fail "SELFTEST: the sticky cell was not sticky_honey_residue (the inverted claim held; unexpected) (selftest, must fail)"
     fi
+    # The sticky_honey_residue_feature leg's inverted claims: the step-6 cell
+    # is not sticky_honey_residue and the differential cell was written as
+    # sticky_honey_residue. Both are false for this package (the feature wrote
+    # the sticky cell; the differential cell stayed air).
+    if grep -q '] BZ_STICKY_RESIDUE' <<<"$sticky_residue_cell"; then
+        echo "SELFTEST: the sticky residue cell was sticky_honey_residue, not air"
+    else
+        fail "SELFTEST: the sticky residue cell was not sticky_honey_residue (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    if grep -q '] BZ_STICKY_RESIDUE_DIFF' <<<"$sticky_residue_diff"; then
+        fail "SELFTEST: the differential cell was sticky_honey_residue (the inverted claim held; unexpected) (selftest, must fail)"
+    fi
+    echo "SELFTEST: the differential cell stayed air, not sticky_honey_residue"
     # The biome function's inverted claim: the term is zero, so the moved
     # column keeps the noise-only floor top 40. It is false for this package.
     if [ "$(jq -r '[.blocks[][1]] | max' <<<"$moved_floor_server")" = 40 ]; then
@@ -2741,4 +2840,4 @@ if [ "$SELFTEST" = 1 ]; then
     fail "SELFTEST: the inverted claims were false; the package answers real values (selftest, must fail)"
 fi
 
-echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, and the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle"
+echo "PASS: the modded game registers $DIMENSION, $GENERATOR, $BIOME_SOURCE, the probed cell names a mod biome, the spawner/feature/biome/decoded/tag readouts print the jar's values, the structure types place their regenerated layouts (temple, ship, cave room, maze, tower, grove, arena), the decorated hive_pillar chunk's thinned boundary rows match the wax oracle, the decorated floral_meadow chunk's carvable_wax_roads bands match the wax-roads oracle, the decorated bumbling_beepartments chunk's glistering_honey_crystal ceiling band matches the glister oracle, the decorated howling_constructs chunk's wax_and_stone_surface_bands surface bands match the wax-stone oracle, the decorated pollinated_fields chunk's layered_block_surface pollen piles match the layered-surface oracle, the decorated pollinated_fields chunk's pollinated_caves carved and shell cells match the pollinated-caves oracle, the decorated pollinated_fields chunk's web_wall honey web plane and sticky honey residues match the web-wall oracle, and the decorated pollinated_fields chunk's step-6 sticky_honey_residue_feature residues match the sticky-residue oracle"

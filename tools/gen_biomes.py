@@ -19,10 +19,13 @@ actually installs (`CARRIED_BIOME_PLACED`, from `tools/feature_contract.json`):
 `glistering_honey_crystal_ceiling_bands`, `howling_constructs` step 0's
 `wax_and_stone_surface_bands`, `pollinated_fields` / `pollinated_pillar` step
 0's `pollinated_caves`, `pollinated_fields` step 4's `pollinated_surface_thin`,
-`pollinated_pillar` step 4's `pollinated_surface_thick`, and `web_wall` in
-step 5 of all nine biomes. Both data roots
-the port keeps mirrored (`data/` and the bundled `worldgen_pack`) are written
-and checked.
+`pollinated_pillar` step 4's `pollinated_surface_thick`, `web_wall` in
+step 5 of all nine biomes, and the sticky honey residue placed features in
+step 6 of the eight biomes whose jar step 6 names them (`sticky_honey_residue_feature`,
+plus `sticky_honey_residue_common` in crystal_canyon and
+`sticky_honey_residue_common_ceiling` / `_floor` in howling_constructs). Both
+data roots the port keeps mirrored (`data/` and the bundled `worldgen_pack`)
+are written and checked.
 
     python3 tools/gen_biomes.py           # write the files
     python3 tools/gen_biomes.py --check   # assert the tree matches this generator
@@ -50,8 +53,12 @@ CARRIED_BIOME_PLACED = {
     "hive_pillar": (
         "the_bumblezone:beehive_beeswax_boundaries",
         "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
     ),
-    "hive_wall": ("the_bumblezone:web_wall",),
+    "hive_wall": (
+        "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
+    ),
     "floral_meadow": (
         "the_bumblezone:carvable_wax_roads",
         "the_bumblezone:web_wall",
@@ -59,23 +66,36 @@ CARRIED_BIOME_PLACED = {
     "bumbling_beepartments": (
         "the_bumblezone:glistering_honey_crystal_ceiling_bands",
         "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
     ),
     "howling_constructs": (
         "the_bumblezone:wax_and_stone_surface_bands",
         "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
+        "the_bumblezone:sticky_honey_residue_common_ceiling",
+        "the_bumblezone:sticky_honey_residue_common_floor",
     ),
     "pollinated_fields": (
         "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thin",
         "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
     ),
     "pollinated_pillar": (
         "the_bumblezone:pollinated_caves",
         "the_bumblezone:pollinated_surface_thick",
         "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
     ),
-    "sugar_water_floor": ("the_bumblezone:web_wall",),
-    "crystal_canyon": ("the_bumblezone:web_wall",),
+    "sugar_water_floor": (
+        "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
+    ),
+    "crystal_canyon": (
+        "the_bumblezone:web_wall",
+        "the_bumblezone:sticky_honey_residue_feature",
+        "the_bumblezone:sticky_honey_residue_common",
+    ),
 }
 
 

@@ -65,7 +65,9 @@
     [
       "the_bumblezone:web_wall"
     ],
-    []
+    [
+      "the_bumblezone:sticky_honey_residue_feature"
+    ]
   ],
   "has_precipitation": false,
   "temperature": 1.85

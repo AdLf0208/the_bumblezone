@@ -1,0 +1,22 @@
+{
+  "feature": "the_bumblezone:sticky_honey_residue_feature",
+  "placement": [
+    {
+      "count": 80,
+      "type": "minecraft:count"
+    },
+    {
+      "type": "minecraft:random_offset",
+      "xz_spread": {
+        "max_inclusive": 7,
+        "min_inclusive": -7,
+        "type": "minecraft:uniform"
+      },
+      "y_spread": {
+        "max_inclusive": 3,
+        "min_inclusive": -3,
+        "type": "minecraft:uniform"
+      }
+    }
+  ]
+}

@@ -903,21 +903,87 @@ fn web_wall_block_face(face: runtime::WebWallFace) -> mod_api::BlockFace {
     }
 }
 
-impl BzWebWall {
-    /// `BlockState.isFaceFull`: the block at `pos` offers a full face toward
-    /// `face` (`is_face_sturdy` with the full support; the carried terrain
-    /// blocks are full cubes and the piles have no collision).
-    fn face_full(
-        &self,
-        context: &mut dyn mod_api::FeatureContext,
-        pos: [i32; 3],
-        face: runtime::WebWallFace,
-    ) -> bool {
-        context
-            .is_face_sturdy(pos, web_wall_block_face(face), mod_api::SupportType::Full)
-            .unwrap_or(false)
-    }
+/// `BlockState.isFaceFull`: the block at `pos` offers a full face toward
+/// `face` (`is_face_sturdy` with the full support; the carried terrain blocks
+/// are full cubes and the piles, webs and residues have no collision).
+fn web_wall_face_full(
+    context: &mut dyn mod_api::FeatureContext,
+    pos: [i32; 3],
+    face: runtime::WebWallFace,
+) -> bool {
+    context
+        .is_face_sturdy(pos, web_wall_block_face(face), mod_api::SupportType::Full)
+        .unwrap_or(false)
+}
 
+/// The jar's `StickyHoneyResidueFeature.place` at `pos`, shared by
+/// `web_wall`'s sticky attempts and `sticky_honey_residue_feature`: an air
+/// cell (`is_air`; the jar also refuses its `AIR_LIKE` tag, whose blocks are
+/// not carried) survives when at least one of its six neighbours offers a
+/// full sturdy face, keeps the faces whose neighbour does, clears horizontal
+/// faces that leave the sticky block's chunk, needs at least one face left,
+/// and writes `sticky_block` with all six boolean properties.
+fn place_sticky_honey_residue(
+    context: &mut dyn mod_api::FeatureContext,
+    pos: [i32; 3],
+    sticky_block: BlockKey,
+) -> Option<bool> {
+    let state = context.block(pos)?;
+    // The jar refuses `BzTags.AIR_LIKE` (windy_air, heavy_air); neither
+    // block is carried, so `is_air` alone is the carried world's check.
+    if !context.is_air(state) {
+        return Some(false);
+    }
+    let mut survives = false;
+    for face in runtime::WebWallFace::ALL {
+        let [dx, dy, dz] = face.offset();
+        let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+        if web_wall_face_full(context, neighbor, face.opposite()) {
+            survives = true;
+            break;
+        }
+    }
+    if !survives {
+        return Some(false);
+    }
+    let mut attached = [false; 6];
+    for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+        let [dx, dy, dz] = face.offset();
+        let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+        attached[index] = web_wall_face_full(context, neighbor, face.opposite());
+    }
+    let chunk_x = pos[0] >> 4;
+    let chunk_z = pos[2] >> 4;
+    for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+        if !runtime::WebWallFace::HORIZONTAL.contains(&face) {
+            continue;
+        }
+        let [dx, dy, dz] = face.offset();
+        let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+        if (neighbor[0] >> 4, neighbor[2] >> 4) != (chunk_x, chunk_z) {
+            attached[index] = false;
+        }
+    }
+    if !attached.iter().any(|&value| value) {
+        return Some(false);
+    }
+    let mut properties: Vec<(&str, &str)> = Vec::with_capacity(6);
+    for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
+        properties.push((
+            face.property(),
+            if attached[index] { "true" } else { "false" },
+        ));
+    }
+    let sticky = context.state_with(sticky_block, &properties);
+    context.set_block(
+        pos,
+        sticky,
+        mod_api::BlockUpdateFlags::NEIGHBORS | mod_api::BlockUpdateFlags::CLIENTS,
+    );
+    Some(true)
+}
+
+impl BzWebWall {
     /// The jar's `setIfValidSpace`: walks the plane of `axis` from `current`
     /// through air, `pile_of_pollen` and `honey_web`, adding each new cell to
     /// `spaces` in the jar's facing order; `None` on a failed world read.
@@ -954,67 +1020,6 @@ impl BzWebWall {
                 }
             }
         }
-        Some(true)
-    }
-
-    /// The jar's `StickyHoneyResidueFeature.place` at `pos`.
-    fn place_sticky_honey_residue(
-        &self,
-        context: &mut dyn mod_api::FeatureContext,
-        pos: [i32; 3],
-    ) -> Option<bool> {
-        let state = context.block(pos)?;
-        // The jar refuses `BzTags.AIR_LIKE` (windy_air, heavy_air); neither
-        // block is carried, so `is_air` alone is the carried world's check.
-        if !context.is_air(state) {
-            return Some(false);
-        }
-        let mut survives = false;
-        for face in runtime::WebWallFace::ALL {
-            let [dx, dy, dz] = face.offset();
-            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
-            if self.face_full(context, neighbor, face.opposite()) {
-                survives = true;
-                break;
-            }
-        }
-        if !survives {
-            return Some(false);
-        }
-        let mut attached = [false; 6];
-        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
-            let [dx, dy, dz] = face.offset();
-            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
-            attached[index] = self.face_full(context, neighbor, face.opposite());
-        }
-        let chunk_x = pos[0] >> 4;
-        let chunk_z = pos[2] >> 4;
-        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
-            if !runtime::WebWallFace::HORIZONTAL.contains(&face) {
-                continue;
-            }
-            let [dx, dy, dz] = face.offset();
-            let neighbor = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
-            if (neighbor[0] >> 4, neighbor[2] >> 4) != (chunk_x, chunk_z) {
-                attached[index] = false;
-            }
-        }
-        if !attached.iter().any(|&value| value) {
-            return Some(false);
-        }
-        let mut properties: Vec<(&str, &str)> = Vec::with_capacity(6);
-        for (index, face) in runtime::WebWallFace::ALL.into_iter().enumerate() {
-            properties.push((
-                face.property(),
-                if attached[index] { "true" } else { "false" },
-            ));
-        }
-        let sticky = context.state_with(self.sticky, &properties);
-        context.set_block(
-            pos,
-            sticky,
-            mod_api::BlockUpdateFlags::NEIGHBORS | mod_api::BlockUpdateFlags::CLIENTS,
-        );
         Some(true)
     }
 
@@ -1096,7 +1101,7 @@ impl mod_api::FeatureType for BzWebWall {
                         .next_int_bound(runtime::WEB_WALL_STICKY_SPREAD)
                         - runtime::WEB_WALL_STICKY_OFFSET;
                     let target = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
-                    if self.place_sticky_honey_residue(context, target).is_none() {
+                    if place_sticky_honey_residue(context, target, self.sticky).is_none() {
                         return Ok(false);
                     }
                 }
@@ -1106,6 +1111,245 @@ impl mod_api::FeatureType for BzWebWall {
             return Ok(true);
         }
         Ok(false)
+    }
+}
+
+/// The jar's `sticky_honey_residue_feature`: the configured feature `{}`
+/// placed in step 6 of the eight biomes through the port's
+/// `the_bumblezone:random_3d_cluster_placement` modifier. Each origin runs the
+/// shared [`place_sticky_honey_residue`] rule (the jar's
+/// `StickyHoneyResidueFeature.place`).
+struct BzStickyHoneyResidueFeature {
+    sticky: BlockKey,
+}
+
+impl mod_api::FeatureType for BzStickyHoneyResidueFeature {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        Ok(place_sticky_honey_residue(context, origin, self.sticky).unwrap_or(false))
+    }
+}
+
+/// The config sentinel for the jar's absent `height_range` (`Optional.empty()`
+/// in the `Random3DClusterPlacement` codec): the schema's default object
+/// decodes the omitted field to this type name.
+const RANDOM_3D_CLUSTER_HEIGHT_RANGE_ABSENT: &str = "minecraft:absent";
+
+/// A malformed or unsupported `random_3d_cluster_placement` config. The game
+/// decodes the JSON against [`random_3d_cluster_schema`] first, so this is a
+/// defensive path for values the schema's broad field kinds accept.
+#[derive(Debug)]
+struct ClusterConfigError(&'static str);
+
+impl std::fmt::Display for ClusterConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for ClusterConfigError {}
+
+impl From<ClusterConfigError> for mod_api::FeatureError {
+    fn from(error: ClusterConfigError) -> Self {
+        Self::new(error)
+    }
+}
+
+/// The decoded `the_bumblezone:random_3d_cluster_placement` config: the
+/// constant cluster count and the optional uniform height range. The jar's
+/// `allow_underwater` field is validated as a boolean; the carried placed
+/// features all set it false, and `PlacementModifierContext` has no fluid
+/// query for the jar's true branch.
+struct ClusterConfig {
+    count: i32,
+    height_range: Option<(i32, i32)>,
+}
+
+/// One text field of a decoded `height_range` object.
+fn object_text<'a>(fields: &'a [(String, mod_api::DatapackValue)], name: &str) -> Option<&'a str> {
+    fields.iter().find_map(|(key, value)| match value {
+        mod_api::DatapackValue::Text(text) if key.as_str() == name => Some(text.as_str()),
+        _ => None,
+    })
+}
+
+/// One integer field of a decoded `height_range` object.
+fn object_int(fields: &[(String, mod_api::DatapackValue)], name: &str) -> Option<i32> {
+    fields.iter().find_map(|(key, value)| match value {
+        mod_api::DatapackValue::Int(value) if key.as_str() == name => Some(*value as i32),
+        _ => None,
+    })
+}
+
+/// Read a decoded `random_3d_cluster_placement` config.
+fn cluster_config(entry: &mod_api::DatapackEntry) -> Result<ClusterConfig, ClusterConfigError> {
+    use mod_api::DatapackValue;
+    let Some(DatapackValue::Int(count)) = entry.get("count") else {
+        return Err(ClusterConfigError("count is not an integer"));
+    };
+    if !matches!(entry.get("allow_underwater"), Some(DatapackValue::Bool(_))) {
+        return Err(ClusterConfigError("allow_underwater is not a boolean"));
+    }
+    let height_range = match entry.get("height_range") {
+        Some(DatapackValue::Object(fields)) => match object_text(fields, "type") {
+            Some("minecraft:uniform") => {
+                let Some(min) = object_int(fields, "min_inclusive") else {
+                    return Err(ClusterConfigError("height_range min is missing"));
+                };
+                let Some(max) = object_int(fields, "max_inclusive") else {
+                    return Err(ClusterConfigError("height_range max is missing"));
+                };
+                if max < min {
+                    return Err(ClusterConfigError("height_range bounds are reversed"));
+                }
+                Some((min, max))
+            }
+            Some(RANDOM_3D_CLUSTER_HEIGHT_RANGE_ABSENT) => None,
+            _ => return Err(ClusterConfigError("unsupported height_range type")),
+        },
+        Some(_) => return Err(ClusterConfigError("height_range is not an object")),
+        None => None,
+    };
+    Ok(ClusterConfig {
+        count: *count as i32,
+        height_range,
+    })
+}
+
+/// The config schema of the jar's `random_3d_cluster_placement` modifier:
+/// `count` is the constant integer the carried placed features use (the jar's
+/// codec allows any `IntProvider` 0..100000), `height_range` is the optional
+/// uniform object 0..256 (the schema's default is the absent sentinel) and
+/// `allow_underwater` the jar's boolean.
+fn random_3d_cluster_schema() -> Vec<mod_api::DatapackField> {
+    use mod_api::{DatapackField, DatapackFieldKind, DatapackValue};
+    let height_bound = i64::from(runtime::RANDOM_3D_CLUSTER_HEIGHT_RANGE_MAX);
+    let height_range = DatapackFieldKind::Object {
+        fields: vec![
+            DatapackField::required("type", DatapackFieldKind::Text { max_len: 64 }),
+            DatapackField::required(
+                "min_inclusive",
+                DatapackFieldKind::Int {
+                    min: 0,
+                    max: height_bound,
+                },
+            ),
+            DatapackField::required(
+                "max_inclusive",
+                DatapackFieldKind::Int {
+                    min: 0,
+                    max: height_bound,
+                },
+            ),
+        ],
+        max_len: 256,
+    };
+    vec![
+        DatapackField::required(
+            "count",
+            DatapackFieldKind::Int {
+                min: 0,
+                max: i64::from(runtime::RANDOM_3D_CLUSTER_COUNT_MAX),
+            },
+        ),
+        DatapackField::with_default(
+            "height_range",
+            height_range,
+            DatapackValue::Object(vec![
+                (
+                    "type".to_owned(),
+                    DatapackValue::Text(RANDOM_3D_CLUSTER_HEIGHT_RANGE_ABSENT.to_owned()),
+                ),
+                ("min_inclusive".to_owned(), DatapackValue::Int(0)),
+                ("max_inclusive".to_owned(), DatapackValue::Int(0)),
+            ]),
+        ),
+        DatapackField::required("allow_underwater", DatapackFieldKind::Bool),
+    ]
+}
+
+/// The jar's `random_3d_cluster_placement` repeating placement modifier, the
+/// first custom `PlacementModifierType` this port registers. `positions` runs
+/// the jar's `count + 1` clusters (`chunkNum <= count`), each with 8 centre
+/// attempts of `nextInt(4) + 8` on x/z and y `nextInt(253) + 1` (or the
+/// uniform `height_range`) reading an air block, then emits the `0..=8` offset
+/// cube around the chunk origin whose Manhattan distance is `<= 12` and whose
+/// `nextFloat` draw is `<= (8 - distance / 1.5) / 8` (f32). The rule's
+/// constants and chance are in [`runtime`].
+struct BzRandom3DClusterPlacement;
+
+impl mod_api::PlacementModifierType for BzRandom3DClusterPlacement {
+    fn positions(
+        &self,
+        context: &mut dyn mod_api::PlacementModifierContext,
+        origin: [i32; 3],
+    ) -> Result<Vec<[i32; 3]>, mod_api::FeatureError> {
+        let config = cluster_config(context.config())?;
+        let mut positions = Vec::new();
+        for _ in 0..=config.count {
+            let mut center_y = None;
+            for _ in 0..runtime::RANDOM_3D_CLUSTER_CENTRE_ATTEMPTS {
+                let dx = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_CLUSTER_CENTRE_SPREAD)
+                    + runtime::RANDOM_3D_CLUSTER_CENTRE_OFFSET;
+                let y = match config.height_range {
+                    Some((min, max)) => min + context.random().next_int_bound(max - min + 1),
+                    None => {
+                        context
+                            .random()
+                            .next_int_bound(runtime::RANDOM_3D_CLUSTER_DEFAULT_Y_BOUND)
+                            + runtime::RANDOM_3D_CLUSTER_DEFAULT_Y_OFFSET
+                    }
+                };
+                let dz = context
+                    .random()
+                    .next_int_bound(runtime::RANDOM_3D_CLUSTER_CENTRE_SPREAD)
+                    + runtime::RANDOM_3D_CLUSTER_CENTRE_OFFSET;
+                let probe = [origin[0].wrapping_add(dx), y, origin[2].wrapping_add(dz)];
+                let Some(state) = context.block(probe) else {
+                    return Ok(positions);
+                };
+                // The jar accepts air or, when allow_underwater is true, any
+                // state that is not water. `PlacementModifierContext` has no
+                // fluid query; every carried config sets allow_underwater
+                // false, so the air-only check is the carried rule.
+                if context.is_air(state) {
+                    center_y = Some(y);
+                    break;
+                }
+            }
+            let Some(center_y) = center_y else {
+                continue;
+            };
+            for x in 0..=runtime::RANDOM_3D_CLUSTER_MAX_RADIUS {
+                for z in 0..=runtime::RANDOM_3D_CLUSTER_MAX_RADIUS {
+                    for y in 0..=runtime::RANDOM_3D_CLUSTER_MAX_RADIUS {
+                        let manhattan = x + y + z;
+                        let Some(chance) = runtime::random_3d_cluster_chance(manhattan) else {
+                            continue;
+                        };
+                        if context.random().next_float() <= chance {
+                            positions.push([
+                                origin[0]
+                                    .wrapping_add(x)
+                                    .wrapping_add(runtime::RANDOM_3D_CLUSTER_OFFSET),
+                                center_y
+                                    .wrapping_add(y)
+                                    .wrapping_add(runtime::RANDOM_3D_CLUSTER_OFFSET),
+                                origin[2]
+                                    .wrapping_add(z)
+                                    .wrapping_add(runtime::RANDOM_3D_CLUSTER_OFFSET),
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(positions)
     }
 }
 
@@ -1461,7 +1705,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The seven feature types this port implements; their configured features
+    // The eight feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -1546,6 +1790,18 @@ pub fn register(r: &mut dyn Registrar) {
             cave_air,
             pile: pile_of_pollen,
             honey_web,
+            sticky: sticky_honey_residue,
+        },
+    );
+    r.register_placement_modifier_type(
+        "random_3d_cluster_placement",
+        random_3d_cluster_schema(),
+        BzRandom3DClusterPlacement,
+    );
+    r.register_feature_type(
+        "sticky_honey_residue_feature",
+        Vec::new(),
+        BzStickyHoneyResidueFeature {
             sticky: sticky_honey_residue,
         },
     );

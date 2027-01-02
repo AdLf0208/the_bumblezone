@@ -1,0 +1,17 @@
+{
+  "feature": "the_bumblezone:sticky_honey_residue_feature",
+  "placement": [
+    {
+      "count": 50,
+      "type": "minecraft:count"
+    },
+    {
+      "allow_underwater": false,
+      "count": 1,
+      "type": "the_bumblezone:random_3d_cluster_placement"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -111,7 +111,11 @@
     [
       "the_bumblezone:web_wall"
     ],
-    []
+    [
+      "the_bumblezone:sticky_honey_residue_feature",
+      "the_bumblezone:sticky_honey_residue_common_ceiling",
+      "the_bumblezone:sticky_honey_residue_common_floor"
+    ]
   ],
   "has_precipitation": false,
   "temperature": 1.85

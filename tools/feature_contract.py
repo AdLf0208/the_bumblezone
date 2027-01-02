@@ -9,6 +9,7 @@ carried. This tool reads only *values* from
 `tools/feature_contract.json`:
 
     {"jar_sha256": ..., "biomes": {name: {"carvers": [...], "steps": [[...], ...]}},
+     "configured": {placed id: configured feature id},
      "types": {placed id: configured type},
      "configs": {configured feature: config values},
      "block_tags": {tag id: [values]}}
@@ -127,6 +128,12 @@ def read(jar: Path) -> dict:
         "biomes": biomes,
         "block_tags": block_tags,
         "configs": dict(sorted(configs.items())),
+        "configured": dict(
+            sorted(
+                (f"the_bumblezone:{short}", configured_id)
+                for short, configured_id in placed.items()
+            )
+        ),
         "placement": dict(sorted(placement.items())),
         "types": dict(sorted(types.items())),
     }

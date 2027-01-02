@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.25"
+version = "0.1.26"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -154,6 +154,23 @@ set; proved in game in a force-loaded pollinated_fields chunk before any
 /place, with a northsouth honey_web plane, sticky honey residue cells, an
 untouched solid differential cell, the readouts naming web_wall in step 5 and
 the inverted SELFTEST ending EXIT:1.
+0.1.26 carries the jar's sticky_honey_residue_feature feature type (the eighth
+custom feature type): its configured feature {} and the four biome placed
+features (sticky_honey_residue_feature with rarity_filter 3, the common count
+50, the common_ceiling count 6 height_range 205..240 and the common_floor
+count 6 height_range 40..60, all with the port's new
+the_bumblezone:random_3d_cluster_placement repeating modifier and
+minecraft:biome) are our own 26.3 data, installed in step 6 of the eight
+biomes whose jar step names them; structure_spawned/sticky_honey_residue is
+authored too. It registers the first custom PlacementModifierType through
+register_placement_modifier_type: the jar's RepeatingPlacement count+1
+clusters, 8 centre attempts of nextInt(4) + 8 with y nextInt(253) + 1 or the
+uniform height_range, and the 8-block offset cube accepted at Manhattan
+distance <= 12 by the f32 chance (8 - dist / 1.5) / 8. Its feature type
+reuses the sticky_honey_residue placer shared with web_wall, proved in game in
+a force-loaded pollinated_fields chunk before any /place, with a sticky cell
+face-property probe, a differential air cell, the readout naming
+sticky_honey_residue_feature in step 6 and the inverted SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

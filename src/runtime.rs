@@ -950,17 +950,19 @@ pub fn spawners_line(biome: &str) -> String {
 /// `beehive_beeswax_boundaries` (0.1.17), `carvable_wax_roads` (0.1.20),
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
 /// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
-/// (0.1.23), `pollinated_caves` (0.1.24) and `web_wall` (0.1.25), whose Java
-/// bodies write only blocks the port carries (the boundary wax; the carving
-/// wax and the vanilla dirt family; the glistering honey crystal and the
-/// surface's filled porous honeycomb; the carving wax and the sugar-infused
-/// stone/cobblestone; the layered pile of pollen and its suspicious variant;
-/// the carved cave air, the pile of pollen and the filled porous shell; the
-/// honey web and sticky honey residue). Every other configured feature the
-/// jar's biomes reference needs a custom `FeatureType` whose Java body places
-/// blocks, fluids, entities or NBT templates the port does not carry. The
-/// readout prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 7] = [
+/// (0.1.23), `pollinated_caves` (0.1.24), `web_wall` (0.1.25) and
+/// `sticky_honey_residue_feature` (0.1.26), whose Java bodies write only
+/// blocks the port carries (the boundary wax; the carving wax and the vanilla
+/// dirt family; the glistering honey crystal and the surface's filled porous
+/// honeycomb; the carving wax and the sugar-infused stone/cobblestone; the
+/// layered pile of pollen and its suspicious variant; the carved cave air, the
+/// pile of pollen and the filled porous shell; the honey web and sticky honey
+/// residue; the sticky honey residue with its random 3D cluster placement).
+/// Every other configured feature the jar's biomes reference needs a custom
+/// `FeatureType` whose Java body places blocks, fluids, entities or NBT
+/// templates the port does not carry. The readout prints the count of entries
+/// it carries.
+pub const CARRIED_TYPES: [&str; 8] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
@@ -968,6 +970,7 @@ pub const CARRIED_TYPES: [&str; 7] = [
     "the_bumblezone:layered_block_surface",
     "the_bumblezone:pollinated_caves",
     "the_bumblezone:web_wall",
+    "the_bumblezone:sticky_honey_residue_feature",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1505,6 +1508,46 @@ pub fn java_hash_set_order(insertion: &[[i32; 3]]) -> Vec<[i32; 3]> {
         }
     }
     buckets.into_iter().flatten().collect()
+}
+
+// ----- the jar's random_3d_cluster_placement and sticky residue rules -----
+
+/// The jar's `Random3DClusterPlacement` centre scan: 8 attempts of
+/// `nextInt(4) + 8` on x/z and a y draw in 1..=253 when no `height_range`
+/// is configured.
+pub const RANDOM_3D_CLUSTER_CENTRE_ATTEMPTS: i32 = 8;
+pub const RANDOM_3D_CLUSTER_CENTRE_SPREAD: i32 = 4;
+pub const RANDOM_3D_CLUSTER_CENTRE_OFFSET: i32 = 8;
+pub const RANDOM_3D_CLUSTER_DEFAULT_Y_BOUND: i32 = 253;
+pub const RANDOM_3D_CLUSTER_DEFAULT_Y_OFFSET: i32 = 1;
+
+/// The jar's offset box: a `maxRadius = 8` cube of `0..=8` offsets around the
+/// centre, accepting only Manhattan distances `<= 12` and adding `+8` to
+/// each offset. The acceptance chance is
+/// `(maxRadius - (distance / 1.5f)) / maxRadius` in Java f32 arithmetic.
+pub const RANDOM_3D_CLUSTER_MAX_RADIUS: i32 = 8;
+pub const RANDOM_3D_CLUSTER_MANHATTAN_LIMIT: i32 = 12;
+pub const RANDOM_3D_CLUSTER_DISTANCE_DIVISOR: f32 = 1.5;
+pub const RANDOM_3D_CLUSTER_OFFSET: i32 = 8;
+
+/// The jar's codec bounds: `count` is `IntProvider.codec(0, 100000)` and
+/// `height_range` `IntProvider.codec(0, 256)`. The port's schema accepts the
+/// constant integer `count` and the uniform `height_range` the carried
+/// placed features use.
+pub const RANDOM_3D_CLUSTER_COUNT_MAX: i32 = 100_000;
+pub const RANDOM_3D_CLUSTER_HEIGHT_RANGE_MAX: i32 = 256;
+
+/// The jar's offset acceptance chance for a Manhattan distance:
+/// `(maxRadius - (distance / 1.5f)) / maxRadius` in f32, or `None` past the
+/// `<= 12` gate (the jar short-circuits before drawing `nextFloat`).
+#[must_use]
+pub fn random_3d_cluster_chance(manhattan: i32) -> Option<f32> {
+    if manhattan > RANDOM_3D_CLUSTER_MANHATTAN_LIMIT {
+        return None;
+    }
+    let distance = manhattan as f32;
+    let radius = RANDOM_3D_CLUSTER_MAX_RADIUS as f32;
+    Some((radius - distance / RANDOM_3D_CLUSTER_DISTANCE_DIVISOR) / radius)
 }
 
 // ----- OpenSimplex2F noise3_Classic (the jar's wax_and_stone noise) -----
@@ -3665,9 +3708,10 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:hive_pillar"),
             "the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 17 placed ids -> 14 types (2 carried); \
+             carvers 0; 17 placed ids -> 14 types (3 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
-             carried the_bumblezone:web_wall (step 5)"
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:floral_meadow"),
@@ -3680,36 +3724,42 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:bumbling_beepartments"),
             "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 12 placed ids -> 10 types (3 carried); \
+             carvers 0; 12 placed ids -> 10 types (4 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:glistering_honey_crystal_ceiling_bands (step 0); \
-             carried the_bumblezone:web_wall (step 5)"
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:howling_constructs"),
             "the_bumblezone:howling_constructs features: 27 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 27 placed ids -> 14 types (3 carried); \
+             carvers 0; 27 placed ids -> 14 types (6 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:wax_and_stone_surface_bands (step 0); \
-             carried the_bumblezone:web_wall (step 5)"
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6); \
+             carried the_bumblezone:sticky_honey_residue_common_ceiling (step 6); \
+             carried the_bumblezone:sticky_honey_residue_common_floor (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_fields"),
             "the_bumblezone:pollinated_fields features: 19 entries in steps 0,3,4,5,6,7,8; \
-             carvers 0; 19 placed ids -> 13 types (4 carried); \
+             carvers 0; 19 placed ids -> 13 types (5 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thin (step 4); \
-             carried the_bumblezone:web_wall (step 5)"
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:pollinated_pillar"),
             "the_bumblezone:pollinated_pillar features: 14 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 14 placed ids -> 13 types (4 carried); \
+             carvers 0; 14 placed ids -> 13 types (5 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:pollinated_caves (step 0); \
              carried the_bumblezone:pollinated_surface_thick (step 4); \
-             carried the_bumblezone:web_wall (step 5)"
+             carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
             features_line("the_bumblezone:no_such_biome"),
@@ -4149,9 +4199,10 @@ mod tests {
                 "the_bumblezone:wax_and_stone_surface_bands",
                 "the_bumblezone:layered_block_surface",
                 "the_bumblezone:pollinated_caves",
-                "the_bumblezone:web_wall"
+                "the_bumblezone:web_wall",
+                "the_bumblezone:sticky_honey_residue_feature"
             ],
-            "the seven feature types this port installs"
+            "the eight feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -4190,6 +4241,15 @@ mod tests {
                         && entry.kind == "the_bumblezone:web_wall"
                 }),
                 "{biome} does not reference web_wall in step 5"
+            );
+            assert_eq!(
+                row.entries.iter().any(|entry| {
+                    entry.step == 6
+                        && entry.id == "the_bumblezone:sticky_honey_residue_feature"
+                        && entry.kind == "the_bumblezone:sticky_honey_residue_feature"
+                }),
+                biome != "the_bumblezone:floral_meadow",
+                "{biome}: sticky_honey_residue_feature in step 6"
             );
         }
     }
@@ -5400,6 +5460,37 @@ mod tests {
             Some(FILLED),
             "the ceiling block above y 100 in bumbling_beepartments"
         );
+    }
+
+    /// RED FIRST (slice 0.1.26): the jar's `random_3d_cluster_placement`
+    /// repeating modifier scans 8 centre attempts of `nextInt(4) + 8` on x/z
+    /// with y `nextInt(253) + 1` (or a uniform height_range), accepts offsets
+    /// up to Manhattan distance 12 inside the 8-block cube with the f32
+    /// chance `(8 - dist / 1.5f) / 8`, and runs `count + 1` clusters (the
+    /// jar's `chunkNum <= count` loop). The bit patterns are the JVM's f32
+    /// values for those distances.
+    #[test]
+    #[rustfmt::skip]
+    fn the_sticky_honey_residue_feature_rule_follows_the_jars_rule() {
+        assert_eq!(RANDOM_3D_CLUSTER_CENTRE_ATTEMPTS, 8);
+        assert_eq!(RANDOM_3D_CLUSTER_CENTRE_SPREAD, 4);
+        assert_eq!(RANDOM_3D_CLUSTER_CENTRE_OFFSET, 8);
+        assert_eq!(RANDOM_3D_CLUSTER_DEFAULT_Y_BOUND, 253);
+        assert_eq!(RANDOM_3D_CLUSTER_DEFAULT_Y_OFFSET, 1);
+        assert_eq!(RANDOM_3D_CLUSTER_MAX_RADIUS, 8);
+        assert_eq!(RANDOM_3D_CLUSTER_MANHATTAN_LIMIT, 12);
+        assert_eq!(RANDOM_3D_CLUSTER_DISTANCE_DIVISOR, 1.5);
+        assert_eq!(RANDOM_3D_CLUSTER_OFFSET, 8);
+        assert_eq!(RANDOM_3D_CLUSTER_COUNT_MAX, 100_000);
+        assert_eq!(RANDOM_3D_CLUSTER_HEIGHT_RANGE_MAX, 256);
+        assert_eq!(random_3d_cluster_chance(0).map(f32::to_bits), Some(0x3f80_0000));
+        assert_eq!(random_3d_cluster_chance(1).map(f32::to_bits), Some(0x3f6a_aaab));
+        assert_eq!(random_3d_cluster_chance(2).map(f32::to_bits), Some(0x3f55_5555));
+        assert_eq!(random_3d_cluster_chance(5).map(f32::to_bits), Some(0x3f15_5556));
+        assert_eq!(random_3d_cluster_chance(8).map(f32::to_bits), Some(0x3eaa_aaaa));
+        assert_eq!(random_3d_cluster_chance(11).map(f32::to_bits), Some(0x3daa_aaa8));
+        assert_eq!(random_3d_cluster_chance(12).map(f32::to_bits), Some(0));
+        assert_eq!(random_3d_cluster_chance(13), None);
     }
 
     /// RED FIRST (slice 0.1.25): the jar's `web_wall` feature scans the chunk
