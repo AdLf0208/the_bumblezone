@@ -1177,6 +1177,313 @@ impl mod_api::FeatureType for BzWebCeiling {
     }
 }
 
+/// The jar's `web_bridge` feature type: at a placed origin (the chunk middle
+/// column at a drawn y, filtered air by the placement chain), it scans west up
+/// to 20 blocks for a valid surface (`the_bumblezone:web_bridge/valid_surfaces`
+/// after skipping air and cave_air; any other block refuses the bridge), then
+/// walks east from that anchor with the f32 slope `(nextFloat() - 0.5) * 2 * 30`
+/// and per-block y offset `0.36397022 * (slope / 30)`, looking for the far
+/// valid surface. A span shorter than 7 blocks refuses; otherwise it writes
+/// `honey_web[eastwest=true]` in the three end arch rings at each anchor and in
+/// the main span (base `3 + absDx / 10`, half-width
+/// `(int)(base * min(max(pow(|half - i| / half, 0.75), 0.4f), 1.0))`), and runs
+/// 25 sticky honey residue attempts with `nextInt(5) - 2` offsets on the two
+/// end columns and on every non-space cell, all with no block updates. The jar
+/// returns false even after writing (its writes land directly in the level);
+/// Horizon's mod feature adapter commits the call's write journal only when
+/// `place` answers `Ok(true)`, so this port answers `Ok(true)` once a bridge
+/// is placed.
+struct BzWebBridge {
+    air: BlockKey,
+    cave_air: BlockKey,
+    pile: BlockKey,
+    sticky: BlockKey,
+    honey_web: BlockKey,
+    /// The carried members of `the_bumblezone:web_bridge/valid_surfaces`
+    /// (`honey_block`, `honeycomb_block`, `porous_honeycomb_block`,
+    /// `filled_porous_honeycomb_block`, `carvable_wax`). The decoration
+    /// feature's tag table is the prepared worldgen bundle's, which does not
+    /// include the mod's own block tag (a tag copy inside the worldgen pack's
+    /// nested `data/` tree is refused by the content overlay's tag scan), so
+    /// the feature tests these block keys directly as well as the live tag.
+    surfaces: [BlockKey; 5],
+    valid_surfaces: Option<TagKey>,
+}
+
+impl BzWebBridge {
+    /// The jar's air check in the scans: exactly `minecraft:air` or
+    /// `minecraft:cave_air`.
+    fn is_air_block(&self, state: mod_api::BlockState) -> bool {
+        let block = state.block();
+        block == self.air || block == self.cave_air
+    }
+
+    /// The jar's `validSpace`: air, pile of pollen or sticky honey residue.
+    fn valid_space(
+        &self,
+        context: &dyn mod_api::FeatureContext,
+        state: mod_api::BlockState,
+    ) -> bool {
+        context.is_air(state) || state.block() == self.pile || state.block() == self.sticky
+    }
+
+    /// Whether `pos` is a valid surface anchor: `Ok(None)` for air/cave_air
+    /// (keep scanning), `Ok(Some(valid))` for a solid block (a member of the
+    /// live tag or one of its carried members), and `Err(())` on a failed
+    /// world read.
+    fn surface_at(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+    ) -> Result<Option<bool>, ()> {
+        let Some(state) = context.block(pos) else {
+            return Err(());
+        };
+        if self.is_air_block(state) {
+            return Ok(None);
+        }
+        let in_tag = self
+            .valid_surfaces
+            .is_some_and(|tag| context.block_in_tag(pos, tag) == Some(true));
+        Ok(Some(in_tag || self.surfaces.contains(&state.block())))
+    }
+
+    /// Writes `honey_web[eastwest=true]` at `pos` when it is a valid space;
+    /// `None` on a failed world read.
+    fn write_honey_web(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        pos: [i32; 3],
+    ) -> Option<bool> {
+        let state = context.block(pos)?;
+        if self.valid_space(context, state) {
+            let placed = context.state_with(self.honey_web, &[("eastwest", "true")]);
+            context.set_block(pos, placed, mod_api::BlockUpdateFlags::NONE);
+            return Some(true);
+        }
+        Some(false)
+    }
+
+    /// One end arch: `ring`'s half-height and the `4 - ring` horizontal step
+    /// from `anchor`, three half-heights tall, writing honey web on valid
+    /// spaces.
+    fn place_arch(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        anchor: [i32; 3],
+        base: i32,
+        ring: i32,
+        direction: i32,
+    ) -> Option<()> {
+        let half_h = runtime::web_bridge_arch_half_height(base, ring);
+        let offset = runtime::web_bridge_arch_offset(ring) * direction;
+        let mut cursor = [
+            anchor[0].wrapping_add(offset),
+            anchor[1].wrapping_sub(half_h),
+            anchor[2],
+        ];
+        for _ in -half_h..2 * half_h {
+            self.write_honey_web(context, cursor)?;
+            cursor[1] = cursor[1].wrapping_add(1);
+        }
+        Some(())
+    }
+}
+
+impl mod_api::FeatureType for BzWebBridge {
+    fn place(
+        &self,
+        context: &mut dyn mod_api::FeatureContext,
+        origin: [i32; 3],
+    ) -> Result<bool, mod_api::FeatureError> {
+        let Some(state) = context.block(origin) else {
+            return Ok(false);
+        };
+        if !self.is_air_block(state) {
+            return Ok(false);
+        }
+        let slope = runtime::web_bridge_slope(context.random().next_float());
+        // The west scan: up to 20 blocks, air/cave_air skipped, the first
+        // other block must be a valid surface or the bridge refuses.
+        let mut cursor = origin;
+        let mut start = None;
+        for _ in 0..runtime::WEB_BRIDGE_MAX_LENGTH {
+            cursor[0] = cursor[0].wrapping_sub(1);
+            match self.surface_at(context, cursor) {
+                Ok(None) => continue,
+                Ok(Some(true)) => {
+                    start = Some(cursor);
+                    break;
+                }
+                Ok(Some(false)) | Err(()) => return Ok(false),
+            }
+        }
+        let Some(start) = start else {
+            return Ok(false);
+        };
+        // The east scan from the start anchor: the jar walks `origin.x -
+        // start.x + 20` steps, moving y by the accumulated slope overflow.
+        let distance = origin[0]
+            .wrapping_sub(start[0])
+            .wrapping_add(runtime::WEB_BRIDGE_MAX_LENGTH);
+        let step = runtime::web_bridge_slope_step(slope);
+        let mut y_offset = 0.0_f32;
+        let mut cursor = start;
+        let mut end = None;
+        for _ in 0..distance {
+            cursor[0] = cursor[0].wrapping_add(1);
+            let (next, move_y) = runtime::web_bridge_y_offset_step(y_offset, step);
+            y_offset = next;
+            cursor[1] = cursor[1].wrapping_add(move_y);
+            match self.surface_at(context, cursor) {
+                Ok(None) => continue,
+                Ok(Some(true)) => {
+                    end = Some(cursor);
+                    break;
+                }
+                Ok(Some(false)) | Err(()) => return Ok(false),
+            }
+        }
+        let Some(end) = end else {
+            return Ok(false);
+        };
+        let abs_dx = end[0].wrapping_sub(start[0]).abs();
+        let dy = end[1].wrapping_sub(start[1]);
+        if abs_dx < runtime::WEB_BRIDGE_MIN_LENGTH {
+            return Ok(false);
+        }
+        let base = runtime::web_bridge_base(abs_dx);
+        for ring in 1..=runtime::WEB_BRIDGE_ARCH_RINGS {
+            if self.place_arch(context, start, base, ring, -1).is_none() {
+                return Ok(false);
+            }
+        }
+        // The main span: one column per x from start to end, half-width
+        // `web_bridge_width`, sticky residue attempts on the end columns and
+        // non-space cells.
+        let half = abs_dx / 2;
+        let span_step = runtime::web_bridge_span_step(dy, abs_dx);
+        let mut y_acc = 0.0_f32;
+        for i in 0..=abs_dx {
+            let width = runtime::web_bridge_width(base, half, i);
+            y_acc += span_step;
+            let mut cursor = [
+                start[0].wrapping_add(i),
+                runtime::web_bridge_column_y(start[1], y_acc, width),
+                start[2],
+            ];
+            for _ in -width..2 * width {
+                let Some(state) = context.block(cursor) else {
+                    return Ok(false);
+                };
+                let was_space = self.valid_space(context, state);
+                if self.write_honey_web(context, cursor).is_none() {
+                    return Ok(false);
+                }
+                if runtime::web_bridge_sticky_attempts(i, abs_dx, was_space) {
+                    for _ in 0..runtime::WEB_BRIDGE_STICKY_ATTEMPTS {
+                        let dx = context
+                            .random()
+                            .next_int_bound(runtime::WEB_BRIDGE_STICKY_SPREAD)
+                            - runtime::WEB_BRIDGE_STICKY_OFFSET;
+                        let dy = context
+                            .random()
+                            .next_int_bound(runtime::WEB_BRIDGE_STICKY_SPREAD)
+                            - runtime::WEB_BRIDGE_STICKY_OFFSET;
+                        let dz = context
+                            .random()
+                            .next_int_bound(runtime::WEB_BRIDGE_STICKY_SPREAD)
+                            - runtime::WEB_BRIDGE_STICKY_OFFSET;
+                        let target = [
+                            cursor[0].wrapping_add(dx),
+                            cursor[1].wrapping_add(dy),
+                            cursor[2].wrapping_add(dz),
+                        ];
+                        if place_sticky_honey_residue(context, target, self.sticky).is_none() {
+                            return Ok(false);
+                        }
+                    }
+                }
+                cursor[1] = cursor[1].wrapping_add(1);
+            }
+        }
+        for ring in (1..=runtime::WEB_BRIDGE_ARCH_RINGS).rev() {
+            if self.place_arch(context, end, base, ring, 1).is_none() {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// A malformed `fixed_offset` placement config. The game decodes the JSON
+/// against [`fixed_offset_schema`] first, so this is a defensive path.
+#[derive(Debug)]
+struct FixedOffsetConfigError(&'static str);
+
+impl std::fmt::Display for FixedOffsetConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for FixedOffsetConfigError {}
+
+impl From<FixedOffsetConfigError> for mod_api::FeatureError {
+    fn from(error: FixedOffsetConfigError) -> Self {
+        Self::new(error)
+    }
+}
+
+/// The config schema of the jar's `fixed_offset` placement modifier: the one
+/// `offset` list of three integers (the jar's `BlockPos.CODEC` field).
+fn fixed_offset_schema() -> Vec<mod_api::DatapackField> {
+    use mod_api::{DatapackField, DatapackFieldKind};
+    vec![DatapackField::required(
+        "offset",
+        DatapackFieldKind::List {
+            element: Box::new(DatapackFieldKind::Int {
+                min: -30_000_000,
+                max: 30_000_000,
+            }),
+            max_len: 3,
+        },
+    )]
+}
+
+/// The jar's `FixedOffset` placement modifier: `getPositions` answers the
+/// input position shifted by the configured `offset` BlockPos.
+struct BzFixedOffsetPlacement;
+
+impl mod_api::PlacementModifierType for BzFixedOffsetPlacement {
+    fn positions(
+        &self,
+        context: &mut dyn mod_api::PlacementModifierContext,
+        origin: [i32; 3],
+    ) -> Result<Vec<[i32; 3]>, mod_api::FeatureError> {
+        use mod_api::DatapackValue;
+        let Some(DatapackValue::List(values)) = context.config().get("offset") else {
+            return Err(FixedOffsetConfigError("offset is not a list").into());
+        };
+        if values.len() != 3 {
+            return Err(FixedOffsetConfigError("offset does not have three entries").into());
+        }
+        let mut offset = [0_i32; 3];
+        for (index, value) in values.iter().enumerate() {
+            let DatapackValue::Int(component) = value else {
+                return Err(FixedOffsetConfigError("offset entry is not an integer").into());
+            };
+            offset[index] = i32::try_from(*component)
+                .map_err(|_| FixedOffsetConfigError("offset entry is out of range"))?;
+        }
+        Ok(vec![[
+            origin[0].wrapping_add(offset[0]),
+            origin[1].wrapping_add(offset[1]),
+            origin[2].wrapping_add(offset[2]),
+        ]])
+    }
+}
+
 /// The jar's `sticky_honey_residue_feature`: the configured feature `{}`
 /// placed in step 6 of the eight biomes through the port's
 /// `the_bumblezone:random_3d_cluster_placement` modifier. Each origin runs the
@@ -1768,7 +2075,7 @@ pub fn register(r: &mut dyn Registrar) {
         runtime::HONEY_CAVE_ROOM_TYPE_ID,
         BzStructureType { temple, layouts },
     );
-    // The nine feature types this port implements; their configured features
+    // The ten feature types this port implements; their configured features
     // are the bundled worldgen pack's `worldgen/feature/<id>.json` files.
     let wax = r.block_key("the_bumblezone:beehive_beeswax");
     r.register_feature_type(
@@ -1870,6 +2177,36 @@ pub fn register(r: &mut dyn Registrar) {
         "random_3d_cluster_placement",
         random_3d_cluster_schema(),
         BzRandom3DClusterPlacement,
+    );
+    r.register_placement_modifier_type(
+        "fixed_offset",
+        fixed_offset_schema(),
+        BzFixedOffsetPlacement,
+    );
+    let honey_block = r.block_key("minecraft:honey_block");
+    let honeycomb_block = r.block_key("minecraft:honeycomb_block");
+    let porous_honeycomb = r.block_key("the_bumblezone:porous_honeycomb_block");
+    let surfaces = [
+        honey_block,
+        honeycomb_block,
+        porous_honeycomb,
+        filled_porous,
+        carvable_wax,
+    ];
+    r.register_feature_type(
+        "web_bridge",
+        Vec::new(),
+        BzWebBridge {
+            air,
+            cave_air,
+            pile: pile_of_pollen,
+            sticky: sticky_honey_residue,
+            honey_web,
+            surfaces,
+            valid_surfaces: Identifier::parse(runtime::WEB_BRIDGE_VALID_SURFACES_TAG)
+                .ok()
+                .and_then(|id| mod_api::__private::tag_key(&id)),
+        },
     );
     r.register_feature_type(
         "sticky_honey_residue_feature",

@@ -308,7 +308,7 @@ def check_e2e(path: Path) -> int:
         "BZ_GLISTER_CEILING",
         "BZ_GLISTER_FACING",
         "BZ_GLISTER_TOP",
-        "BZ_GLISTER_AIR",
+        "BZ_GLISTER_BELOW_X",
         "BZ_GLISTER_ABOVE",
         "BZ_GLISTER_DIFF_HONEY",
         "BZ_GLISTER_DIFF_X",

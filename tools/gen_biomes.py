@@ -54,10 +54,14 @@ CARRIED_BIOME_PLACED = {
     "hive_pillar": (
         "the_bumblezone:beehive_beeswax_boundaries",
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:sticky_honey_residue_feature",
     ),
     "hive_wall": (
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:sticky_honey_residue_feature",
     ),
     "floral_meadow": (
@@ -91,10 +95,14 @@ CARRIED_BIOME_PLACED = {
     ),
     "sugar_water_floor": (
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:sticky_honey_residue_feature",
     ),
     "crystal_canyon": (
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:sticky_honey_residue_feature",
         "the_bumblezone:sticky_honey_residue_common",
     ),

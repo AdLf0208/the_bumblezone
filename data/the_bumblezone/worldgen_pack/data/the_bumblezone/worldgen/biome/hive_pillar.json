@@ -133,7 +133,9 @@
     [],
     [],
     [
-      "the_bumblezone:web_wall"
+      "the_bumblezone:web_wall",
+      "the_bumblezone:web_bridge_lower",
+      "the_bumblezone:web_bridge_upper"
     ],
     [
       "the_bumblezone:sticky_honey_residue_feature"

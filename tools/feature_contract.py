@@ -14,9 +14,11 @@ carried. This tool reads only *values* from
      "configs": {configured feature: config values},
      "block_tags": {tag id: [values]}}
 
-The block tag is the jar's `force_cave_to_not_carve` list the carried
-`pollinated_caves` feature tests (values only; `gen_feature_data.py` writes our
-own tag file from it).
+The block tags are the jar's `force_cave_to_not_carve` list the carried
+`pollinated_caves` feature tests and the `web_bridge/valid_surfaces` list the
+carried `web_bridge` feature tests (values only; `gen_feature_data.py` writes
+our own tag files from them, keeping the jar's optional `{id, required}` entries
+verbatim).
 
 `gen_feature_data.py` turns the contract into `src/feature_data.rs`.
 
@@ -42,11 +44,14 @@ BIOME_ROOT = "data/the_bumblezone/worldgen/biome/"
 PLACED_ROOT = "data/the_bumblezone/worldgen/placed_feature/"
 CONFIGURED_ROOT = "data/the_bumblezone/worldgen/configured_feature/"
 BLOCK_TAG_ROOT = "data/the_bumblezone/tags/block/"
-# The one block tag the carried feature types test by id: the jar's
-# `force_cave_to_not_carve` list (nested vanilla tags kept verbatim).
+# The block tags the carried feature types test by id: the jar's
+# `force_cave_to_not_carve` and `web_bridge/valid_surfaces` lists (nested
+# vanilla tags and optional `{id, required}` entries kept verbatim).
 BLOCK_TAGS = {
     "the_bumblezone:worldgen_checks/force_cave_to_not_carve":
         "worldgen_checks/force_cave_to_not_carve.json",
+    "the_bumblezone:web_bridge/valid_surfaces":
+        "web_bridge/valid_surfaces.json",
 }
 
 
@@ -120,8 +125,12 @@ def read(jar: Path) -> dict:
         for tag_id, rel in sorted(BLOCK_TAGS.items()):
             value = load(z, BLOCK_TAG_ROOT + rel)
             values = value.get("values") if isinstance(value, dict) else None
-            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
-                raise SystemExit(f"FAIL block tag {tag_id} has no string values list")
+            if not isinstance(values, list) or not all(
+                isinstance(v, str)
+                or (isinstance(v, dict) and isinstance(v.get("id"), str))
+                for v in values
+            ):
+                raise SystemExit(f"FAIL block tag {tag_id} has no values list")
             block_tags[tag_id] = values
     return {
         "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),

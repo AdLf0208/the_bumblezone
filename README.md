@@ -11,6 +11,37 @@ regenerated, and `tools/check_provenance.py` proves zero jar-derived bytes. The 
 is published with its complete corresponding source under LGPL-3.0. See
 [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md).
 
+## What this slice does (0.1.28)
+
+Carries the jar's tenth custom feature type, `the_bumblezone:web_bridge`
+(configured feature `{}`; placed features `the_bumblezone:web_bridge_lower` and
+`the_bumblezone:web_bridge_upper` with the jar's `minecraft:count`
+`weighted_list` IntProvider 0/9:1 and 0/7:1, the port's first carried custom
+offset modifier `the_bumblezone:fixed_offset` offset `[8, 0, 8]`,
+`minecraft:height_range` trapezoid plateau 75 absolute 50..90 / 140..210, and
+`minecraft:block_predicate_filter` `matching_blocks` `minecraft:air`),
+installed in step 5 of `crystal_canyon`, `hive_pillar`, `hive_wall` and
+`sugar_water_floor` after `web_wall`, and it authors the jar's
+`the_bumblezone:web_bridge/valid_surfaces` block tag. Its placer scans west up
+to 20 blocks for a valid surface, walks east with the f32 slope
+`(nextFloat() - 0.5) * 2 * 30` and per-block offset `0.36397022 * (slope / 30)`,
+refuses spans shorter than 7 blocks, writes `honey_web[eastwest=true]` in the
+two three-ring end arches and the main span (`base = 3 + absDx / 10`,
+half-width `(int)(base * min(max(pow(|half - i| / half, 0.75), 0.4f), 1.0))`)
+and runs 25 sticky honey residue attempts with `nextInt(5) - 2` offsets on the
+end columns and non-space cells. In the force-loaded `floral_meadow` chunk
+(-15,0) at seed 20261105 (its 3x3 chunk columns include the four web_bridge
+biomes) the lower count draw is 0 and the upper count draw is 1 at y 151,
+origin `(-232,151,8)`, spanning start `(-241,151,8)` to end `(-224,147,8)`:
+the pinned cells `(-240,151,8)`, `(-232,150,8)` and `(-225,148,8)` read
+`honey_web[eastwest=true]` before any `/place feature`, the origin
+`(-232,151,8)` and `(-232,147,8)` stay air, the `/the_bumblezone features`
+readouts name `the_bumblezone:web_bridge_lower (step 5)` and
+`the_bumblezone:web_bridge_upper (step 5)` in all four biomes, the unmodded
+control refuses the dimension and block, and an inverted `SELFTEST=1` leg
+exits one. `tools/web_bridge_oracle.py` re-derives the placements
+independently (`--selftest`, `--plan`, `--check-e2e`).
+
 ## What this slice does (0.1.27)
 
 Carries the jar's ninth custom feature type, `the_bumblezone:web_ceiling`

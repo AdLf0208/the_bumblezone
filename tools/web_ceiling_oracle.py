@@ -25,16 +25,16 @@ placed in `bumbling_beepartments` step 5 as
      after (`i > length / 2`), with the chosen axis property set
      (`X` northsouth, `Z` eastwest), default `power=0` on the redstone web,
      and no block updates. Earlier copies' web writes are visible to later
-     copies' environment_scan and origin air checks: in the pinned chunk copy
-     0 writes its X strip first, so copy 40's upward scan hits that honey_web
-     and emits nothing (the origin-air check would refuse it as well).
+     copies' environment_scan and origin air checks.
 
 The engine's modifier chain runs each `count` copy through the remaining
 modifiers and the feature body before the next copy, so the feature random
 stream interleaves the per-copy in_square/height draws with the feature's
 `nextBoolean`/`nextInt(4)` draws exactly as replayed here. The step-5 index
 comes from the authored biome feature graph (`wax_oracle.feature_step_order`):
-`web_wall` is index 0 and `web_ceiling_middle` is index 1 after 0.1.27.
+after 0.1.28 added `web_bridge_lower` / `web_bridge_upper` to step 5 of four
+biomes the order is `web_wall` 0, `web_bridge_lower` 1, `web_bridge_upper` 2,
+`web_ceiling_middle` 3, so this feature's index is 3.
 `bumbling_beepartments` has no `cave_air` (no carried caves feature), so
 step 5's `web_wall` does nothing in this chunk; step 0's
 `glistering_honey_crystal_ceiling_bands` only replaces the filled-porous
@@ -77,65 +77,39 @@ PLACED = "the_bumblezone:web_ceiling_middle"
 PLACED_SHORT = "web_ceiling_middle"
 FEATURE_SEED = 6237364520061845793
 STEP = 5
-INDEX = 1
+INDEX = 3
 COUNT = 90
 LENGTH_BASE = 5
 LENGTH_SPREAD = 4
 HEIGHT_MIN = 100
 HEIGHT_MAX = 136
 SCAN_STEPS = 32
-PLACEMENT_COUNT = 3
-WRITE_COUNT = 17
-REDSTONE_COUNT = 10
-HONEY_COUNT = 7
-# The 90 count copies that emit an environment_scan origin: copy index, the
-# in_square offsets, the height draw, the emitted origin, the axis draw
-# (nextBoolean: true -> X, false -> Z) and the 5 + nextInt(4) length. Copy 40
-# draws the same in_square/height as copy 0, but its scan upward hits the
-# honey_web copy 0 wrote, so it emits nothing; the feature's own origin air
-# check would refuse the occupied origin too.
+PLACEMENT_COUNT = 1
+WRITE_COUNT = 5
+REDSTONE_COUNT = 3
+HONEY_COUNT = 2
+# The 90 count copies that emit an environment_scan origin at step-5 index 3:
+# copy 70 draws in_square (0, 12) and height 122, emitting the air cell
+# (-256, 124, -228) under the glistering crystal at (-256, 125, -228), then
+# draws nextBoolean() false (Z / eastwest) and 5 + nextInt(4) = 5.
 DRAWS = (
-    (0, 0, 9, 111, (-256, 115, -231), True, "X", 5),
-    (18, 1, 8, 110, (-255, 116, -232), True, "X", 5),
-    (20, 1, 9, 103, (-255, 116, -231), False, "Z", 7),
+    (70, 0, 12, 122, (-256, 124, -228), False, "Z", 5),
 )
-# The 3 strips: copy 0's 5-cell X strip at (-256, -231), copy 18's 5-cell X
-# strip at (-255, -232) and copy 20's 7-cell Z strip at (-255, -231).
-REDSTONE_Z_CELL = (-255, 116, -231)
+# The single 5-cell Z strip at x -256, z -228: redstone at y 124..122 and
+# honey_web at y 121..120.
+REDSTONE_Z_CELL = (-256, 124, -228)
 REDSTONE_Z_STATE = "redstone_honey_web:eastwest=true,power=0"
-HONEY_Z_CELL = (-255, 111, -231)
+HONEY_Z_CELL = (-256, 120, -228)
 HONEY_Z_STATE = "honey_web:eastwest=true"
-REDSTONE_X_CELL = (-255, 116, -232)
-REDSTONE_X_STATE = "redstone_honey_web:northsouth=true,power=0"
-HONEY_X_CELL = (-255, 113, -232)
-HONEY_X_STATE = "honey_web:northsouth=true"
-# Copy 0's strip at the origin copy 40 would have reused: it stays the X
-# (northsouth) strip because the later scan/air check refuses the web.
-KEPT_REDSTONE_CELL = (-256, 115, -231)
-KEPT_REDSTONE_STATE = "redstone_honey_web:northsouth=true,power=0"
-KEPT_HONEY_CELL = (-256, 111, -231)
-KEPT_HONEY_STATE = "honey_web:northsouth=true"
-# (-256, 100, -231): an air cell below the strips with all six neighbours air,
+# (-256, 100, -231): an air cell below the strip with all six neighbours air,
 # so neither web_ceiling nor step 6's sticky_honey_residue_feature writes it.
 DIFF_CELL = (-256, 100, -231)
 FINAL_CELLS = {
-    KEPT_REDSTONE_CELL: KEPT_REDSTONE_STATE,
-    (-256, 114, -231): "redstone_honey_web:northsouth=true,power=0",
-    (-256, 113, -231): "redstone_honey_web:northsouth=true,power=0",
-    (-256, 112, -231): "honey_web:northsouth=true",
-    KEPT_HONEY_CELL: KEPT_HONEY_STATE,
-    REDSTONE_X_CELL: REDSTONE_X_STATE,
-    (-255, 115, -232): "redstone_honey_web:northsouth=true,power=0",
-    (-255, 114, -232): "redstone_honey_web:northsouth=true,power=0",
-    HONEY_X_CELL: HONEY_X_STATE,
-    (-255, 112, -232): "honey_web:northsouth=true",
     REDSTONE_Z_CELL: REDSTONE_Z_STATE,
-    (-255, 115, -231): "redstone_honey_web:eastwest=true,power=0",
-    (-255, 114, -231): "redstone_honey_web:eastwest=true,power=0",
-    (-255, 113, -231): "redstone_honey_web:eastwest=true,power=0",
-    (-255, 112, -231): "honey_web:eastwest=true",
+    (-256, 123, -228): "redstone_honey_web:eastwest=true,power=0",
+    (-256, 122, -228): "redstone_honey_web:eastwest=true,power=0",
+    (-256, 121, -228): "honey_web:eastwest=true",
     HONEY_Z_CELL: HONEY_Z_STATE,
-    (-255, 110, -231): "honey_web:eastwest=true",
 }
 BUMBLING_READOUT = (
     "the_bumblezone:bumbling_beepartments features: 12 entries in steps 0,3,4,5,6,8; "
@@ -342,6 +316,8 @@ def selftest() -> int:
     order = wo.feature_step_order()
     if order.get(STEP) != [
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:web_ceiling_middle",
     ]:
         print(f"FAIL step-5 order {order.get(STEP)}", file=sys.stderr)
@@ -406,24 +382,6 @@ def selftest() -> int:
     if result["state"].get(HONEY_Z_CELL) != HONEY_Z_STATE:
         print(f"FAIL pinned honey cell {result['state'].get(HONEY_Z_CELL)!r}", file=sys.stderr)
         bad += 1
-    if result["state"].get(REDSTONE_X_CELL) != REDSTONE_X_STATE:
-        print(f"FAIL pinned X redstone cell {result['state'].get(REDSTONE_X_CELL)!r}", file=sys.stderr)
-        bad += 1
-    if result["state"].get(HONEY_X_CELL) != HONEY_X_STATE:
-        print(f"FAIL pinned X honey cell {result['state'].get(HONEY_X_CELL)!r}", file=sys.stderr)
-        bad += 1
-    if result["state"].get(KEPT_REDSTONE_CELL) != KEPT_REDSTONE_STATE:
-        print(
-            f"FAIL kept first-strip cell {result['state'].get(KEPT_REDSTONE_CELL)!r}",
-            file=sys.stderr,
-        )
-        bad += 1
-    if result["state"].get(KEPT_HONEY_CELL) != KEPT_HONEY_STATE:
-        print(
-            f"FAIL kept first-strip honey cell {result['state'].get(KEPT_HONEY_CELL)!r}",
-            file=sys.stderr,
-        )
-        bad += 1
     if DIFF_CELL in result["state"] or block_at(*DIFF_CELL) != "air":
         print(f"FAIL differential cell {DIFF_CELL} is written or not air", file=sys.stderr)
         bad += 1
@@ -437,13 +395,13 @@ def selftest() -> int:
         return 1
     print(
         "SELFTEST OK: the web_ceiling placement chain matches the jar values; step-5 "
-        "order has web_wall at 0 and web_ceiling_middle at 1 and step 0/4/6 orders are "
+        "order has web_wall at 0, web_bridge_lower at 1, web_bridge_upper at 2 and "
+        "web_ceiling_middle at 3 and step 0/4/6 orders are "
         f"unchanged; chunk {CHUNK} feature seed {FEATURE_SEED} places {PLACEMENT_COUNT} "
-        f"strips ({WRITE_COUNT} cells: {REDSTONE_COUNT} redstone_honey_web, {HONEY_COUNT} "
+        f"strip ({WRITE_COUNT} cells: {REDSTONE_COUNT} redstone_honey_web, {HONEY_COUNT} "
         f"honey_web) with pinned redstone {REDSTONE_Z_CELL} ({REDSTONE_Z_STATE}) and "
-        f"honey {HONEY_Z_CELL} ({HONEY_Z_STATE}), the X strip {REDSTONE_X_CELL}/"
-        f"{HONEY_X_CELL}, the kept first strip {KEPT_REDSTONE_CELL}/"
-        f"{KEPT_HONEY_CELL}, and the untouched air differential cell {DIFF_CELL}"
+        f"honey {HONEY_Z_CELL} ({HONEY_Z_STATE}), and the untouched air differential "
+        f"cell {DIFF_CELL}"
     )
     return 0
 
@@ -467,10 +425,6 @@ def check_e2e(path: Path) -> int:
         "WEB_CEILING_CENTER_Z": str(CENTER[1]),
         "WEB_CEILING_REDSTONE_CELL": " ".join(map(str, REDSTONE_Z_CELL)),
         "WEB_CEILING_HONEY_CELL": " ".join(map(str, HONEY_Z_CELL)),
-        "WEB_CEILING_REDSTONE_X_CELL": " ".join(map(str, REDSTONE_X_CELL)),
-        "WEB_CEILING_HONEY_X_CELL": " ".join(map(str, HONEY_X_CELL)),
-        "WEB_CEILING_KEPT_CELL": " ".join(map(str, KEPT_REDSTONE_CELL)),
-        "WEB_CEILING_KEPT_HONEY_CELL": " ".join(map(str, KEPT_HONEY_CELL)),
         "WEB_CEILING_DIFF_CELL": " ".join(map(str, DIFF_CELL)),
         "WEB_CEILING_BIOME": f"| biome {BIOME} ({BIOME_INDEX})",
         "GLISTER_BUMBLING_READOUT": BUMBLING_READOUT,
@@ -485,14 +439,6 @@ def check_e2e(path: Path) -> int:
         problems.append(f"pinned redstone cell {REDSTONE_Z_CELL} is {result['state'].get(REDSTONE_Z_CELL)!r}")
     if result["state"].get(HONEY_Z_CELL) != HONEY_Z_STATE:
         problems.append(f"pinned honey cell {HONEY_Z_CELL} is {result['state'].get(HONEY_Z_CELL)!r}")
-    if result["state"].get(REDSTONE_X_CELL) != REDSTONE_X_STATE:
-        problems.append(f"pinned X redstone cell {REDSTONE_X_CELL} is {result['state'].get(REDSTONE_X_CELL)!r}")
-    if result["state"].get(HONEY_X_CELL) != HONEY_X_STATE:
-        problems.append(f"pinned X honey cell {HONEY_X_CELL} is {result['state'].get(HONEY_X_CELL)!r}")
-    if result["state"].get(KEPT_REDSTONE_CELL) != KEPT_REDSTONE_STATE:
-        problems.append(f"kept first-strip cell {KEPT_REDSTONE_CELL} is {result['state'].get(KEPT_REDSTONE_CELL)!r}")
-    if result["state"].get(KEPT_HONEY_CELL) != KEPT_HONEY_STATE:
-        problems.append(f"kept first-strip honey cell {KEPT_HONEY_CELL} is {result['state'].get(KEPT_HONEY_CELL)!r}")
     if DIFF_CELL in result["state"] or result["block_at"](*DIFF_CELL) != "air":
         problems.append(f"differential cell {DIFF_CELL} is written or not air")
     for marker in (
@@ -500,12 +446,8 @@ def check_e2e(path: Path) -> int:
         "--check-e2e",
         "BZ_WEB_CEILING",
         "BZ_WEB_CEILING_POWER",
-        "BZ_WEB_CEILING_X",
+        "BZ_WEB_CEILING_MID",
         "BZ_WEB_CEILING_HONEY",
-        "BZ_WEB_CEILING_HONEY_X",
-        "BZ_WEB_CEILING_KEPT",
-        "BZ_WEB_CEILING_KEPT_HONEY",
-        "BZ_WEB_CEILING_KEPT_NEG",
         "BZ_WEB_CEILING_DIFF",
         "BZ_WEB_CEILING_DIFF_AIR",
         "BZ_WEB_CEILING_CONTROL",
@@ -521,15 +463,11 @@ def check_e2e(path: Path) -> int:
     print(
         f"OK WEB_CEILING_REDSTONE_CELL = {' '.join(map(str, REDSTONE_Z_CELL))} "
         f"({REDSTONE_Z_STATE}); WEB_CEILING_HONEY_CELL = {' '.join(map(str, HONEY_Z_CELL))} "
-        f"({HONEY_Z_STATE}); WEB_CEILING_REDSTONE_X_CELL = "
-        f"{' '.join(map(str, REDSTONE_X_CELL))} ({REDSTONE_X_STATE}); "
-        f"WEB_CEILING_HONEY_X_CELL = {' '.join(map(str, HONEY_X_CELL))} ({HONEY_X_STATE}); "
-        f"WEB_CEILING_KEPT_CELL = {' '.join(map(str, KEPT_REDSTONE_CELL))} ({KEPT_REDSTONE_STATE}); "
-        f"WEB_CEILING_KEPT_HONEY_CELL = {' '.join(map(str, KEPT_HONEY_CELL))} ({KEPT_HONEY_STATE}); "
-        f"WEB_CEILING_DIFF_CELL = {' '.join(map(str, DIFF_CELL))} (untouched air)"
+        f"({HONEY_Z_STATE}); WEB_CEILING_DIFF_CELL = "
+        f"{' '.join(map(str, DIFF_CELL))} (untouched air)"
     )
     print(
-        f"E2E ORACLE CHECK OK: {PLACEMENT_COUNT} web_ceiling strips ({WRITE_COUNT} cells: "
+        f"E2E ORACLE CHECK OK: {PLACEMENT_COUNT} web_ceiling strip ({WRITE_COUNT} cells: "
         f"{REDSTONE_COUNT} redstone_honey_web, {HONEY_COUNT} honey_web) at chunk {CHUNK} "
         f"seed {SEED} (step 5 index {INDEX}) match the pinned e2e cells"
     )

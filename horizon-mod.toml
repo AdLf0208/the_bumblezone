@@ -1,6 +1,6 @@
 id = "the_bumblezone"
 name = "The Bumblezone"
-version = "0.1.27"
+version = "0.1.28"
 description = """The Bumblezone's dimension, chunk generator and biome source for Horizon 26.3.
 The nine worldgen/biome definitions and the seven BzBiomeSource layer families were carried in
 0.1.1; 0.1.2 added those nine biomes' mob spawner lists as authored 26.3 natural_mob_spawns
@@ -187,6 +187,22 @@ property set and power 0, proved in game in the same force-loaded
 bumbling_beepartments chunk before any /place, with redstone and honey strip
 probes on both axes, an untouched air differential cell, the readout naming
 web_ceiling_middle in step 5 and the inverted SELFTEST ending EXIT:1.
+0.1.28 carries the jar's tenth custom feature type, web_bridge: its configured
+feature {} and two placed features (web_bridge_lower and web_bridge_upper, the
+jar's weighted_list count, the first carried custom offset placement modifier
+the_bumblezone:fixed_offset [8,0,8], trapezoid height_range 50..90 / 140..210
+and matching_blocks air filter) are our own 26.3 data, installed in step 5 of
+crystal_canyon, hive_pillar, hive_wall and sugar_water_floor after web_wall,
+with the jar's web_bridge/valid_surfaces block tag authored too. Its placer
+scans west up to 20 blocks for a valid surface, walks east with the f32 slope
+(nextFloat - 0.5) * 2 * 30, refuses spans shorter than 7 blocks, writes
+honey_web[eastwest=true] in the two three-ring end arches and the main span
+(half-width from pow(|half - i| / half, 0.75) clamped to [0.4f, 1.0]) and runs
+25 sticky honey residue attempts on the end columns and non-space cells; proved
+in game in the force-loaded floral_meadow chunk (-15,0) before any /place,
+with the origin and a below-span differential cell staying air, the four
+biomes' readouts naming web_bridge_lower/upper in step 5 and the inverted
+SELFTEST ending EXIT:1.
 The Java terrain and the remaining referenced feature types stay recorded as
 gaps (each needs unported mod content or a Java-specific algorithm); every art
 asset is regenerated (upstream art is All Rights Reserved)."""

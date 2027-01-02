@@ -401,6 +401,8 @@ def selftest() -> int:
         bad += 1
     if order.get(5) != [
         "the_bumblezone:web_wall",
+        "the_bumblezone:web_bridge_lower",
+        "the_bumblezone:web_bridge_upper",
         "the_bumblezone:web_ceiling_middle",
     ]:
         print(f"FAIL step-5 order drifted: {order.get(5)}", file=sys.stderr)
@@ -450,7 +452,9 @@ def selftest() -> int:
         return 1
     print(
         "SELFTEST OK: the f32 offset chances match the JVM values; step-6 order has "
-        "sticky_honey_residue_feature at index 0 and step 0/4/5 orders are unchanged; "
+        "sticky_honey_residue_feature at index 0 and step-5 order is web_wall 0, "
+        "web_bridge_lower 1, web_bridge_upper 2, web_ceiling_middle 3 with step 0/4/6 "
+        "orders unchanged; "
         f"chunk {CHUNK} feature seed {FEATURE_SEED} rarity roll {RARITY_ROLL} clusters "
         f"at y {list(CLUSTER_Y)} emit {POSITION_COUNT} positions and place "
         f"{len(STICKY_CELLS)} sticky_honey_residue cells (pinned {STICKY_CELL} "

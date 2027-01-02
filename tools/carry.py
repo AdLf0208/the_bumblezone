@@ -151,6 +151,7 @@ def check_tree() -> int:
         "web_wall.json",
         "sticky_honey_residue_feature.json",
         "web_ceiling.json",
+        "web_bridge.json",
     }
     feature_dir = ROOT / "data/the_bumblezone/worldgen/feature"
     if feature_dir.is_dir():

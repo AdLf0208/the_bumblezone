@@ -1,0 +1,54 @@
+{
+  "feature": "the_bumblezone:web_bridge",
+  "placement": [
+    {
+      "count": {
+        "distribution": [
+          {
+            "data": 0,
+            "weight": 9
+          },
+          {
+            "data": 1,
+            "weight": 1
+          }
+        ],
+        "type": "minecraft:weighted_list"
+      },
+      "type": "minecraft:count"
+    },
+    {
+      "offset": [
+        8,
+        0,
+        8
+      ],
+      "type": "the_bumblezone:fixed_offset"
+    },
+    {
+      "height": {
+        "max_inclusive": {
+          "absolute": 90
+        },
+        "min_inclusive": {
+          "absolute": 50
+        },
+        "plateau": 75,
+        "type": "minecraft:trapezoid"
+      },
+      "type": "minecraft:height_range"
+    },
+    {
+      "predicate": {
+        "blocks": "minecraft:air",
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "type": "minecraft:matching_blocks"
+      },
+      "type": "minecraft:block_predicate_filter"
+    }
+  ]
+}

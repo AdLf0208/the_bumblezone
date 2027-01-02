@@ -951,19 +951,20 @@ pub fn spawners_line(biome: &str) -> String {
 /// `glistering_honey_crystal_ceiling_bands` (0.1.21),
 /// `wax_and_stone_surface_bands` (0.1.22), `layered_block_surface`
 /// (0.1.23), `pollinated_caves` (0.1.24), `web_wall` (0.1.25),
-/// `sticky_honey_residue_feature` (0.1.26) and `web_ceiling` (0.1.27), whose
-/// Java bodies write only blocks the port carries (the boundary wax; the
-/// carving wax and the vanilla dirt family; the glistering honey crystal and
-/// the surface's filled porous honeycomb; the carving wax and the
-/// sugar-infused stone/cobblestone; the layered pile of pollen and its
-/// suspicious variant; the carved cave air, the pile of pollen and the filled
-/// porous shell; the honey web and sticky honey residue; the sticky honey
-/// residue with its random 3D cluster placement; the redstone honey web and
-/// honey web ceiling strips). Every other configured feature the jar's biomes
-/// reference needs a custom `FeatureType` whose Java body places blocks,
-/// fluids, entities or NBT templates the port does not carry. The readout
-/// prints the count of entries it carries.
-pub const CARRIED_TYPES: [&str; 9] = [
+/// `sticky_honey_residue_feature` (0.1.26), `web_ceiling` (0.1.27) and
+/// `web_bridge` (0.1.28), whose Java bodies write only blocks the port carries
+/// (the boundary wax; the carving wax and the vanilla dirt family; the
+/// glistering honey crystal and the surface's filled porous honeycomb; the
+/// carving wax and the sugar-infused stone/cobblestone; the layered pile of
+/// pollen and its suspicious variant; the carved cave air, the pile of pollen
+/// and the filled porous shell; the honey web and sticky honey residue; the
+/// sticky honey residue with its random 3D cluster placement; the redstone
+/// honey web and honey web ceiling strips; the honey web bridge and its sticky
+/// honey residue). Every other configured feature the jar's biomes reference
+/// needs a custom `FeatureType` whose Java body places blocks, fluids, entities
+/// or NBT templates the port does not carry. The readout prints the count of
+/// entries it carries.
+pub const CARRIED_TYPES: [&str; 10] = [
     "the_bumblezone:beehive_beeswax_boundaries",
     "the_bumblezone:carvable_wax_roads",
     "the_bumblezone:glistering_honey_crystal_ceiling_bands",
@@ -973,6 +974,7 @@ pub const CARRIED_TYPES: [&str; 9] = [
     "the_bumblezone:web_wall",
     "the_bumblezone:sticky_honey_residue_feature",
     "the_bumblezone:web_ceiling",
+    "the_bumblezone:web_bridge",
 ];
 
 /// The boundary rows the jar's `beehive_beeswax_boundaries` feature writes, in
@@ -1358,6 +1360,126 @@ pub fn web_ceiling_block(index: i32, length: i32) -> WebCeilingBlock {
     } else {
         WebCeilingBlock::RedstoneHoneyWeb
     }
+}
+
+// ----- the jar's web_bridge feature rules -----
+
+/// The block tag the jar's `WebBridge` tests for its two end anchors
+/// (`BzTags.WEB_BRIDGE_VALID_SURFACES`).
+pub const WEB_BRIDGE_VALID_SURFACES_TAG: &str = "the_bumblezone:web_bridge/valid_surfaces";
+
+/// The jar's west/east scan reach (`maxLength = 20`) and slope range
+/// (`maxSlope = 30.0f`).
+pub const WEB_BRIDGE_MAX_LENGTH: i32 = 20;
+pub const WEB_BRIDGE_MAX_SLOPE: f32 = 30.0;
+/// `0.36397022f`: the per-block slope increment (`tan(20°)`).
+pub const WEB_BRIDGE_SLOPE_STEP: f32 = 0.36397022;
+/// The jar's minimum bridge span (`absDx < 7` refuses).
+pub const WEB_BRIDGE_MIN_LENGTH: i32 = 7;
+/// `base = 3 + absDx / 10`.
+pub const WEB_BRIDGE_BASE_OFFSET: i32 = 3;
+pub const WEB_BRIDGE_BASE_DIVISOR: i32 = 10;
+/// The three end arch rings (`ring = 1..=3`), the `4 - ring` horizontal step
+/// and the `(base / 3) * (ring + 1)` half-height.
+pub const WEB_BRIDGE_ARCH_RINGS: i32 = 3;
+pub const WEB_BRIDGE_ARCH_REACH: i32 = 4;
+pub const WEB_BRIDGE_ARCH_DIVISOR: i32 = 3;
+/// The main-span width exponent and floor (`pow(x, 0.75D)` clamped to
+/// `[0.4f as f64, 1.0]`).
+pub const WEB_BRIDGE_WIDTH_EXPONENT: f64 = 0.75;
+pub const WEB_BRIDGE_WIDTH_FLOOR: f64 = 0.4_f32 as f64;
+/// The jar's sticky honey residue attempts per bridge cell (`k < 25`) with
+/// `nextInt(5) - 2` offsets.
+pub const WEB_BRIDGE_STICKY_ATTEMPTS: i32 = 25;
+pub const WEB_BRIDGE_STICKY_SPREAD: i32 = 5;
+pub const WEB_BRIDGE_STICKY_OFFSET: i32 = 2;
+
+/// `Math.signum` for a finite float: `0.0` at zero (Rust's `f32::signum`
+/// answers `1.0` at `+0.0`, unlike Java's `Math.signum(0.0f)`).
+#[must_use]
+fn java_signum(value: f32) -> f32 {
+    if value > 0.0 {
+        1.0
+    } else if value < 0.0 {
+        -1.0
+    } else {
+        0.0
+    }
+}
+
+/// `(nextFloat() - 0.5f) * 2 * 30.0f`: the bridge's random slope (f32).
+#[must_use]
+pub fn web_bridge_slope(next_float: f32) -> f32 {
+    (next_float - 0.5) * 2.0 * WEB_BRIDGE_MAX_SLOPE
+}
+
+/// `0.36397022f * (slope / 30.0f)`: the y offset added per eastward block (f32).
+#[must_use]
+pub fn web_bridge_slope_step(slope: f32) -> f32 {
+    WEB_BRIDGE_SLOPE_STEP * (slope / WEB_BRIDGE_MAX_SLOPE)
+}
+
+/// One eastward scan step: `yOffset += step`; when `|yOffset| >= 1` subtract
+/// `1 * signum(yOffset)` and move up by `(int)(1 * signum(yOffset))` of the
+/// new offset. Returns `(yOffset, vertical move)`.
+#[must_use]
+pub fn web_bridge_y_offset_step(y_offset: f32, step: f32) -> (f32, i32) {
+    let mut next = y_offset + step;
+    let mut move_y = 0;
+    if next.abs() >= 1.0 {
+        next -= 1.0 * java_signum(next);
+        move_y = (1.0_f32 * java_signum(next)) as i32;
+    }
+    (next, move_y)
+}
+
+/// `3 + absDx / 10`: the bridge's base width.
+#[must_use]
+pub fn web_bridge_base(abs_dx: i32) -> i32 {
+    WEB_BRIDGE_BASE_OFFSET + abs_dx / WEB_BRIDGE_BASE_DIVISOR
+}
+
+/// `(base / 3) * (ring + 1)`: one end arch ring's half-height.
+#[must_use]
+pub fn web_bridge_arch_half_height(base: i32, ring: i32) -> i32 {
+    (base / WEB_BRIDGE_ARCH_DIVISOR) * (ring + 1)
+}
+
+/// The horizontal offset of one arch ring from its anchor: `4 - ring` blocks
+/// west of the start anchor (or east of the end anchor).
+#[must_use]
+pub fn web_bridge_arch_offset(ring: i32) -> i32 {
+    WEB_BRIDGE_ARCH_REACH - ring
+}
+
+/// `(int)(base * min(max(pow(|half - i| / half, 0.75), 0.4f), 1.0))`: the main
+/// span's half-width at index `i`.
+#[must_use]
+pub fn web_bridge_width(base: i32, half: i32, index: i32) -> i32 {
+    let ratio = (half - index).abs() as f32 / half as f32;
+    let factor = f64::from(ratio)
+        .powf(WEB_BRIDGE_WIDTH_EXPONENT)
+        .clamp(WEB_BRIDGE_WIDTH_FLOOR, 1.0);
+    (f64::from(base) * factor) as i32
+}
+
+/// `(float)dy / (float)absDx`: the main span's per-block y step (f32).
+#[must_use]
+pub fn web_bridge_span_step(dy: i32, abs_dx: i32) -> f32 {
+    dy as f32 / abs_dx as f32
+}
+
+/// `start.y + (int)yAcc - halfWidth`: the lowest y of one main-span column.
+#[must_use]
+pub fn web_bridge_column_y(start_y: i32, y_acc: f32, half_width: i32) -> i32 {
+    start_y.wrapping_add(y_acc as i32).wrapping_sub(half_width)
+}
+
+/// `i == 0 || i == absDx || !validSpace`: whether one main-span cell runs the
+/// jar's 25 sticky honey residue attempts.
+#[must_use]
+pub fn web_bridge_sticky_attempts(i: i32, abs_dx: i32, valid_space: bool) -> bool {
+    i == 0 || i == abs_dx || !valid_space
 }
 
 // ----- the jar's web_wall feature rules -----
@@ -3747,9 +3869,11 @@ mod tests {
         assert_eq!(
             features_line("the_bumblezone:hive_pillar"),
             "the_bumblezone:hive_pillar features: 17 entries in steps 0,3,4,5,6,8; \
-             carvers 0; 17 placed ids -> 14 types (3 carried); \
+             carvers 0; 17 placed ids -> 14 types (5 carried); \
              carried the_bumblezone:beehive_beeswax_boundaries (step 0); \
              carried the_bumblezone:web_wall (step 5); \
+             carried the_bumblezone:web_bridge_lower (step 5); \
+             carried the_bumblezone:web_bridge_upper (step 5); \
              carried the_bumblezone:sticky_honey_residue_feature (step 6)"
         );
         assert_eq!(
@@ -4241,9 +4365,10 @@ mod tests {
                 "the_bumblezone:pollinated_caves",
                 "the_bumblezone:web_wall",
                 "the_bumblezone:sticky_honey_residue_feature",
-                "the_bumblezone:web_ceiling"
+                "the_bumblezone:web_ceiling",
+                "the_bumblezone:web_bridge"
             ],
-            "the nine feature types this port installs"
+            "the ten feature types this port installs"
         );
         for kind in CARRIED_TYPES {
             assert!(
@@ -4269,6 +4394,30 @@ mod tests {
                 }),
                 "{biome} does not reference pollinated_caves in step 0"
             );
+        }
+        for biome in [
+            "the_bumblezone:crystal_canyon",
+            "the_bumblezone:hive_pillar",
+            "the_bumblezone:hive_wall",
+            "the_bumblezone:sugar_water_floor",
+        ] {
+            let row = feature_data::BIOME_FEATURES
+                .iter()
+                .find(|row| row.biome == biome)
+                .expect("carried web_bridge biome");
+            for id in [
+                "the_bumblezone:web_bridge_lower",
+                "the_bumblezone:web_bridge_upper",
+            ] {
+                assert!(
+                    row.entries.iter().any(|entry| {
+                        entry.step == 5
+                            && entry.id == id
+                            && entry.kind == "the_bumblezone:web_bridge"
+                    }),
+                    "{biome} does not reference {id} in step 5"
+                );
+            }
         }
         for biome in BIOMES {
             let row = feature_data::BIOME_FEATURES
@@ -5542,6 +5691,74 @@ mod tests {
                 .collect();
             assert_eq!(got.as_slice(), want, "web_ceiling block choice for length {length}");
         }
+    }
+
+    /// RED FIRST (slice 0.1.28): the jar's `web_bridge` feature scans west up
+    /// to 20 blocks for a valid surface, then east from it with the f32
+    /// slope `(nextFloat() - 0.5) * 2 * 30` and step `0.36397022 * (slope / 30)`,
+    /// refuses spans shorter than 7 blocks, and writes `honey_web[eastwest=true]`
+    /// in the two end arches and the main span whose half-width is
+    /// `(int)(base * min(max(pow(|half - i| / half, 0.75), 0.4f), 1.0))` with
+    /// `base = 3 + absDx / 10`, running 25 sticky residue attempts with
+    /// `nextInt(5) - 2` offsets on the end columns and non-space cells.
+    #[test]
+    #[rustfmt::skip]
+    fn the_web_bridge_feature_rule_follows_the_jars_rule() {
+        assert_eq!(
+            WEB_BRIDGE_VALID_SURFACES_TAG,
+            "the_bumblezone:web_bridge/valid_surfaces"
+        );
+        assert_eq!(WEB_BRIDGE_MAX_LENGTH, 20);
+        assert_eq!(WEB_BRIDGE_MAX_SLOPE, 30.0);
+        assert_eq!(WEB_BRIDGE_SLOPE_STEP, 0.36397022);
+        assert_eq!(WEB_BRIDGE_MIN_LENGTH, 7);
+        assert_eq!(WEB_BRIDGE_BASE_OFFSET, 3);
+        assert_eq!(WEB_BRIDGE_BASE_DIVISOR, 10);
+        assert_eq!(WEB_BRIDGE_ARCH_RINGS, 3);
+        assert_eq!(WEB_BRIDGE_ARCH_REACH, 4);
+        assert_eq!(WEB_BRIDGE_ARCH_DIVISOR, 3);
+        assert_eq!(WEB_BRIDGE_WIDTH_EXPONENT, 0.75);
+        assert_eq!(WEB_BRIDGE_WIDTH_FLOOR, 0.4_f32 as f64);
+        assert_eq!(WEB_BRIDGE_STICKY_ATTEMPTS, 25);
+        assert_eq!(WEB_BRIDGE_STICKY_SPREAD, 5);
+        assert_eq!(WEB_BRIDGE_STICKY_OFFSET, 2);
+        assert_eq!(web_bridge_slope(0.0), -30.0);
+        assert_eq!(web_bridge_slope(0.75), 15.0);
+        let draw = f32::from_bits(0x3e10_df3c);
+        let slope = web_bridge_slope(draw);
+        assert_eq!(slope.to_bits(), 0xc1ac_175c, "pinned slope for nextFloat 0.14147657");
+        let step = web_bridge_slope_step(slope);
+        assert_eq!(step.to_bits(), 0xbe85_9fa8, "pinned slope step");
+        let (y, moved) = web_bridge_y_offset_step(0.0, step);
+        assert_eq!(y.to_bits(), 0xbe85_9fa8, "one step stays under 1");
+        assert_eq!(moved, 0);
+        let (y, moved) = web_bridge_y_offset_step(0.9, 0.2);
+        assert_eq!(y.to_bits(), 0x3dcc_ccd0);
+        assert_eq!(moved, 1);
+        let (y, moved) = web_bridge_y_offset_step(-0.9, -0.2);
+        assert_eq!(y.to_bits(), 0xbdcc_ccd0);
+        assert_eq!(moved, -1);
+        assert_eq!(web_bridge_base(6), 3);
+        assert_eq!(web_bridge_base(17), 4);
+        assert_eq!(web_bridge_arch_half_height(4, 1), 2);
+        assert_eq!(web_bridge_arch_half_height(4, 2), 3);
+        assert_eq!(web_bridge_arch_half_height(4, 3), 4);
+        assert_eq!(web_bridge_arch_half_height(3, 1), 2);
+        assert_eq!(web_bridge_arch_half_height(3, 2), 3);
+        assert_eq!(web_bridge_arch_half_height(3, 3), 4);
+        assert_eq!(web_bridge_arch_offset(1), 3);
+        assert_eq!(web_bridge_arch_offset(2), 2);
+        assert_eq!(web_bridge_arch_offset(3), 1);
+        let widths: Vec<i32> = (0..=8).map(|i| web_bridge_width(4, 8, i)).collect();
+        assert_eq!(widths, [4, 3, 3, 2, 2, 1, 1, 1, 1]);
+        let widths3: Vec<i32> = (0..=3).map(|i| web_bridge_width(3, 3, i)).collect();
+        assert_eq!(widths3, [3, 2, 1, 1]);
+        assert_eq!(web_bridge_span_step(-4, 17).to_bits(), 0xbe70_f0f1);
+        assert_eq!(web_bridge_column_y(151, 0.0, 1), 150);
+        assert!(web_bridge_sticky_attempts(0, 17, true));
+        assert!(web_bridge_sticky_attempts(17, 17, true));
+        assert!(web_bridge_sticky_attempts(5, 17, false));
+        assert!(!web_bridge_sticky_attempts(5, 17, true));
     }
 
     /// RED FIRST (slice 0.1.26): the jar's `random_3d_cluster_placement`
